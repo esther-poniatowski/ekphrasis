@@ -3,11 +3,16 @@
  * and of structural edits, the confirmation of a loss of values, the commit delay, the reasons of
  * the refused commits, the issues of validation, the constraints of the conditional rules, the
  * folded state of the sections, the shown instructions, the rendering of values, the painter of
- * icons, the entries that references may name, and the move of the form to a field.
+ * icons, the entries that references may name, the records that logical targets name, and the
+ * move of the form to a field.
  */
 import { createContext } from "preact";
 import { useContext } from "preact/hooks";
-import type { GraphPresentationOverride, ReferenceLookup } from "../../../application";
+import type {
+  GraphPresentationOverride,
+  ReferenceLookup,
+  TargetLookup,
+} from "../../../application";
 import type { Commit, ConstraintIndex, IssueIndex, ScalarValue, YamlPath } from "../../../domain";
 import type { ControlRegistry } from "./control-registry";
 import type { FoldState } from "./fold-state";
@@ -58,6 +63,8 @@ export interface FormContextValue {
   readonly paintIcon: IconPainter;
   /** Entries of the records of the vault that a field of kind `reference` may name. */
   readonly references: ReferenceLookup;
+  /** Files of the records of the vault that a logical target names. */
+  readonly targets: TargetLookup;
   /** Safe vault-local visual overrides for producer graph-presentation profiles. */
   readonly graphPresentationOverrides: readonly GraphPresentationOverride[];
   /** Moves the form to the field at `path`, unfolding the sections containing it. */

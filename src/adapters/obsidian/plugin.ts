@@ -32,6 +32,7 @@ import {
   type EkphrasisSettings,
   type CustomCheckerRunner,
   type ReferenceLookup,
+  type TargetLookup,
 } from "../../application";
 import {
   AjvSchemaValidator,
@@ -133,6 +134,7 @@ export default class EkphrasisPlugin extends Plugin implements SettingsHost {
     const schemaLoader = new FileSchemaLoader(files, resources);
     const identifiers = new IdentifierIndexService(parser, files, schemaLoader, settings);
     const references: ReferenceLookup = (reference) => identifiers.referenceEntries(reference);
+    const targets: TargetLookup = (target) => identifiers.resolveTarget(target);
     // A change of the entries that a form names checks the open forms again.
     this.register(identifiers.onReferencesChanged(() => this.refreshViewsSoon()));
     const validation = new ValidationService(
@@ -200,6 +202,7 @@ export default class EkphrasisPlugin extends Plugin implements SettingsHost {
           settings,
           outline,
           references,
+          targets,
           followUri: (uri, newLeaf) => links.followUri(uri, newLeaf),
         }),
     );

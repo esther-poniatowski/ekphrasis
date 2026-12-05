@@ -15,6 +15,7 @@ import type {
   GraphPresentationOverride,
   ReferenceLookup,
   SessionSnapshot,
+  TargetLookup,
 } from "../../../application";
 import {
   ConstraintIndex,
@@ -64,6 +65,8 @@ export interface FormPanelProps {
   readonly paintIcon: IconPainter;
   /** Entries of the records of the vault that a field of kind `reference` may name. */
   readonly references: ReferenceLookup;
+  /** Files of the records of the vault that a logical target names. */
+  readonly targets: TargetLookup;
   /** Safe vault-local visual overrides for producer graph-presentation profiles. */
   readonly graphPresentationOverrides: readonly GraphPresentationOverride[];
   /** Root property through which a record names its contract, `_schema` when absent. */
@@ -179,6 +182,7 @@ function EditableForm({
   scheduler,
   paintIcon,
   references,
+  targets,
   graphPresentationOverrides,
   reveal,
 }: FormPanelProps & {
@@ -211,6 +215,7 @@ function EditableForm({
         scheduler,
         paintIcon,
         references,
+        targets,
         graphPresentationOverrides,
         reveal: revealField,
       }}

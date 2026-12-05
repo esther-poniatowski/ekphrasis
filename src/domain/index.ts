@@ -123,6 +123,7 @@ export {
   type IdentifierDeclaration,
 } from "./links/record-identifier";
 export { IdentifierIndex, type IdentifierResolution } from "./links/identifier-index";
+export { readLogicalTarget, type LogicalTarget } from "./links/logical-target";
 export {
   entryIdentifiers,
   referenceDeclaration,

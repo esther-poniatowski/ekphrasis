@@ -1,8 +1,17 @@
-/** Generic interactive graph built entirely from schema-declared graph roles. */
+/**
+ * Generic interactive graph built entirely from schema-declared graph roles.
+ *
+ * The link of a node holds a string, followed as a link of a note, or a logical target, resolved
+ * to the file of its record through the index of records. A target resolving to no single file
+ * leaves the label of the node as plain text, marked as unresolved.
+ */
 import { useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { JSX } from "preact";
+import type { TargetLookup } from "../../../../application";
 import {
+  instanceValue,
   isScalarKind,
+  readLogicalTarget,
   type GraphRole,
   type MappingField,
   type ScalarField,
@@ -13,7 +22,7 @@ import { displayedValue, formatScalar, UNFILLED_MARK } from "../controls/scalar-
 import { DisabledNote, forbidsItself, useDisabling } from "../disabled-note";
 import { LockNote, useLockDisclosure } from "../field-label";
 import { useFormContext } from "../form-context";
-import { Icon } from "../icon";
+import { Icon, type IconPainter } from "../icon";
 import { IssueList } from "../issue-list";
 import { GroupSection } from "./group-section";
 import {
@@ -40,7 +49,16 @@ import {
   resolveNodePresentation,
   type GraphPresentationProfile,
 } from "./graph-presentation";
+import type { ValueRenderer } from "../rendering/value-renderer";
 import { SectionHeading, useFold } from "./section-heading";
+
+/**
+ * Link of a node: a destination followed from its label, or the reason why a logical target
+ * resolves to no single file of the vault.
+ */
+type NodeLink =
+  | { readonly status: "link"; readonly href: string }
+  | { readonly status: "unresolved"; readonly reason: string };
 
 interface DisplayNode {
   readonly field: MappingField;
@@ -56,7 +74,7 @@ interface DisplayNode {
   readonly kindStyle: string;
   readonly family: string;
   readonly label: string;
-  readonly link: string;
+  readonly link: NodeLink | null;
   readonly statusAxis: string;
   readonly status: string;
   readonly root: boolean;
@@ -112,10 +130,11 @@ function textPresentationMarker(marker: string): string {
 export function GraphSection(props: ControlProps<MappingField>): JSX.Element {
   const { field, readOnly, actions } = props;
   if (!readOnly) return <GroupSection {...props} />;
-  const { issues, errors, renderer, paintIcon, graphPresentationOverrides } = useFormContext();
+  const { issues, errors, renderer, paintIcon, targets, graphPresentationOverrides } =
+    useFormContext();
   const graph = useMemo(
-    () => readGraph(field, graphPresentationOverrides),
-    [field, graphPresentationOverrides],
+    () => readGraph(field, graphPresentationOverrides, targets),
+    [field, graphPresentationOverrides, targets],
   );
   const disclosure = useLockDisclosure();
   const disabling = useDisabling(field);
@@ -638,55 +657,23 @@ export function GraphSection(props: ControlProps<MappingField>): JSX.Element {
                       )}
                     </button>
                     {pointNodes ? (
-                      node.link ? (
-                        <a
-                          class="ekphrasis-graph-map-node-label"
-                          href={node.link}
-                          onClick={(event) => {
-                            if (
-                              node.link.startsWith("http://") ||
-                              node.link.startsWith("https://")
-                            ) {
-                              return;
-                            }
-                            event.preventDefault();
-                            renderer.follow(node.link, event.metaKey || event.ctrlKey);
-                          }}
-                        >
-                          {node.label || node.id || UNFILLED_MARK}
-                        </a>
-                      ) : (
-                        <strong class="ekphrasis-graph-map-node-label">
-                          {node.label || node.id || UNFILLED_MARK}
-                        </strong>
-                      )
+                      <NodeLabel
+                        node={node}
+                        class="ekphrasis-graph-map-node-label"
+                        renderer={renderer}
+                        paintIcon={paintIcon}
+                      />
                     ) : (
                       <>
                         {node.root && node.rootLabel && (
                           <span class="ekphrasis-graph-root">{node.rootLabel}</span>
                         )}
-                        {node.link ? (
-                          <a
-                            class="ekphrasis-graph-node-label"
-                            href={node.link}
-                            onClick={(event) => {
-                              if (
-                                node.link.startsWith("http://") ||
-                                node.link.startsWith("https://")
-                              ) {
-                                return;
-                              }
-                              event.preventDefault();
-                              renderer.follow(node.link, event.metaKey || event.ctrlKey);
-                            }}
-                          >
-                            {node.label || node.id || UNFILLED_MARK}
-                          </a>
-                        ) : (
-                          <strong class="ekphrasis-graph-node-label">
-                            {node.label || node.id || UNFILLED_MARK}
-                          </strong>
-                        )}
+                        <NodeLabel
+                          node={node}
+                          class="ekphrasis-graph-node-label"
+                          renderer={renderer}
+                          paintIcon={paintIcon}
+                        />
                         {expandedCards && (
                           <dl class="ekphrasis-graph-node-details">
                             <div>
@@ -1041,6 +1028,7 @@ function announcementSentence(value: string): string {
 function readGraph(
   field: MappingField,
   overrides: Parameters<typeof readGraphPresentation>[1],
+  targets: TargetLookup,
 ): {
   readonly presentation: GraphPresentationProfile;
   readonly nodes: readonly DisplayNode[];
@@ -1061,7 +1049,7 @@ function readGraph(
               kind: roleText(item, "node-kind"),
               family: roleText(item, "node-family"),
               label: roleText(item, "node-label"),
-              link: roleText(item, "node-link"),
+              link: nodeLink(item, targets),
               statusAxis: roleText(item, "node-status-axis"),
               status: roleText(item, "node-status"),
               root: roleValue(item, "node-root") === true,
@@ -1122,4 +1110,89 @@ function roleValue(field: MappingField, role: GraphRole): ScalarField["value"] {
 function roleText(field: MappingField, role: GraphRole): string {
   const scalar = roleScalar(field, role);
   return scalar === null ? "" : formatScalar(displayedValue(scalar));
+}
+
+/**
+ * Link of the node `item`, read from its field of role `node-link`: a string is a destination
+ * followed as it stands, and a mapping is a logical target, resolved through `targets` to the file
+ * of its record. Returns `null` when the node has no link, or while the records are not read yet.
+ */
+function nodeLink(item: MappingField, targets: TargetLookup): NodeLink | null {
+  const field = item.children.find((child) => child.graphRole === "node-link");
+  if (field === undefined) return null;
+  if (isScalarKind(field.kind)) {
+    const href = roleText(item, "node-link");
+    return href === "" ? null : { status: "link", href };
+  }
+  const value = field.node === null ? null : instanceValue(field.node);
+  if (typeof value === "string") return value === "" ? null : { status: "link", href: value };
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  const target = readLogicalTarget(value);
+  if (target === null) {
+    return {
+      status: "unresolved",
+      reason: "The link is no logical target naming a record by its identifier.",
+    };
+  }
+  const resolution = targets(target);
+  if (resolution === null) return null;
+  switch (resolution.status) {
+    case "found":
+      return { status: "link", href: resolution.path };
+    case "ambiguous":
+      return {
+        status: "unresolved",
+        reason: `The identifier ${target.id} is declared by several files: ${resolution.paths.join(", ")}.`,
+      };
+    case "absent":
+      return {
+        status: "unresolved",
+        reason: `No record of the vault declares the identifier ${target.id}.`,
+      };
+  }
+}
+
+/**
+ * Label of a node, with the class `class`: a link when the node has one, followed by `renderer`
+ * except a web address, which the browser opens; plain text otherwise. An unresolved link leaves
+ * plain text preceded by a marker, whose title states the reason.
+ */
+function NodeLabel({
+  node,
+  class: className,
+  renderer,
+  paintIcon,
+}: {
+  readonly node: DisplayNode;
+  readonly class: string;
+  readonly renderer: ValueRenderer;
+  readonly paintIcon: IconPainter;
+}): JSX.Element {
+  const text = node.label || node.id || UNFILLED_MARK;
+  const link = node.link;
+  if (link === null) return <strong class={className}>{text}</strong>;
+  if (link.status === "unresolved") {
+    return (
+      <strong class={className} data-link="unresolved" title={link.reason}>
+        <span class="ekphrasis-graph-node-unresolved" role="img" aria-label={link.reason}>
+          <Icon icon="unlink" paint={paintIcon} class="" fallback="⊘" />
+        </span>
+        {text}
+      </strong>
+    );
+  }
+  const { href } = link;
+  return (
+    <a
+      class={className}
+      href={href}
+      onClick={(event) => {
+        if (href.startsWith("http://") || href.startsWith("https://")) return;
+        event.preventDefault();
+        renderer.follow(href, event.metaKey || event.ctrlKey);
+      }}
+    >
+      {text}
+    </a>
+  );
 }

@@ -346,3 +346,55 @@ describe("entries named by references", () => {
     expect(index.referenceEntries(REFERENCE)?.records).toBe(1);
   });
 });
+
+describe("records named by logical targets", () => {
+  const vault = (): Record<string, string> => ({
+    "record.schema.yaml": RECORD_SCHEMA,
+    "q/a.yml": `${MODELINE("../record.schema.yaml")}id: quest.a\n`,
+    "q/b.yml": `${MODELINE("../record.schema.yaml")}id: quest.b\n`,
+  });
+  const PATHS = ["q/a.yml", "q/b.yml"];
+
+  it("resolves no target before the first build, then the file declaring its identifier", async () => {
+    const index = service(vault());
+    const target = { repository: null, id: "quest.a", unit: null };
+    expect(index.resolveTarget(target)).toBeNull();
+    await index.rebuild(PATHS);
+    expect(index.resolveTarget(target)).toEqual({ status: "found", path: "q/a.yml" });
+    expect(index.resolveTarget({ ...target, unit: "step-1" })).toEqual({
+      status: "found",
+      path: "q/a.yml",
+    });
+    expect(index.resolveTarget({ ...target, id: "quest.c" })).toEqual({ status: "absent" });
+  });
+
+  it("resolves the identifier in the vault without comparing the repository", async () => {
+    const index = service(vault());
+    await index.rebuild(PATHS);
+    expect(index.resolveTarget({ repository: "elsewhere", id: "quest.b", unit: null })).toEqual({
+      status: "found",
+      path: "q/b.yml",
+    });
+  });
+
+  it("notifies a change of the files declaring the identifier of a target asked for", async () => {
+    const files = vault();
+    const index = service(files);
+    let calls = 0;
+    index.onReferencesChanged(() => (calls += 1));
+    await index.rebuild(PATHS);
+    expect(calls).toBe(1);
+    index.resolveTarget({ repository: null, id: "quest.c", unit: null });
+
+    files["q/b.yml"] = `${MODELINE("../record.schema.yaml")}id: quest.d\n`;
+    await index.indexFile("q/b.yml");
+    expect(calls).toBe(1);
+
+    files["q/c.yml"] = `${MODELINE("../record.schema.yaml")}id: quest.c\n`;
+    await index.indexFile("q/c.yml");
+    expect(calls).toBe(2);
+
+    index.removeFile("q/c.yml");
+    expect(calls).toBe(3);
+  });
+});

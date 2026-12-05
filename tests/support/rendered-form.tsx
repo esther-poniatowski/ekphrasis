@@ -15,6 +15,7 @@ import {
   type EkphrasisSettings,
   type FileSource,
   type ReferenceLookup,
+  type TargetLookup,
 } from "../../src/application";
 import { createDefaultRegistry } from "../../src/adapters/obsidian/ui/default-registry";
 import { FoldState } from "../../src/adapters/obsidian/ui/fold-state";
@@ -24,7 +25,10 @@ import { HelpState } from "../../src/adapters/obsidian/ui/help-state";
 import { NO_ICONS } from "../../src/adapters/obsidian/ui/icon";
 import { OptionalFieldState } from "../../src/adapters/obsidian/ui/optional-field-state";
 import { IMMEDIATE_SCHEDULER } from "../../src/adapters/obsidian/ui/rendering/render-queue";
-import { TEXT_RENDERER } from "../../src/adapters/obsidian/ui/rendering/value-renderer";
+import {
+  TEXT_RENDERER,
+  type ValueRenderer,
+} from "../../src/adapters/obsidian/ui/rendering/value-renderer";
 import type { PathRule, YamlPath } from "../../src/domain";
 import { FileSchemaLoader, YamlDocumentParser, YamlSourceEditor } from "../../src/infrastructure";
 import { createValidation } from "./validation";
@@ -39,6 +43,8 @@ export interface RenderedForm {
   readonly confirmations: LossRequest[];
   /** Paths of the fields to which the form was asked to move, in their order. */
   readonly reveals: YamlPath[];
+  /** Links that the form followed through its renderer, in their order. */
+  readonly follows: { readonly href: string; readonly newLeaf: boolean }[];
 }
 
 /**
@@ -47,7 +53,8 @@ export interface RenderedForm {
  * by `confirm`. The schemas resolve absolute URIs through the registry that `settings` names, as
  * the plugin resolves them. The issues of `checkers`, when given, join the report as the form
  * service appends them in the plugin. The entries that references name are read from `references`,
- * by the controls and by validation, as the plugin reads them from its index of records.
+ * by the controls and by validation, as the plugin reads them from its index of records. The
+ * records that logical targets name are resolved by `targets`.
  */
 export async function renderForm(
   files: FileSource,
@@ -58,6 +65,7 @@ export async function renderForm(
   settings: Partial<EkphrasisSettings> = {},
   checkers: CustomCheckerService | null = null,
   references: ReferenceLookup = () => null,
+  targets: TargetLookup = () => null,
 ): Promise<RenderedForm> {
   const parser = new YamlDocumentParser();
   const current = (): EkphrasisSettings => ({ ...DEFAULT_SETTINGS, pathRules: rules, ...settings });
@@ -81,6 +89,11 @@ export async function renderForm(
   const reveals: YamlPath[] = [];
   const session = new InstanceSession(forms, commits, { write: () => {}, changed: display });
   const confirmations: LossRequest[] = [];
+  const follows: { readonly href: string; readonly newLeaf: boolean }[] = [];
+  const renderer: ValueRenderer = {
+    render: (...args) => TEXT_RENDERER.render(...args),
+    follow: (href, newLeaf) => follows.push({ href, newLeaf }),
+  };
   const panel = (): ComponentChild => (
     <FormPanel
       snapshot={session.snapshot}
@@ -95,10 +108,11 @@ export async function renderForm(
       folds={folds}
       help={help}
       optionalFields={optionalFields}
-      renderer={TEXT_RENDERER}
+      renderer={renderer}
       scheduler={IMMEDIATE_SCHEDULER}
       paintIcon={NO_ICONS}
       references={references}
+      targets={targets}
       graphPresentationOverrides={current().graphPresentationOverrides}
       reveal={(path) => reveals.push(path)}
       onOpenSource={() => undefined}
@@ -116,6 +130,7 @@ export async function renderForm(
     optionalFields,
     confirmations,
     reveals,
+    follows,
   };
 }
 

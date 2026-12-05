@@ -12,6 +12,8 @@
  * index without reading the files again. Until the first build completes, a reference receives
  * no entries, so no value is reported for an entry that the index has not seen. A listener learns
  * when the entries of a reference already asked for change, so the open forms can check again.
+ * The same holds for a logical target: it resolves to no file until the first build completes, and
+ * a listener learns when the files declaring the identifier of a target already asked for change.
  *
  * The host reports each creation, change, rename and deletion of a file. A change of a schema
  * file indexes again every file bound to a schema that reads it, since its identifier field may
@@ -28,6 +30,7 @@ import {
   type EntryReference,
   type IdentifierResolution,
   type JsonValue,
+  type LogicalTarget,
   type ReferenceEntries,
   type YamlNode,
   type YamlPath,
@@ -80,6 +83,8 @@ export class IdentifierIndexService implements RecordIdentifiers {
   private ready = false;
   /** References asked for, keyed by their JSON text, so a change of their entries is notified. */
   private readonly queried = new Map<string, QueriedReference>();
+  /** Identifiers of the targets asked for, each with its resolution last answered, as JSON text. */
+  private readonly queriedTargets = new Map<string, string>();
   private readonly listeners = new Set<() => void>();
 
   constructor(
@@ -101,6 +106,19 @@ export class IdentifierIndexService implements RecordIdentifiers {
   }
 
   /**
+   * Files holding the record that `target` names, or `null` until a build of the whole index
+   * completes. The vault forms one namespace of identifiers, so the repository of the target is
+   * not compared, and its unit does not change the file found. The identifier is remembered, so a
+   * later change of the files declaring it reaches the listeners.
+   */
+  resolveTarget(target: LogicalTarget): IdentifierResolution | null {
+    if (!this.ready) return null;
+    const resolution = this.index.resolve(target.id);
+    this.queriedTargets.set(target.id, JSON.stringify(resolution));
+    return resolution;
+  }
+
+  /**
    * Entries named by `reference` in the records of the vault, or `null` until a build of the
    * whole index completes. The reference is remembered, so a later change of its entries reaches
    * the listeners.
@@ -113,8 +131,9 @@ export class IdentifierIndexService implements RecordIdentifiers {
   }
 
   /**
-   * Calls `listener` after a build of the whole index, and after each change of the entries of a
-   * reference already asked for. Returns the function that stops the calls.
+   * Calls `listener` after a build of the whole index, after each change of the entries of a
+   * reference already asked for, and after each change of the files declaring the identifier of a
+   * target already asked for. Returns the function that stops the calls.
    */
   onReferencesChanged(listener: () => void): () => void {
     this.listeners.add(listener);
@@ -143,7 +162,7 @@ export class IdentifierIndexService implements RecordIdentifiers {
     const before = this.entries.contractOf(path);
     this.entries.declare(path, declaration.record);
     this.dependencies.set(path, declaration.dependencies);
-    this.entriesChanged([before, declaration.record?.contract ?? null]);
+    this.changed([before, declaration.record?.contract ?? null]);
   }
 
   /** Forgets the file at `path`, deleted. */
@@ -153,15 +172,26 @@ export class IdentifierIndexService implements RecordIdentifiers {
     const before = this.entries.contractOf(path);
     this.entries.remove(path);
     this.dependencies.delete(path);
-    this.entriesChanged([before]);
+    this.changed([before]);
   }
 
   /**
    * Notifies the listeners when the entries of a reference already asked for, among those of the
-   * logical contracts `contracts`, differ from the entries last answered.
+   * logical contracts `contracts`, or the resolution of a target already asked for, differ from
+   * the answer last given.
    */
-  private entriesChanged(contracts: readonly (string | null)[]): void {
+  private changed(contracts: readonly (string | null)[]): void {
     if (!this.ready) return;
+    const entries = this.entriesChanged(contracts);
+    const targets = this.targetsChanged();
+    if (entries || targets) this.listeners.forEach((listener) => listener());
+  }
+
+  /**
+   * Whether the entries of a reference already asked for, among those of the logical contracts
+   * `contracts`, differ from the entries last answered; records the new answers.
+   */
+  private entriesChanged(contracts: readonly (string | null)[]): boolean {
     let changed = false;
     for (const queried of this.queried.values()) {
       if (!contracts.includes(queried.reference.schema)) continue;
@@ -170,7 +200,22 @@ export class IdentifierIndexService implements RecordIdentifiers {
       queried.answer = answer;
       changed = true;
     }
-    if (changed) this.listeners.forEach((listener) => listener());
+    return changed;
+  }
+
+  /**
+   * Whether the resolution of a target already asked for differs from the resolution last
+   * answered; records the new answers.
+   */
+  private targetsChanged(): boolean {
+    let changed = false;
+    for (const [identifier, answered] of this.queriedTargets) {
+      const answer = JSON.stringify(this.index.resolve(identifier));
+      if (answer === answered) continue;
+      this.queriedTargets.set(identifier, answer);
+      changed = true;
+    }
+    return changed;
   }
 
   /**

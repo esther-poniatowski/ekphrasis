@@ -2,6 +2,7 @@
 /** Generic graph rendering from schema-declared roles, without producer-specific names. */
 import { cleanup, fireEvent, within } from "@testing-library/preact";
 import { afterEach, describe, expect, it } from "vitest";
+import type { TargetLookup } from "../../src/application";
 import { MemoryFileSource } from "../support/fixture-vault";
 import { editableControls, renderForm } from "../support/rendered-form";
 
@@ -836,5 +837,152 @@ describe("generic graph section", () => {
 
     expect(container.querySelector(".ekphrasis-graph-viewport")).toBeNull();
     expect(editableControls(container).length).toBeGreaterThan(0);
+  });
+});
+
+describe("node links", () => {
+  const TARGET_SCHEMA = `
+type: object
+readOnly: true
+properties:
+  network:
+    type: object
+    x-kind: graph
+    properties:
+      vertices:
+        type: array
+        x-graph-role: nodes
+        items:
+          type: object
+          properties:
+            code: { type: string, x-kind: label, x-graph-role: node-id }
+            caption: { type: string, x-graph-role: node-label }
+            destination: { type: object, x-graph-role: node-link }
+      links:
+        type: array
+        x-graph-role: edges
+        items:
+          type: object
+          properties:
+            from: { type: string, x-kind: label, x-graph-role: edge-source }
+            to: { type: string, x-kind: label, x-graph-role: edge-target }
+`;
+  const TARGET_TEXT = `
+network:
+  vertices:
+    - code: record
+      caption: Record
+      destination: { id: quest.a }
+    - code: unit
+      caption: Unit
+      destination: { id: quest.a, unit: step-1 }
+    - code: outside
+      caption: Outside
+      destination: { repository: elsewhere, id: quest.outside }
+    - code: missing
+      caption: Missing
+      destination: { id: quest.missing }
+    - code: malformed
+      caption: Malformed
+      destination: { record: quest.a }
+  links: []
+`;
+  /** Index of records holding `quest.a` only, which compares no repository. */
+  const TARGETS: TargetLookup = (target) =>
+    target.id === "quest.a" ? { status: "found", path: "records/a.yml" } : { status: "absent" };
+
+  const renderTargets = (targets: TargetLookup) =>
+    renderForm(
+      new MemoryFileSource({ "graph.schema.yml": TARGET_SCHEMA }),
+      [{ pattern: "*.yml", schema: "graph.schema.yml" }],
+      "view.yml",
+      TARGET_TEXT,
+      true,
+      {},
+      null,
+      () => null,
+      targets,
+    );
+
+  /** Label of the node captioned `caption`. */
+  const label = (container: Element, caption: string): HTMLElement => {
+    const found = Array.from(
+      container.querySelectorAll<HTMLElement>(".ekphrasis-graph-node-label"),
+    ).find((element) => element.textContent?.endsWith(caption));
+    if (found === undefined) throw new Error(`No node label ${caption}.`);
+    return found;
+  };
+
+  it("follows a string link as it stands, and leaves a web address to the browser", async () => {
+    const { container, follows } = await renderForm(
+      new MemoryFileSource({ "graph.schema.yml": SCHEMA }),
+      [{ pattern: "*.yml", schema: "graph.schema.yml" }],
+      "view.yml",
+      TEXT,
+    );
+    fireEvent.click(within(container as HTMLElement).getByText("show whole graph"));
+
+    fireEvent.click(label(container, "Starting state"));
+    fireEvent.click(label(container, "Separate source"));
+    expect(label(container, "Separate source").getAttribute("href")).toBe(
+      "https://example.org/source",
+    );
+    expect(follows).toEqual([{ href: "obsidian://example?id=origin", newLeaf: false }]);
+  });
+
+  it("links a target to the file of its record, also when it names a unit", async () => {
+    const { container, follows } = await renderTargets(TARGETS);
+
+    expect(label(container, "Record").getAttribute("href")).toBe("records/a.yml");
+    expect(label(container, "Unit").getAttribute("href")).toBe("records/a.yml");
+    fireEvent.click(label(container, "Record"));
+    fireEvent.click(label(container, "Unit"), { metaKey: true });
+    expect(follows).toEqual([
+      { href: "records/a.yml", newLeaf: false },
+      { href: "records/a.yml", newLeaf: true },
+    ]);
+  });
+
+  it("marks a target resolving to no record of the vault as unresolved plain text", async () => {
+    const { container, follows } = await renderTargets(TARGETS);
+
+    for (const caption of ["Outside", "Missing", "Malformed"]) {
+      const element = label(container, caption);
+      expect(element.tagName).toBe("STRONG");
+      expect(element.getAttribute("href")).toBeNull();
+      expect(element.dataset.link).toBe("unresolved");
+      expect(element.querySelector(".ekphrasis-graph-node-unresolved")?.textContent).toBe("⊘");
+    }
+    expect(label(container, "Outside").title).toBe(
+      "No record of the vault declares the identifier quest.outside.",
+    );
+    expect(label(container, "Missing").title).toBe(
+      "No record of the vault declares the identifier quest.missing.",
+    );
+    expect(label(container, "Malformed").title).toBe(
+      "The link is no logical target naming a record by its identifier.",
+    );
+    fireEvent.click(label(container, "Missing"));
+    expect(follows).toEqual([]);
+  });
+
+  it("names the files of an identifier declared by several records", async () => {
+    const { container } = await renderTargets(() => ({
+      status: "ambiguous",
+      paths: ["a.yml", "b.yml"],
+    }));
+
+    expect(label(container, "Record").title).toBe(
+      "The identifier quest.a is declared by several files: a.yml, b.yml.",
+    );
+  });
+
+  it("leaves a target as plain text without a marker while the records are not read", async () => {
+    const { container } = await renderTargets(() => null);
+
+    const element = label(container, "Record");
+    expect(element.tagName).toBe("STRONG");
+    expect(element.dataset.link).toBeUndefined();
+    expect(element.querySelector(".ekphrasis-graph-node-unresolved")).toBeNull();
   });
 });

@@ -72,6 +72,7 @@ function renderPanel(
       scheduler={IMMEDIATE_SCHEDULER}
       paintIcon={NO_ICONS}
       references={() => null}
+      targets={() => null}
       graphPresentationOverrides={[]}
       reveal={reveal}
       onOpenSource={() => undefined}

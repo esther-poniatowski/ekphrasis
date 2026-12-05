@@ -1246,6 +1246,23 @@ button.ekphrasis-fold:hover {
   text-decoration: underline;
 }
 
+/* A node link naming no single record keeps its label as text, after a marker in the colour of
+   the unresolved issues. */
+.ekphrasis-graph-node-unresolved {
+  margin-inline-end: 0.25em;
+  color: rgb(var(--color-purple-rgb));
+}
+
+.ekphrasis-graph-node-unresolved > span {
+  display: inline-flex;
+  vertical-align: -0.125em;
+}
+
+.ekphrasis-graph-node-unresolved svg {
+  width: 1em;
+  height: 1em;
+}
+
 .ekphrasis-graph-node-id {
   color: var(--text-muted);
   font-size: var(--font-ui-smaller);

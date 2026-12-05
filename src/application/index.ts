@@ -27,6 +27,7 @@ export type {
   SchemaLoader,
   SchemaResources,
   SchemaValidator,
+  TargetLookup,
 } from "./protocols";
 export { FINDINGS_LOG_CHECKER, SOURCE_STATE_CHECKER } from "./protocols";
 export {

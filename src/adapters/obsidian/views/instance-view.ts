@@ -33,6 +33,7 @@ import {
   type FormState,
   type ReferenceLookup,
   type SessionHost,
+  type TargetLookup,
 } from "../../../application";
 import { fieldChain, IssueIndex, type YamlPath } from "../../../domain";
 import { ICONS, INSTANCE_VIEW_TYPE, isYamlExtension } from "../constants";
@@ -77,6 +78,8 @@ export interface InstanceViewServices {
   readonly outline: OutlineChannel;
   /** Entries of the records of the vault that a field of kind `reference` may name. */
   readonly references: ReferenceLookup;
+  /** Files of the records of the vault that a logical target names. */
+  readonly targets: TargetLookup;
   /** Follows a URI clicked in a rendered value, and returns whether it was a URI of ekphrasis. */
   readonly followUri: (uri: string, newLeaf: boolean) => boolean;
 }
@@ -467,6 +470,7 @@ export class InstanceView extends TextFileView implements SessionHost, OutlineSo
           scheduler: this.queue,
           paintIcon: setIcon,
           references: this.services.references,
+          targets: this.services.targets,
           graphPresentationOverrides: this.services.settings().graphPresentationOverrides,
           bindingKey: this.services.settings().bindingKey,
           reveal: (path) => this.reveal(path, false),

@@ -9,6 +9,7 @@
  */
 import type {
   IdentifierResolution,
+  LogicalTarget,
   BindingResult,
   EntryReference,
   ReferenceEntries,
@@ -216,6 +217,12 @@ export interface GeneratedViewRunner {
 export interface RecordIdentifiers {
   /** Files declaring `identifier`: one, several (ambiguous), or none. */
   resolve(identifier: string): IdentifierResolution;
+  /**
+   * Files holding the record that `target` names, or `null` while the records of the vault are
+   * not read yet. The vault forms one namespace of identifiers: the repository of the target is
+   * not compared, and its unit does not change the file found.
+   */
+  resolveTarget(target: LogicalTarget): IdentifierResolution | null;
   /** Identifier declared by the file at the vault path `path`, or `null` when it declares none. */
   identifierOf(path: string): string | null;
 }
@@ -225,6 +232,12 @@ export interface RecordIdentifiers {
  * read yet, so that no value is reported for an entry that the index has not seen.
  */
 export type ReferenceLookup = (reference: EntryReference) => ReferenceEntries | null;
+
+/**
+ * Files holding the record that a logical target names, or `null` while the records of the vault
+ * are not read yet, as {@link RecordIdentifiers.resolveTarget} resolves them.
+ */
+export type TargetLookup = (target: LogicalTarget) => IdentifierResolution | null;
 
 /** Writer of links in the link format set in the host, Markdown link or wikilink. */
 export interface LinkFormatter {
