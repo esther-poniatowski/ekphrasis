@@ -11,6 +11,7 @@ Every notable change to the project is recorded in this changelog. The format fo
 - The configuration of Kleisis and the registry of Ekphrasis, which export the configuration and list the profile.
 - The registry of Ekphrasis declares the `x-` keywords to which Ekphrasis gives a meaning, so that a schema of another tool uses them through that registry. `x-identifier` is declared by Anagraphe.
 - The setting *Binding key*, and the key `binding_key` of `ekphrasis:configuration@1`, name the root property through which a record names its contract, `_schema` by default. The binding, the form, the creation of a record, the checks of a schema and the diagnostic follow that key.
+- The field of role `node-link` of a graph admits a logical target `{repository, id, unit}` of Anagraphe. Ekphrasis resolves its identifier to the file of the record through the index of identifiers, and the label of the node links that file. A target naming no record of the vault leaves the label as plain text after a marker. A link written as a string keeps its behaviour.
 
 ## [0.3.0] - 2026-11-13
 

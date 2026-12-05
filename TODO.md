@@ -100,6 +100,7 @@ The roadmap of ekphrasis lists the steps of each milestone of the [implementatio
   - Write the adapter of the schema-loading port over `FileSchemaLoader`, a `SchemaError` becoming a failed load.
   - Replace `IdentifierIndexService` by the `RepositoryIndex` of the package, given the path of the record registry from the section `records` of `anagraphe.yml`. Markdown notes and the default field `metadata.id` then enter the index.
   - Delete `record-identifier.ts` and `identifier-index.ts` with their tests.
+  - Resolve the logical target of a graph node link through `RepositoryIndex`, behind `RecordIdentifiers.resolveTarget`, and replace `logical-target.ts` by `readTarget` of the package. A target into another repository then becomes unverified instead of resolving by its identifier alone, and the form opens the record at its unit.
   - Replace `field-path.ts` by the field paths of the package, which ADR 0008 of Anagraphe fixes on the grammar of Ekphrasis, parsed strictly: a bare key excludes quotes, whitespace and `*`, and an index has no leading zero. Convert the field paths written loosely in schemas and rules, and accept as `x-identifier` the dotted property path only.
   - Write the declaration `IMPLEMENTED_SPECIFICATION` of the bundled package into `manifest.json` under the key `anagrapheRead` at each build, so that `anagraphe targets check` in a vault compares it with the declaration of its Anagraphe.
 - [x] **Links**: decide, in a decision record, the location of the index of identifiers (a module of ekphrasis or a separate plugin), the syntax of a link by identifier, and the declaration of the identifier of a record type. Accepted by the user on 2026-10-23, in the [decision on record identifiers](docs/adr/record-identifiers.md). (2026-10-23)
@@ -109,6 +110,7 @@ The roadmap of ekphrasis lists the steps of each milestone of the [implementatio
 - [x] **Links**: suggest the field paths of an instance after a hash sign in a link. (2026-10-29)
 - [x] **Links**: provide the command *Copy link to field*, in the link format set in the settings of Obsidian. (2026-10-29)
 - [x] **Links**: index the identifiers of the records of the vault, and resolve the field links by identifier. (2026-10-29)
+- [ ] **Field kinds**: follow the [link of a graph node](docs/features/field-kinds.md#^graph-node-link) holding a logical target `{repository, id, unit}`, resolved to the file of its record through the index of identifiers, and mark a target naming no record of the vault. Implemented and covered by unit and component tests on 2026-12-05; awaits a check inside Obsidian on a generated view writing logical targets.
 
 ## Schema registry
 
