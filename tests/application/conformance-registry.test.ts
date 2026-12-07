@@ -188,7 +188,8 @@ describe.skipIf(SUITE === null)(
         const parser = new YamlDocumentParser();
         const registry = new RegistryReader(files, settings);
         const loader = new FileSchemaLoader(files, registry);
-        const index = new RecordIndexService(parser, files, loader, settings, () => null);
+        // The folder of the vault gives its identity to a case without the section `repository`.
+        const index = new RecordIndexService(parser, files, loader, settings, () => "lab");
         await index.rebuild(Object.keys(vault));
         expect(index.configurationProblem).toBeNull();
 
