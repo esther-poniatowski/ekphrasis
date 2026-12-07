@@ -293,6 +293,32 @@ export function capitalized(text: string): string {
   return `${text[0]?.toUpperCase() ?? ""}${text.slice(1)}`;
 }
 
+/**
+ * Failures of the updates of the index, so that the host reports each kind of failure once while
+ * it lasts. The kind of a failure is the name and the message of its error. A failure lasts until
+ * an update of the index completes.
+ */
+export class IndexFailures {
+  private readonly reported = new Set<string>();
+
+  /** Text of the notice of the failure `error`, or `null` when its kind was reported already. */
+  failed(error: unknown): string | null {
+    const kind = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    if (this.reported.has(kind)) return null;
+    this.reported.add(kind);
+    return (
+      `Ekphrasis: the index of records could not update, since ${withoutFinalMark(kind)}. ` +
+      "Links by identifier and the problems of the index may be stale until it updates. The " +
+      "developer console holds the error."
+    );
+  }
+
+  /** Records an update of the index that completed, which ends every failure. */
+  completed(): void {
+    this.reported.clear();
+  }
+}
+
 function compare(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }

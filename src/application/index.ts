@@ -58,6 +58,7 @@ export { CustomCheckerService } from "./custom-checker-service";
 export { RecordIndexService } from "./record-index-service";
 export {
   CONTRACT_MISMATCH,
+  IndexFailures,
   INVALID_BINDING,
   INVALID_IDENTIFIER,
   INVALID_RECORD_REGISTRY,

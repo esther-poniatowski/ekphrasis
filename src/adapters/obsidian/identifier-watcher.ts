@@ -5,10 +5,12 @@
  * built once the layout is ready, and the events are followed from then on. After each build and
  * each change, a notice reports each new problem of the index, once while it lasts, and the console
  * lists it. After each build, the console lists every problem of the index again. After each build,
- * a notice reports a new problem of the configuration of Anagraphe, which the console repeats.
+ * a notice reports a new problem of the configuration of Anagraphe, which the console repeats. A
+ * failure of an update is written to the console, and a notice reports each kind of failure once
+ * while it lasts, until an update completes.
  */
 import { Notice, TFile, type Plugin, type TAbstractFile } from "obsidian";
-import { problemsNotice, type RecordIndexService } from "../../application";
+import { IndexFailures, problemsNotice, type RecordIndexService } from "../../application";
 import { applyVaultChange, isRecordPath, type VaultChange } from "./identifier-events";
 import { noticeText } from "./notice-text";
 
@@ -20,9 +22,26 @@ function recordPathsOf(plugin: Plugin): string[] {
     .filter(isRecordPath);
 }
 
-const reportFailure = (error: unknown): void => {
+/** Failures of the updates of each index, each kind reported once while it lasts. */
+const failures = new WeakMap<RecordIndexService, IndexFailures>();
+
+function failuresOf(index: RecordIndexService): IndexFailures {
+  const known = failures.get(index);
+  if (known !== undefined) return known;
+  const created = new IndexFailures();
+  failures.set(index, created);
+  return created;
+}
+
+/**
+ * Reports the failure `error` of an update of `index`: in the console at each failure, and in a
+ * notice once per kind of failure while it lasts.
+ */
+function reportFailure(index: RecordIndexService, error: unknown): void {
   console.error("ekphrasis: the index of records failed to update.", error);
-};
+  const text = failuresOf(index).failed(error);
+  if (text !== null) new Notice(noticeText(text));
+}
 
 /**
  * Reports the problems of `index` that its previous report did not hold in one notice for the
@@ -45,8 +64,11 @@ export function watchRecordIdentifiers(plugin: Plugin, index: RecordIndexService
   const { vault, workspace } = plugin.app;
   const apply = (change: VaultChange): void => {
     applyVaultChange(index, change, () => recordPathsOf(plugin))
-      .then(() => reportIndexProblems(index))
-      .catch(reportFailure);
+      .then(() => {
+        failuresOf(index).completed();
+        return reportIndexProblems(index);
+      })
+      .catch((error: unknown) => reportFailure(index, error));
   };
   const changeOf = (kind: "create" | "modify" | "delete", file: TAbstractFile): VaultChange => ({
     kind,
@@ -56,7 +78,9 @@ export function watchRecordIdentifiers(plugin: Plugin, index: RecordIndexService
 
   return new Promise((resolve) => {
     workspace.onLayoutReady(() => {
-      rebuildRecordIdentifiers(plugin, index).catch(reportFailure).finally(resolve);
+      rebuildRecordIdentifiers(plugin, index)
+        .catch((error: unknown) => reportFailure(index, error))
+        .finally(resolve);
       plugin.registerEvent(vault.on("create", (file) => apply(changeOf("create", file))));
       plugin.registerEvent(vault.on("modify", (file) => apply(changeOf("modify", file))));
       plugin.registerEvent(vault.on("delete", (file) => apply(changeOf("delete", file))));
@@ -78,6 +102,7 @@ export async function rebuildRecordIdentifiers(
   index: RecordIndexService,
 ): Promise<void> {
   await index.rebuild(recordPathsOf(plugin));
+  failuresOf(index).completed();
   if (index.configurationProblem !== null) {
     console.warn(`ekphrasis: ${index.configurationProblem}.`);
   }
@@ -90,7 +115,7 @@ export async function rebuildRecordIdentifiers(
   await reportIndexProblems(index, true);
 }
 
-/** Rebuilds the index of `index`, and reports a failure in the console. */
+/** Rebuilds the index of `index`, and reports a failure in the console and in a notice. */
 export function rebuildRecordIdentifiersSoon(plugin: Plugin, index: RecordIndexService): void {
-  rebuildRecordIdentifiers(plugin, index).catch(reportFailure);
+  rebuildRecordIdentifiers(plugin, index).catch((error: unknown) => reportFailure(index, error));
 }

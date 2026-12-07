@@ -106,6 +106,7 @@ The roadmap of ekphrasis lists the steps of each milestone of the [implementatio
   - [x] Report the defects of the identifiers and the units of a record that the index records, under the kinds of the findings of Anagraphe. (2026-12-07)
   - [x] Report the other defects of a schema that the index records, with the records that follow the schema. (2026-12-07)
   - [x] Report a record that the index cannot parse, with the parse error. (2026-12-07)
+  - [x] Report a failure of an update of the index by a notice, once per kind of failure while it lasts, pointing to the developer console. (2026-12-07)
   - [x] Replace `IdentifierIndexService` by the `RepositoryIndex` of the package, given the path of the record registry from the section `records` of `anagraphe.yml`. Markdown notes and the default field `metadata.id` then enter the index. (2026-12-07)
   - [x] Delete `record-identifier.ts` and `identifier-index.ts` with their tests. (2026-12-07)
   - [x] Resolve the logical target of a graph node link through `RepositoryIndex`, behind `RecordIdentifiers.resolveTarget`, and replace `logical-target.ts` by `readTarget` of the package. A target into another repository then becomes unverified instead of resolving by its identifier alone, and the form opens the record at its unit. (2026-12-07)

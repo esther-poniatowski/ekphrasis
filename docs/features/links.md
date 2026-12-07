@@ -69,7 +69,7 @@ An identifier declared by several files is ambiguous: a link to it opens no file
 
 ## Problems of the index
 
-The index reports each of its problems instead of reading past it silently. Ekphrasis detects none of these defects. It reports the records that its own binding leaves without their schema, and each defect that the index of `@anagraphe/read` records, under the kind of the finding that Anagraphe reports for the same defect. A notice reports each new problem once while it lasts, and the developer console lists it. After each build of the index, the developer console lists every problem again. When a build or a change yields several new problems, the notice groups them by kind, with the count of each group and its first files.
+The index reports each of its problems instead of reading past it silently. Ekphrasis detects none of these defects. It reports the records that its own binding leaves without their schema, and each defect that the index of `@anagraphe/read` records, under the kind of the finding that Anagraphe reports for the same defect. A notice reports each new problem once while it lasts, and the developer console lists it. After each build of the index, the developer console lists every problem again. When a build or a change yields several new problems, the notice groups them by kind, with the count of each group and its first files. When an update of the index fails, the developer console holds the error, and a notice reports each kind of failure once until an update completes. The kind of a failure is the name and the message of its error.
 
 The problems are the following:
 

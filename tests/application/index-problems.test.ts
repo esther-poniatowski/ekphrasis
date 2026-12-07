@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { UNKNOWN_UNIT_REFERENCE, UNREADABLE_SCHEMA } from "@anagraphe/read";
 import {
   CONTRACT_MISMATCH,
+  IndexFailures,
   INVALID_BINDING,
   INVALID_IDENTIFIER,
   INVALID_RECORD_REGISTRY,
@@ -71,5 +72,22 @@ describe("problemsNotice", () => {
         "The developer console lists every problem.",
       ].join("\n"),
     );
+  });
+});
+
+describe("IndexFailures", () => {
+  it("states each kind of failure once while it lasts, and again after an update completes", () => {
+    const failures = new IndexFailures();
+    const notice =
+      "Ekphrasis: the index of records could not update, since TypeError: x is undefined. " +
+      "Links by identifier and the problems of the index may be stale until it updates. The " +
+      "developer console holds the error.";
+    expect(failures.failed(new TypeError("x is undefined"))).toBe(notice);
+    expect(failures.failed(new TypeError("x is undefined"))).toBeNull();
+    expect(failures.failed(new Error("disk full."))).toContain("since Error: disk full.");
+    expect(failures.failed(new TypeError("x is undefined"))).toBeNull();
+
+    failures.completed();
+    expect(failures.failed(new TypeError("x is undefined"))).toBe(notice);
   });
 });
