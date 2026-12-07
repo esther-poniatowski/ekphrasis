@@ -19,7 +19,6 @@ import {
   admittedUnfilledValues,
   checkRules,
   compositionConflicts,
-  identifierDefects,
   InstanceData,
   issue,
   issuesFromValidatorErrors,
@@ -40,6 +39,7 @@ import {
   type SchemaSet,
   type YamlNode,
 } from "../domain";
+import { identifierDefects } from "./anagraphe-adapters";
 import { SchemaCompileError } from "../errors";
 import type { InstanceValidator, SchemaValidator } from "./protocols";
 import type { CheckerContext } from "./protocols";
@@ -123,7 +123,7 @@ export class ValidationService {
     const defects = [
       ...undeclaredRequirements(root, bindingKey),
       ...admittedUnfilledValues(root, bindingKey),
-      ...identifierDefects(root),
+      ...identifierDefects(schemas),
       ...referenceDefects(root, bindingKey),
       ...compositionConflicts(root, bindingKey),
     ];

@@ -10,6 +10,11 @@ export interface EkphrasisSettings {
   readonly schemaRegistry: string;
   /** Root property through which a record names its contract, `_schema` by default. */
   readonly bindingKey: string;
+  /**
+   * Vault path of the configuration `anagraphe.yml` of the vault, which names its record registry
+   * and its repository identity; empty when the vault declares none.
+   */
+  readonly anagrapheConfiguration: string;
   /** Path rules binding instances without a schema field or modeline, applied in this order. */
   readonly pathRules: readonly PathRule[];
   /** Glob patterns of the files that bind to no schema, such as the skeletons of notes. */
@@ -86,6 +91,7 @@ export const CUSTOM_CHECKER_TIMEOUT_LIMITS = {
 export const DEFAULT_SETTINGS: EkphrasisSettings = {
   schemaRegistry: "",
   bindingKey: DEFAULT_BINDING_KEY,
+  anagrapheConfiguration: "",
   pathRules: [],
   excludedPaths: [],
   commitDelay: 1000,
@@ -118,6 +124,10 @@ export function parseSettings(raw: unknown): EkphrasisSettings {
       typeof record["bindingKey"] === "string" && isBindingKey(record["bindingKey"])
         ? record["bindingKey"]
         : DEFAULT_SETTINGS.bindingKey,
+    anagrapheConfiguration:
+      typeof record["anagrapheConfiguration"] === "string"
+        ? record["anagrapheConfiguration"]
+        : DEFAULT_SETTINGS.anagrapheConfiguration,
     pathRules: rules.flatMap((rule) =>
       isRecord(rule) && typeof rule["pattern"] === "string" && typeof rule["schema"] === "string"
         ? [{ pattern: rule["pattern"], schema: rule["schema"] }]

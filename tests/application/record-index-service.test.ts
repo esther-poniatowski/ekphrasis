@@ -1,0 +1,447 @@
+import { describe, expect, it } from "vitest";
+import {
+  DEFAULT_SETTINGS,
+  RecordIndexService,
+  RegistryReader,
+  type EkphrasisSettings,
+  type FileSource,
+} from "../../src/application";
+import { FileSchemaLoader, YamlDocumentParser } from "../../src/infrastructure";
+import { MemoryFileSource } from "../support/fixture-vault";
+
+const RECORD_SCHEMA = [
+  "type: object",
+  "x-identifier: id",
+  "properties:",
+  "  id: { type: string }",
+  "",
+].join("\n");
+
+const NESTED_SCHEMA = [
+  "type: object",
+  "x-identifier: identity.id",
+  "properties:",
+  "  identity:",
+  "    type: object",
+  "    properties:",
+  "      id: { type: string }",
+  "",
+].join("\n");
+
+/** Schema of a record whose steps are its units, each identified by its key `id`. */
+const STEPS_SCHEMA = [
+  "type: object",
+  "x-identifier: id",
+  "properties:",
+  "  id: { type: string }",
+  "  steps:",
+  "    type: array",
+  "    items:",
+  "      type: object",
+  "      x-identifier: id",
+  "      properties:",
+  "        id: { type: string }",
+  "",
+].join("\n");
+
+const MODELINE = (schema: string): string => `# yaml-language-server: $schema=${schema}\n`;
+
+/** Index over the files of `vault`, a mutable map of vault paths to texts, in the vault `lab`. */
+function service(
+  vault: Record<string, string>,
+  settings: () => EkphrasisSettings = () => DEFAULT_SETTINGS,
+  files: FileSource = new MemoryFileSource(vault),
+): RecordIndexService {
+  const parser = new YamlDocumentParser();
+  const loader = new FileSchemaLoader(files, new RegistryReader(parser, files, settings));
+  return new RecordIndexService(parser, files, loader, settings, () => "lab");
+}
+
+/** Path of the record that `id` names in `index`, or the status of its resolution. */
+function pathOf(index: RecordIndexService, id: string): string {
+  const resolution = index.resolve({ id });
+  return resolution?.status === "resolved" ? resolution.path : (resolution?.status ?? "null");
+}
+
+describe("RecordIndexService", () => {
+  it("indexes the identifier at the field that the bound schema declares", async () => {
+    const vault = {
+      "s/record.schema.yaml": RECORD_SCHEMA,
+      "s/project.schema.yaml": NESTED_SCHEMA,
+      "q/a.yml": `${MODELINE("../s/record.schema.yaml")}id: quest.a\n`,
+      "p/b.yml": `${MODELINE("../s/project.schema.yaml")}identity:\n  id: project-b\nid: other\n`,
+    };
+    const index = service(vault);
+    await index.rebuild(["q/a.yml", "p/b.yml"]);
+
+    expect(pathOf(index, "quest.a")).toBe("q/a.yml");
+    expect(pathOf(index, "project-b")).toBe("p/b.yml");
+    expect(pathOf(index, "other")).toBe("unknown");
+  });
+
+  it("reads the default identifier of an unbound document and of a note", async () => {
+    const vault = {
+      "unbound.yml": "id: quest.unbound\n",
+      "nested.yml": "metadata:\n  id: quest.nested\n",
+      "notes/n.md": "---\nid: note-n\n---\nText.\n",
+    };
+    const index = service(vault);
+    await index.rebuild(Object.keys(vault));
+
+    expect(pathOf(index, "quest.unbound")).toBe("unbound.yml");
+    expect(pathOf(index, "quest.nested")).toBe("nested.yml");
+    expect(pathOf(index, "note-n")).toBe("notes/n.md");
+    expect(index.identifierOf("notes/n.md")).toBe("note-n");
+  });
+
+  it("leaves out a file that the setting *Excluded paths* matches", async () => {
+    const vault = { "templates/t.yml": "id: quest.template\n", "a.yml": "id: quest.a\n" };
+    const settings = () => ({ ...DEFAULT_SETTINGS, excludedPaths: ["templates/**"] });
+    const index = service(vault, settings);
+    await index.rebuild(Object.keys(vault));
+    await index.indexFile("templates/t.yml");
+
+    expect(pathOf(index, "quest.template")).toBe("unknown");
+    expect(pathOf(index, "quest.a")).toBe("a.yml");
+  });
+
+  it("binds a file without modeline through the path rules of the current settings", async () => {
+    const vault = { "record.schema.yaml": NESTED_SCHEMA, "q/a.yml": "identity: { id: quest.a }\n" };
+    let settings = DEFAULT_SETTINGS;
+    const index = service(vault, () => settings);
+    await index.rebuild(["q/a.yml"]);
+    expect(pathOf(index, "quest.a")).toBe("unknown");
+
+    settings = { ...settings, pathRules: [{ pattern: "q/*.yml", schema: "record.schema.yaml" }] };
+    await index.rebuild(["q/a.yml"]);
+    expect(pathOf(index, "quest.a")).toBe("q/a.yml");
+  });
+
+  it("reports an identifier held by two records as a duplicate", async () => {
+    const vault = {
+      "record.schema.yaml": RECORD_SCHEMA,
+      "project.schema.yaml": NESTED_SCHEMA,
+      "a.yml": `${MODELINE("record.schema.yaml")}id: core\n`,
+      "b.yml": `${MODELINE("project.schema.yaml")}identity: { id: core }\n`,
+    };
+    const index = service(vault);
+    await index.rebuild(["b.yml", "a.yml"]);
+    expect(index.resolve({ id: "core" })).toEqual({
+      status: "duplicate",
+      identifier: "core",
+      paths: ["a.yml", "b.yml"],
+    });
+  });
+
+  it("follows the creation, change, rename and deletion of a file", async () => {
+    const vault: Record<string, string> = {
+      "record.schema.yaml": NESTED_SCHEMA,
+    };
+    const index = service(vault, () => ({
+      ...DEFAULT_SETTINGS,
+      pathRules: [{ pattern: "records/**", schema: "record.schema.yaml" }],
+    }));
+    await index.rebuild([]);
+
+    vault["records/a.yml"] = "identity: { id: quest.a }\n";
+    await index.indexFile("records/a.yml");
+    expect(pathOf(index, "quest.a")).toBe("records/a.yml");
+
+    vault["records/a.yml"] = "identity: { id: quest.renamed }\n";
+    await index.indexFile("records/a.yml");
+    expect(pathOf(index, "quest.a")).toBe("unknown");
+    expect(index.identifierOf("records/a.yml")).toBe("quest.renamed");
+
+    // A rename out of the folder of the path rule leaves the file unbound, without `id`.
+    vault["archive/a.yml"] = vault["records/a.yml"] ?? "";
+    delete vault["records/a.yml"];
+    await index.renameFile("records/a.yml", "archive/a.yml");
+    expect(pathOf(index, "quest.renamed")).toBe("unknown");
+
+    vault["records/b.yml"] = vault["archive/a.yml"] ?? "";
+    delete vault["archive/a.yml"];
+    await index.renameFile("archive/a.yml", "records/b.yml");
+    expect(pathOf(index, "quest.renamed")).toBe("records/b.yml");
+
+    delete vault["records/b.yml"];
+    index.removeFile("records/b.yml");
+    expect(pathOf(index, "quest.renamed")).toBe("unknown");
+  });
+
+  it("indexes again the records bound to a schema when one of its files changes", async () => {
+    const vault: Record<string, string> = {
+      "record.schema.yaml": "type: object\nproperties:\n  key: { $ref: common.schema.yaml }\n",
+      "common.schema.yaml": "type: string\n",
+      "a.yml": `${MODELINE("record.schema.yaml")}key: quest.a\n`,
+    };
+    const index = service(vault);
+    await index.rebuild(["a.yml"]);
+    expect(index.identifierOf("a.yml")).toBeNull();
+
+    vault["record.schema.yaml"] = `x-identifier: key\n${vault["record.schema.yaml"] ?? ""}`;
+    await index.dependencyChanged("record.schema.yaml");
+    expect(index.identifierOf("a.yml")).toBe("quest.a");
+  });
+
+  it("reads a record bound by `_schema` as unbound when its schema declares another constant", async () => {
+    const vault: Record<string, string> = {
+      "schemas.yml": "schema_version: 1\nschemas:\n  'vault:record@1': record.schema.yaml\n",
+      "record.schema.yaml": [
+        "type: object",
+        "x-identifier: key",
+        "properties:",
+        "  _schema: { const: 'vault:other@1' }",
+        "  key: { type: string }",
+        "",
+      ].join("\n"),
+      "a.yml": "_schema: vault:record@1\nkey: quest.a\n",
+    };
+    const settings = () => ({ ...DEFAULT_SETTINGS, schemaRegistry: "schemas.yml" });
+    const index = service(vault, settings);
+    await index.rebuild(["a.yml"]);
+    expect(index.identifierOf("a.yml")).toBeNull();
+
+    vault["record.schema.yaml"] = (vault["record.schema.yaml"] ?? "").replace(
+      "vault:other@1",
+      "vault:record@1",
+    );
+    await index.dependencyChanged("record.schema.yaml");
+    expect(index.identifierOf("a.yml")).toBe("quest.a");
+  });
+
+  it("records only the latest indexing of a file that changes while it is read", async () => {
+    const vault: Record<string, string> = {
+      "record.schema.yaml": RECORD_SCHEMA,
+      "a.yml": `${MODELINE("record.schema.yaml")}id: quest.first\n`,
+    };
+    const release: (() => void)[] = [];
+    // The first read of the record waits until the second indexing has completed.
+    const files: FileSource = {
+      read: async (path) => {
+        const text = vault[path] ?? null;
+        if (path === "a.yml" && release.length === 0) {
+          await new Promise<void>((resolve) => release.push(resolve));
+        }
+        return text;
+      },
+    };
+    const index = service(vault, () => DEFAULT_SETTINGS, files);
+    const first = index.indexFile("a.yml");
+    vault["a.yml"] = `${MODELINE("record.schema.yaml")}id: quest.second\n`;
+    await index.indexFile("a.yml");
+    release[0]?.();
+    await first;
+    expect(index.identifierOf("a.yml")).toBe("quest.second");
+  });
+});
+
+describe("destinations of logical targets", () => {
+  const vault = (): Record<string, string> => ({
+    "anagraphe.yml": "repository: {id: lab, retired: [old-lab]}\nrecords: {}\n",
+    "record-registry.yml": [
+      "_schema: anagraphe:record-registry@1",
+      "repository: lab",
+      "records:",
+      "  quest.a: {path: q/a.yml, format: yaml}",
+      "  note-n: {path: notes/n.md, format: markdown}",
+      "retired:",
+      "  quest.old: {date: 2026-11-01, replaced_by: quest.a}",
+      "",
+    ].join("\n"),
+    "steps.schema.yaml": STEPS_SCHEMA,
+    "q/a.yml": `${MODELINE("../steps.schema.yaml")}id: quest.a\nsteps:\n  - id: step-1\n  - id: step-2\n`,
+    "notes/n.md": "---\nid: note-n\n---\nA definition. ^definition\n",
+  });
+  const PATHS = ["q/a.yml", "notes/n.md"];
+  const settings = () => ({ ...DEFAULT_SETTINGS, anagrapheConfiguration: "anagraphe.yml" });
+
+  it("answers no destination before the first build, then the file of the record", async () => {
+    const index = service(vault(), settings);
+    expect(index.destination({ id: "quest.a" })).toBeNull();
+    await index.rebuild(PATHS);
+    expect(index.destination({ id: "quest.a" })).toEqual({
+      status: "found",
+      path: "q/a.yml",
+      subpath: "",
+    });
+    expect(index.destination({ repository: "lab", id: "quest.a" })).toEqual({
+      status: "found",
+      path: "q/a.yml",
+      subpath: "",
+    });
+  });
+
+  it("opens the record at its unit: an item of a YAML record, or a block of a note", async () => {
+    const index = service(vault(), settings);
+    await index.rebuild(PATHS);
+    expect(index.destination({ id: "quest.a", unit: "step-2" })).toEqual({
+      status: "found",
+      path: "q/a.yml",
+      subpath: "#steps[1]",
+    });
+    expect(index.destination({ id: "note-n", unit: "definition" })).toEqual({
+      status: "found",
+      path: "notes/n.md",
+      subpath: "#^definition",
+    });
+    expect(index.destination({ id: "quest.a", unit: "step-9" })).toEqual({
+      status: "unknown-unit",
+      path: "q/a.yml",
+      unit: "step-9",
+    });
+  });
+
+  it("reports a target into another repository as unverified", async () => {
+    const index = service(vault(), settings);
+    await index.rebuild(PATHS);
+    expect(index.destination({ repository: "elsewhere", id: "quest.a" })).toEqual({
+      status: "unverified",
+      repository: "elsewhere",
+    });
+    expect(index.destination({ repository: "old-lab", id: "quest.a" })).toEqual({
+      status: "unverified",
+      repository: "old-lab",
+    });
+  });
+
+  it("follows a retired identifier of the record registry to its successor", async () => {
+    const index = service(vault(), settings);
+    await index.rebuild(PATHS);
+    expect(index.destination({ id: "quest.old", unit: "step-1" })).toEqual({
+      status: "found",
+      path: "q/a.yml",
+      subpath: "#steps[0]",
+    });
+    expect(index.destination({ id: "quest.c" })).toEqual({
+      status: "unknown",
+      identifier: "quest.c",
+    });
+  });
+
+  it("derives the identity of the vault from its folder without a configuration", async () => {
+    const index = service(vault());
+    await index.rebuild(PATHS);
+    expect(index.destination({ repository: "lab", id: "quest.old" })).toEqual({
+      status: "unknown",
+      identifier: "quest.old",
+    });
+    expect(index.configurationProblem).toBeNull();
+  });
+
+  it("reports a configuration that cannot be read whole", async () => {
+    const files = { ...vault(), "anagraphe.yml": "repository: {id: Not An Id}\n" };
+    const index = service(files, settings);
+    await index.rebuild(PATHS);
+    expect(index.configurationProblem).toBe(
+      "the configuration `anagraphe.yml`: repository.id: Not An Id lies outside the pattern of repository-id",
+    );
+    expect(index.destination({ repository: "lab", id: "quest.a" })?.status).toBe("found");
+  });
+
+  it("notifies a change of the destination of a target asked for", async () => {
+    const files = vault();
+    const index = service(files, settings);
+    let calls = 0;
+    index.onReferencesChanged(() => (calls += 1));
+    await index.rebuild(PATHS);
+    expect(calls).toBe(1);
+    index.destination({ id: "quest.c" });
+
+    files["q/b.yml"] = `${MODELINE("../steps.schema.yaml")}id: quest.d\n`;
+    await index.indexFile("q/b.yml");
+    expect(calls).toBe(1);
+
+    files["q/c.yml"] = `${MODELINE("../steps.schema.yaml")}id: quest.c\n`;
+    await index.indexFile("q/c.yml");
+    expect(calls).toBe(2);
+
+    index.removeFile("q/c.yml");
+    expect(calls).toBe(3);
+  });
+});
+
+describe("entries named by references", () => {
+  const CATALOG_SCHEMA = [
+    "type: object",
+    "properties:",
+    "  _schema: { const: 'ex:catalog@1' }",
+    "  title: { type: string }",
+    "  streams: { type: object, additionalProperties: { type: object } }",
+    "",
+  ].join("\n");
+  const REFERENCE = { schema: "ex:catalog@1", collection: ["streams"], key: null };
+  const vault = (): Record<string, string> => ({
+    "schemas.yml": "schema_version: 1\nschemas:\n  'ex:catalog@1': catalog.schema.yaml\n",
+    "catalog.schema.yaml": CATALOG_SCHEMA,
+    "catalog.yml": "_schema: ex:catalog@1\nstreams:\n  research: {}\n  teaching: {}\n",
+    "by-path.yml": `${MODELINE("catalog.schema.yaml")}streams:\n  leisure: {}\n`,
+    "other.yml": `${MODELINE("record.schema.yaml")}id: quest.a\n`,
+    "record.schema.yaml": RECORD_SCHEMA,
+  });
+  const settings = () => ({ ...DEFAULT_SETTINGS, schemaRegistry: "schemas.yml" });
+  const PATHS = ["catalog.yml", "by-path.yml", "other.yml"];
+
+  it("answers no entry before the first build, then the entries of records bound by `_schema`", async () => {
+    const index = service(vault(), settings);
+    expect(index.referenceEntries(REFERENCE)).toBeNull();
+    await index.rebuild(PATHS);
+    expect(index.referenceEntries(REFERENCE)).toEqual({
+      records: 1,
+      identifiers: ["research", "teaching"],
+    });
+  });
+
+  it("keeps the entries of a record as the form reads its values", async () => {
+    const files = vault();
+    files["catalog.yml"] = "_schema: ex:catalog@1\nstreams:\n  'no': {}\n  yes: {}\n";
+    const index = service(files, settings);
+    await index.rebuild(PATHS);
+    expect(index.referenceEntries(REFERENCE)?.identifiers).toEqual(["no", "yes"]);
+  });
+
+  it("notifies a change of the entries of a reference asked for, and no other change", async () => {
+    const files = vault();
+    const index = service(files, settings);
+    let calls = 0;
+    index.onReferencesChanged(() => (calls += 1));
+    await index.rebuild(PATHS);
+    expect(calls).toBe(1);
+    index.referenceEntries(REFERENCE);
+
+    files["other.yml"] = `${MODELINE("record.schema.yaml")}id: quest.b\n`;
+    await index.indexFile("other.yml");
+    files["catalog.yml"] = `${files["catalog.yml"]}title: Streams\n`;
+    await index.indexFile("catalog.yml");
+    expect(calls).toBe(1);
+
+    files["catalog.yml"] = "_schema: ex:catalog@1\nstreams:\n  research: {}\n  admin: {}\n";
+    await index.indexFile("catalog.yml");
+    expect(calls).toBe(2);
+    expect(index.referenceEntries(REFERENCE)?.identifiers).toEqual(["research", "admin"]);
+
+    index.removeFile("catalog.yml");
+    expect(calls).toBe(3);
+    expect(index.referenceEntries(REFERENCE)).toEqual({ records: 0, identifiers: [] });
+  });
+
+  it("reads the entries again once the registry entry of a record is added", async () => {
+    const files = vault();
+    files["schemas.yml"] = "schema_version: 1\nschemas: {}\n";
+    const index = service(files, settings);
+    await index.rebuild(PATHS);
+    expect(index.referenceEntries(REFERENCE)?.records).toBe(0);
+
+    files["schemas.yml"] = "schema_version: 1\nschemas:\n  'ex:catalog@1': catalog.schema.yaml\n";
+    await index.dependencyChanged("schemas.yml");
+    expect(index.referenceEntries(REFERENCE)?.records).toBe(1);
+  });
+
+  it("answers no entry while a rebuild runs", async () => {
+    const index = service(vault(), settings);
+    await index.rebuild(PATHS);
+    const rebuilding = index.rebuild(PATHS);
+    expect(index.referenceEntries(REFERENCE)).toBeNull();
+    await rebuilding;
+    expect(index.referenceEntries(REFERENCE)?.records).toBe(1);
+  });
+});

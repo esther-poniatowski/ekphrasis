@@ -52,18 +52,20 @@ The URI takes three parameters, each percent-encoded:
 | `field` | Field path of the field, such as `maturity%5B%22task.aim%22%5D` for `maturity["task.aim"]` | Designates the root of the record |
 | `vault` | Name of the vault | Leaves the choice of the vault to Obsidian |
 
-The schema of a record type names the field holding the identifier by the keyword `x-identifier`, among the [keywords of ekphrasis](schemas.md). The identifier of a record is the text of that field. When that field is absent or empty, or holds a value other than a text, the record declares no identifier.
+Anagraphe owns the identifiers of records and their reading. Ekphrasis reads them through the read package `@anagraphe/read`, whose live index holds every record of the vault: each YAML or JSON document and each Markdown note. The schema of a record type may name the field holding the identifier by the keyword `x-identifier`, a dotted path of property names declared by Anagraphe. A record whose schema declares no `x-identifier` takes the key `id` of its frontmatter, or of its top level then of its block `metadata`. A value outside the pattern of a record identifier declares no identifier.
 
-Ekphrasis keeps an index that maps each identifier to the files declaring it. The index reads each YAML file of the vault through the schema bound to that file. Then, the index follows the changes of the vault and of the settings:
+Ekphrasis supplies the binding of each YAML record to its schema, by its modeline, its binding key or a path rule, and the loading of that schema. A record bound by its binding key follows its schema only when the schema declares the same constant under that key; otherwise the record is read as unbound. A file matched by the setting *Excluded paths* stays out of the index. The setting *Anagraphe configuration* names the file `anagraphe.yml` of the vault: its section `records` names the record registry, whose retired identifiers lead to their successors, and its section `repository` the identity of the vault, which a logical target names. Without that file, the vault has no record registry, and its identity derives from the name of its folder.
+
+The index follows the changes of the vault and of the settings:
 
 - a file created, changed or renamed is read;
 - a deleted file leaves the index;
-- a change of a schema file reads again every file whose binding reads that schema file;
-- a change of the path rules of the settings reads every file again, since a rule can bind a file to another schema.
+- a change of a schema file or of the schema registry reads again every record that depends on it;
+- a change of the path rules, of the excluded paths, of the schema registry or of the configuration of Anagraphe reads every file again.
 
 The same reading keeps the value of each record bound through its binding key, under its logical contract. A field of kind [`reference`](field-kinds.md#^reference-kind) reads from it the entries that it may name. The same index also resolves the logical target held by the [link of a graph node](field-kinds.md#^graph-node-link).
 
-An identifier declared by several files is ambiguous: a link to it opens no file, and a notice lists the files. Files of different record types can also declare the same identifier, since the identifiers of geonexus are unique within one type only. A link to an unknown identifier also leaves every file closed, and a notice names that identifier. The index is built once Obsidian has loaded the vault, so a link by identifier followed while Obsidian starts waits for that build.
+An identifier declared by several files is ambiguous: a link to it opens no file, and a notice lists the files. Files of different record types can also declare the same identifier. A link to an unknown identifier also leaves every file closed, and a notice names that identifier. A link to an identifier that the record registry retires opens the record of its successor. The index is built once Obsidian has loaded the vault, so a link by identifier followed while Obsidian starts waits for that build.
 
 ## Following a link
 

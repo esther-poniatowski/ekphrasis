@@ -3,10 +3,11 @@
  * ekphrasis, `obsidian://ekphrasis?id=…&field=…`, received by the protocol handler of the plugin
  * or clicked in a value of a form.
  *
- * A link by identifier resolves through the index of record identifiers, once its first build is
- * complete. An identifier declared by several files opens no file, and a notice lists them. The
- * record found opens in the view of ekphrasis, which receives the field path as the ephemeral
- * state `{subpath}`, as Obsidian passes it for a link by path.
+ * A link by identifier names a record of the vault, which the index of records resolves once its
+ * first build is complete. A retired identifier whose successor reaches a record opens that
+ * record. An identifier declared by several files opens no file, and a notice lists them. The record
+ * found opens in the view of ekphrasis, which receives the field path as the ephemeral state
+ * `{subpath}`, as Obsidian passes it for a link by path.
  */
 import { Notice, TFile, type App, type ObsidianProtocolData } from "obsidian";
 import type { RecordIdentifiers } from "../../application";
@@ -67,26 +68,24 @@ export class FieldLinkOpener {
     if (link.target.kind !== "identifier") return;
     const { identifier } = link.target;
     await this.ready;
-    const resolution = this.identifiers.resolve(identifier);
-    switch (resolution.status) {
-      case "absent":
-        new Notice(
-          noticeText(
-            `Ekphrasis: no record of the vault declares the identifier \`${identifier}\`.`,
-          ),
-        );
-        return;
-      case "ambiguous":
-        new Notice(
-          noticeText(
-            `Ekphrasis: the identifier \`${identifier}\` is declared by several files, so the link opens none of them:\n` +
-              resolution.paths.map((path) => `- ${path}`).join("\n"),
-          ),
-        );
-        return;
-      case "found":
-        await this.openAt(resolution.path, link.field, newLeaf);
+    const resolution = this.identifiers.resolve({ id: identifier });
+    const found = resolution?.status === "renamed" ? resolution.resolution : resolution;
+    if (found?.status === "resolved") {
+      await this.openAt(found.path, link.field, newLeaf);
+      return;
     }
+    if (found?.status === "duplicate") {
+      new Notice(
+        noticeText(
+          `Ekphrasis: the identifier \`${identifier}\` is declared by several files, so the link opens none of them:\n` +
+            found.paths.map((path) => `- ${path}`).join("\n"),
+        ),
+      );
+      return;
+    }
+    new Notice(
+      noticeText(`Ekphrasis: no record of the vault declares the identifier \`${identifier}\`.`),
+    );
   }
 
   /** Opens the instance at the vault path `path` in the view of ekphrasis, at the field `field`. */

@@ -118,14 +118,6 @@ export {
   type RecordTarget,
 } from "./links/field-link";
 export {
-  identifierDeclaration,
-  identifierDefects,
-  readIdentifier,
-  type IdentifierDeclaration,
-} from "./links/record-identifier";
-export { IdentifierIndex, type IdentifierResolution } from "./links/identifier-index";
-export { readLogicalTarget, type LogicalTarget } from "./links/logical-target";
-export {
   entryIdentifiers,
   referenceDeclaration,
   referenceDefects,

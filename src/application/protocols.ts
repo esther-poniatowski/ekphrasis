@@ -4,12 +4,11 @@
  * Interfaces through which the application consumes capabilities implemented in outer layers
  * (dependency inversion): parsing, editing and schema loading (infrastructure), host file access
  * and the link format of the host (adapters). The port of record identifiers is implemented by
- * the application itself, so that the resolution of links by identifier does not depend on the
- * module holding the index.
+ * the application itself, over the live index of the read package of Anagraphe, so that the
+ * resolution of links does not depend on the module holding the index.
  */
+import type { Resolution, Target } from "@anagraphe/read";
 import type {
-  IdentifierResolution,
-  LogicalTarget,
   BindingResult,
   EntryReference,
   ReferenceEntries,
@@ -211,21 +210,40 @@ export interface GeneratedViewRunner {
 }
 
 /**
- * Resolution of the identifiers of the records of the vault, as the decision on record
- * identifiers places it behind a port.
+ * Resolution of the records of the vault named by a link, as the decision on record identifiers
+ * places it behind a port. The read package of Anagraphe resolves each target.
  */
 export interface RecordIdentifiers {
-  /** Files declaring `identifier`: one, several (ambiguous), or none. */
-  resolve(identifier: string): IdentifierResolution;
   /**
-   * Files holding the record that `target` names, or `null` while the records of the vault are
-   * not read yet. The vault forms one namespace of identifiers: the repository of the target is
-   * not compared, and its unit does not change the file found.
+   * Resolution of `target` among the records of the vault, or `null` while the records are not
+   * read yet. A target naming no repository names a record of the vault.
    */
-  resolveTarget(target: LogicalTarget): IdentifierResolution | null;
-  /** Identifier declared by the file at the vault path `path`, or `null` when it declares none. */
+  resolve(target: Target): Resolution | null;
+  /** Destination of a link holding `target`, or `null` while the records are not read yet. */
+  destination(target: Target): TargetDestination | null;
+  /** Identifier of the record at the vault path `path`, or `null` when it holds no valid one. */
   identifierOf(path: string): string | null;
 }
+
+/**
+ * Where a link holding a logical target leads: the file of its record, at the subpath of its unit
+ * (empty for the whole record), or the reason why it leads nowhere.
+ */
+export type TargetDestination =
+  | { readonly status: "found"; readonly path: string; readonly subpath: string }
+  /** The target names another repository, whose records the vault does not hold. */
+  | { readonly status: "unverified"; readonly repository: string }
+  /** The target names the vault itself, and no record. */
+  | { readonly status: "repository" }
+  /** No record holds the identifier; `retired` when the record registry retires it. */
+  | { readonly status: "unknown" | "retired"; readonly identifier: string }
+  | { readonly status: "duplicate"; readonly identifier: string; readonly paths: readonly string[] }
+  /** The record holds no unit of that identifier, or several. */
+  | {
+      readonly status: "unknown-unit" | "ambiguous-unit";
+      readonly path: string;
+      readonly unit: string;
+    };
 
 /**
  * Entries of the records of the vault named by a reference, or `null` while the records are not
@@ -234,10 +252,10 @@ export interface RecordIdentifiers {
 export type ReferenceLookup = (reference: EntryReference) => ReferenceEntries | null;
 
 /**
- * Files holding the record that a logical target names, or `null` while the records of the vault
- * are not read yet, as {@link RecordIdentifiers.resolveTarget} resolves them.
+ * Destination of a link holding a logical target, or `null` while the records of the vault are not
+ * read yet, as {@link RecordIdentifiers.destination} answers it.
  */
-export type TargetLookup = (target: LogicalTarget) => IdentifierResolution | null;
+export type TargetLookup = (target: Target) => TargetDestination | null;
 
 /** Writer of links in the link format set in the host, Markdown link or wikilink. */
 export interface LinkFormatter {

@@ -156,10 +156,25 @@ describe("defects of the schema", () => {
       {
         path: "",
         message:
-          "The keyword `x-identifier` names the field `identity.id`, which the properties of the schema do not declare.",
+          "The schema `s.json` declares an invalid identifier at `/x-identifier`: x-identifier identity.id names no property of its schema.",
       },
     ]);
     expect(validate({ ...schema, "x-identifier": "id" }, "id: a\n").schemaIssues).toEqual([]);
+  });
+
+  it("admits as `x-identifier` a dotted path of property names only", () => {
+    const schema: JsonValue = {
+      type: "object",
+      "x-identifier": '["id"]',
+      properties: { id: { type: "string" } },
+    };
+    expect(validate(schema, "id: a\n").schemaIssues).toEqual([
+      {
+        path: "",
+        message:
+          'The schema `s.json` declares an invalid identifier at `/x-identifier`: x-identifier "[\\"id\\"]" is not a dotted path of property names, such as identity.id.',
+      },
+    ]);
   });
 
   it("compiles a schema set once", () => {

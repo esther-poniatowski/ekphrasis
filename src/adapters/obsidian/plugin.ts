@@ -20,9 +20,9 @@ import {
   CustomCheckerService,
   DEFAULT_SETTINGS,
   FormService,
-  IdentifierIndexService,
   InstanceCreationService,
   parseSettings,
+  RecordIndexService,
   RegistryReader,
   resolveCustomCheckerModules,
   runSetupDiagnostic,
@@ -81,8 +81,8 @@ const REFUSAL_NOTICE_DURATION_MS = 15_000;
 
 export default class EkphrasisPlugin extends Plugin implements SettingsHost {
   override settings: EkphrasisSettings = DEFAULT_SETTINGS;
-  /** Index of the identifiers of the records of the vault, built in `onload`. */
-  private identifiers: IdentifierIndexService | null = null;
+  /** Index of the records of the vault, built in `onload`. */
+  private identifiers: RecordIndexService | null = null;
   /** Python checker process configured for this vault; started lazily by its first call. */
   private checkerRunner: CustomCheckerRunner | null = null;
   /** Whether the outline was placed at an earlier load, as the data of the plugin records. */
@@ -132,9 +132,11 @@ export default class EkphrasisPlugin extends Plugin implements SettingsHost {
     const files = new VaultFileSource(this.app.vault);
     const resources = new RegistryReader(parser, files, settings);
     const schemaLoader = new FileSchemaLoader(files, resources);
-    const identifiers = new IdentifierIndexService(parser, files, schemaLoader, settings);
+    const identifiers = new RecordIndexService(parser, files, schemaLoader, settings, () =>
+      this.app.vault.getName(),
+    );
     const references: ReferenceLookup = (reference) => identifiers.referenceEntries(reference);
-    const targets: TargetLookup = (target) => identifiers.resolveTarget(target);
+    const targets: TargetLookup = (target) => identifiers.destination(target);
     // A change of the entries that a form names checks the open forms again.
     this.register(identifiers.onReferencesChanged(() => this.refreshViewsSoon()));
     const validation = new ValidationService(
@@ -342,7 +344,9 @@ export default class EkphrasisPlugin extends Plugin implements SettingsHost {
     const rulesChanged =
       JSON.stringify(settings.pathRules) !== JSON.stringify(this.settings.pathRules) ||
       JSON.stringify(settings.excludedPaths) !== JSON.stringify(this.settings.excludedPaths);
-    const registryChanged = settings.schemaRegistry !== this.settings.schemaRegistry;
+    const registryChanged =
+      settings.schemaRegistry !== this.settings.schemaRegistry ||
+      settings.anagrapheConfiguration !== this.settings.anagrapheConfiguration;
     const checkersChanged =
       settings.pythonInterpreter !== this.settings.pythonInterpreter ||
       settings.customCheckerTimeout !== this.settings.customCheckerTimeout ||

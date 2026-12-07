@@ -82,11 +82,14 @@ type Designation =
 function designationOf(identifiers: RecordIdentifiers, path: string): Designation {
   const identifier = identifiers.identifierOf(path);
   if (identifier === null) return { by: "path", ambiguousIdentifier: null };
-  const resolution = identifiers.resolve(identifier);
-  if (resolution.status === "found" && resolution.path === path) {
+  const resolution = identifiers.resolve({ id: identifier });
+  if (resolution?.status === "resolved" && resolution.path === path) {
     return { by: "identifier", identifier };
   }
-  return { by: "path", ambiguousIdentifier: resolution.status === "ambiguous" ? identifier : null };
+  return {
+    by: "path",
+    ambiguousIdentifier: resolution?.status === "duplicate" ? identifier : null,
+  };
 }
 
 async function copyLink(

@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   applyVaultChange,
-  type IdentifierIndexUpdates,
+  type RecordIndexUpdates,
   type VaultChange,
 } from "../../src/adapters/obsidian/identifier-events";
 
 /** Index recording each call, in order. */
-function recorder(): { index: IdentifierIndexUpdates; calls: string[] } {
+function recorder(): { index: RecordIndexUpdates; calls: string[] } {
   const calls: string[] = [];
-  const index: IdentifierIndexUpdates = {
+  const index: RecordIndexUpdates = {
+    configures: (path) => path === "config/anagraphe.yml",
     rebuild: (paths) => {
       calls.push(`rebuild ${paths.join(",")}`);
       return Promise.resolve();
@@ -38,7 +39,7 @@ async function route(change: VaultChange): Promise<string[]> {
   return calls;
 }
 
-describe("routing of the changes of the vault to the index of identifiers", () => {
+describe("routing of the changes of the vault to the index of records", () => {
   it("indexes a created or changed YAML file, then reports it as a possible schema", async () => {
     expect(await route({ kind: "create", path: "q/a.yml", folder: false })).toEqual([
       "index q/a.yml",
@@ -50,9 +51,20 @@ describe("routing of the changes of the vault to the index of identifiers", () =
     ]);
   });
 
-  it("reports a changed JSON schema as a possible schema only", async () => {
+  it("indexes a changed note or JSON document, which the read package reads as a record", async () => {
+    expect(await route({ kind: "modify", path: "notes/a.md", folder: false })).toEqual([
+      "index notes/a.md",
+      "dependency notes/a.md",
+    ]);
     expect(await route({ kind: "modify", path: "s/r.schema.json", folder: false })).toEqual([
+      "index s/r.schema.json",
       "dependency s/r.schema.json",
+    ]);
+  });
+
+  it("reports a changed file of another format as a possible dependency only", async () => {
+    expect(await route({ kind: "modify", path: "images/a.png", folder: false })).toEqual([
+      "dependency images/a.png",
     ]);
   });
 
@@ -68,8 +80,8 @@ describe("routing of the changes of the vault to the index of identifiers", () =
       await route({ kind: "rename", path: "q/b.yml", oldPath: "q/a.yml", folder: false }),
     ).toEqual(["rename q/a.yml q/b.yml", "dependency q/a.yml", "dependency q/b.yml"]);
     expect(
-      await route({ kind: "rename", path: "q/a.md", oldPath: "q/a.yml", folder: false }),
-    ).toEqual(["remove q/a.yml", "dependency q/a.yml", "dependency q/a.md"]);
+      await route({ kind: "rename", path: "q/a.txt", oldPath: "q/a.yml", folder: false }),
+    ).toEqual(["remove q/a.yml", "dependency q/a.yml", "dependency q/a.txt"]);
   });
 
   it("rebuilds the index after a change of a folder", async () => {
@@ -79,5 +91,19 @@ describe("routing of the changes of the vault to the index of identifiers", () =
     expect(await route({ kind: "delete", path: "old", folder: true })).toEqual([
       "rebuild a.yml,b.yaml",
     ]);
+  });
+
+  it("rebuilds the index after a change of the configuration of Anagraphe", async () => {
+    expect(await route({ kind: "modify", path: "config/anagraphe.yml", folder: false })).toEqual([
+      "rebuild a.yml,b.yaml",
+    ]);
+    expect(
+      await route({
+        kind: "rename",
+        path: "config/old.yml",
+        oldPath: "config/anagraphe.yml",
+        folder: false,
+      }),
+    ).toEqual(["rebuild a.yml,b.yaml"]);
   });
 });

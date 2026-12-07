@@ -27,6 +27,7 @@ export type {
   SchemaLoader,
   SchemaResources,
   SchemaValidator,
+  TargetDestination,
   TargetLookup,
 } from "./protocols";
 export { FINDINGS_LOG_CHECKER, SOURCE_STATE_CHECKER } from "./protocols";
@@ -53,7 +54,7 @@ export {
 } from "./instance-session";
 export { ValidationService, type ValidationReport } from "./validation-service";
 export { CustomCheckerService } from "./custom-checker-service";
-export { IdentifierIndexService } from "./identifier-index-service";
+export { RecordIndexService } from "./record-index-service";
 export { BindingService } from "./binding-service";
 export { RegistryReader, type RegistryState, type RegistryStateDefect } from "./registry-reader";
 export {

@@ -1,36 +1,33 @@
 /**
- * Maintenance of the index of record identifiers from the events of the vault of Obsidian.
+ * Maintenance of the index of records from the events of the vault of Obsidian.
  *
  * Obsidian reports every file of the vault as created while it loads the vault, so the index is
  * built once the layout is ready, and the events are followed from then on.
  */
 import { TFile, type Plugin, type TAbstractFile } from "obsidian";
-import type { IdentifierIndexService } from "../../application";
-import { applyVaultChange, isYamlPath, type VaultChange } from "./identifier-events";
+import type { RecordIndexService } from "../../application";
+import { applyVaultChange, isRecordPath, type VaultChange } from "./identifier-events";
 
-/** Vault paths of the YAML files of the vault of `plugin`. */
-function yamlPathsOf(plugin: Plugin): string[] {
+/** Vault paths of the possible records of the vault of `plugin`. */
+function recordPathsOf(plugin: Plugin): string[] {
   return plugin.app.vault
     .getFiles()
     .map((file) => file.path)
-    .filter(isYamlPath);
+    .filter(isRecordPath);
 }
 
 const reportFailure = (error: unknown): void => {
-  console.error("ekphrasis: the index of record identifiers failed to update.", error);
+  console.error("ekphrasis: the index of records failed to update.", error);
 };
 
 /**
  * Builds the index of `index` once the layout is ready, then follows the changes of the vault.
  * Returns a promise settled once the first build is complete, whether it succeeded or failed.
  */
-export function watchRecordIdentifiers(
-  plugin: Plugin,
-  index: IdentifierIndexService,
-): Promise<void> {
+export function watchRecordIdentifiers(plugin: Plugin, index: RecordIndexService): Promise<void> {
   const { vault, workspace } = plugin.app;
   const apply = (change: VaultChange): void => {
-    applyVaultChange(index, change, () => yamlPathsOf(plugin)).catch(reportFailure);
+    applyVaultChange(index, change, () => recordPathsOf(plugin)).catch(reportFailure);
   };
   const changeOf = (kind: "create" | "modify" | "delete", file: TAbstractFile): VaultChange => ({
     kind,
@@ -53,15 +50,21 @@ export function watchRecordIdentifiers(
   });
 }
 
-/** Rebuilds the index of `index` from every YAML file, as after a change of the path rules. */
+/**
+ * Rebuilds the index of `index` from every possible record, as after a change of the path rules,
+ * and reports a configuration of Anagraphe that could not be read whole.
+ */
 export async function rebuildRecordIdentifiers(
   plugin: Plugin,
-  index: IdentifierIndexService,
+  index: RecordIndexService,
 ): Promise<void> {
-  await index.rebuild(yamlPathsOf(plugin));
+  await index.rebuild(recordPathsOf(plugin));
+  if (index.configurationProblem !== null) {
+    console.warn(`ekphrasis: ${index.configurationProblem}.`);
+  }
 }
 
 /** Rebuilds the index of `index`, and reports a failure in the console. */
-export function rebuildRecordIdentifiersSoon(plugin: Plugin, index: IdentifierIndexService): void {
+export function rebuildRecordIdentifiersSoon(plugin: Plugin, index: RecordIndexService): void {
   rebuildRecordIdentifiers(plugin, index).catch(reportFailure);
 }

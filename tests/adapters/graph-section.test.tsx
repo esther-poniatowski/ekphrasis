@@ -887,9 +887,18 @@ network:
       destination: { record: quest.a }
   links: []
 `;
-  /** Index of records holding `quest.a` only, which compares no repository. */
-  const TARGETS: TargetLookup = (target) =>
-    target.id === "quest.a" ? { status: "found", path: "records/a.yml" } : { status: "absent" };
+  /**
+   * Index of the records of the repository `vault`, holding `quest.a` only, whose unit `step-1`
+   * lies at `steps[0]`.
+   */
+  const TARGETS: TargetLookup = (target) => {
+    if (target.repository !== undefined && target.repository !== "vault") {
+      return { status: "unverified", repository: target.repository };
+    }
+    if (target.id !== "quest.a") return { status: "unknown", identifier: target.id ?? "" };
+    const subpath = target.unit === undefined ? "" : "#steps[0]";
+    return { status: "found", path: "records/a.yml", subpath };
+  };
 
   const renderTargets = (targets: TargetLookup) =>
     renderForm(
@@ -930,37 +939,48 @@ network:
     expect(follows).toEqual([{ href: "obsidian://example?id=origin", newLeaf: false }]);
   });
 
-  it("links a target to the file of its record, also when it names a unit", async () => {
+  it("links a target to the file of its record, at its unit when it names one", async () => {
     const { container, follows } = await renderTargets(TARGETS);
 
     expect(label(container, "Record").getAttribute("href")).toBe("records/a.yml");
-    expect(label(container, "Unit").getAttribute("href")).toBe("records/a.yml");
+    expect(label(container, "Unit").getAttribute("href")).toBe("records/a.yml#steps[0]");
     fireEvent.click(label(container, "Record"));
     fireEvent.click(label(container, "Unit"), { metaKey: true });
     expect(follows).toEqual([
       { href: "records/a.yml", newLeaf: false },
-      { href: "records/a.yml", newLeaf: true },
+      { href: "records/a.yml#steps[0]", newLeaf: true },
     ]);
+  });
+
+  it("marks a target into another repository as unverified plain text", async () => {
+    const { container, follows } = await renderTargets(TARGETS);
+
+    const element = label(container, "Outside");
+    expect(element.tagName).toBe("STRONG");
+    expect(element.getAttribute("href")).toBeNull();
+    expect(element.dataset.link).toBe("unverified");
+    expect(element.title).toBe(
+      "The target names the repository elsewhere, whose records the vault does not hold, so it is not verified.",
+    );
+    fireEvent.click(element);
+    expect(follows).toEqual([]);
   });
 
   it("marks a target resolving to no record of the vault as unresolved plain text", async () => {
     const { container, follows } = await renderTargets(TARGETS);
 
-    for (const caption of ["Outside", "Missing", "Malformed"]) {
+    for (const caption of ["Missing", "Malformed"]) {
       const element = label(container, caption);
       expect(element.tagName).toBe("STRONG");
       expect(element.getAttribute("href")).toBeNull();
       expect(element.dataset.link).toBe("unresolved");
       expect(element.querySelector(".ekphrasis-graph-node-unresolved")?.textContent).toBe("⊘");
     }
-    expect(label(container, "Outside").title).toBe(
-      "No record of the vault declares the identifier quest.outside.",
-    );
     expect(label(container, "Missing").title).toBe(
       "No record of the vault declares the identifier quest.missing.",
     );
     expect(label(container, "Malformed").title).toBe(
-      "The link is no logical target naming a record by its identifier.",
+      "The link is no logical target: a target holds only repository, id and unit, not record.",
     );
     fireEvent.click(label(container, "Missing"));
     expect(follows).toEqual([]);
@@ -968,7 +988,8 @@ network:
 
   it("names the files of an identifier declared by several records", async () => {
     const { container } = await renderTargets(() => ({
-      status: "ambiguous",
+      status: "duplicate",
+      identifier: "quest.a",
       paths: ["a.yml", "b.yml"],
     }));
 

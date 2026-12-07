@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { readDeclarations } from "@anagraphe/read";
+import { loadedSchemaOf } from "../../../src/application/anagraphe-adapters";
 import {
   buildFormModel,
   compositionConflicts,
-  identifierDeclaration,
   SchemaView,
   type FormModel,
   type JsonValue,
@@ -162,7 +163,8 @@ describe("root keywords read through allOf", () => {
 
   it("finds the identifier, the unfilled values and the title of the base", () => {
     const view = root({});
-    expect(identifierDeclaration(view)).toEqual({ status: "declared", path: ["id"] });
+    const schemas = schemaSet(composed({ allOf: [{ $ref: "base/base.json" }] }, BASE));
+    expect(readDeclarations(loadedSchemaOf(schemas)).identifier).toEqual(["id"]);
     expect(view.unfilledValues).toEqual(["open"]);
     expect(view.title).toBe("Note");
   });

@@ -90,6 +90,21 @@ export class EkphrasisSettingTab extends PluginSettingTab {
             }
           }),
       );
+    new Setting(containerEl)
+      .setName("Anagraphe configuration")
+      .setDesc(
+        "Vault path of the configuration anagraphe.yml of the vault. Its section records names " +
+          "the record registry, and its section repository the identity of the vault, which " +
+          "logical targets name. Empty when the vault declares no configuration of Anagraphe.",
+      )
+      .addText((text) =>
+        text
+          .setPlaceholder("anagraphe.yml")
+          .setValue(this.host.settings.anagrapheConfiguration)
+          .onChange((anagrapheConfiguration) =>
+            this.host.updateSettings({ ...this.host.settings, anagrapheConfiguration }),
+          ),
+      );
     const graphOverrideSetting = new Setting(containerEl)
       .setName("Graph presentation overrides")
       .setDesc(

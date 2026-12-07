@@ -109,9 +109,9 @@ Ekphrasis reads the following keywords, each prefixed by `x-`. Its [schema regis
 | `x-image-width` | Field of kind `image` | Width in pixels or as a percentage, such as `320px` or `50%` | [Width](images.md) of each image of the field, unless its value sets its own; the width of the field by default |
 | `x-unfilled` | Root | Sequence of JSON values | Values counted as unfilled, in addition to the null value |
 | `x-version` | Root | Version identifier | [Version](schema-editor.md#^schema-version) of the schema |
-| `x-identifier` | Root | [Field path](field-paths.md), such as `identity.id` | Field holding the identifier of each record, named by the [links by identifier](links.md); Anagraphe declares this keyword |
+| `x-identifier` | Root | Dotted path of property names, such as `identity.id` | Field holding the identifier of each record, named by the [links by identifier](links.md); Anagraphe declares and reads this keyword |
 | `x-reference` | String field | Mapping of `schema`, `collection` and optionally `key` | [Entries of other records](field-kinds.md#^reference-kind) that the value names, suggested and checked |
 
-Every record of a type must hold its identifier at the same path. Therefore, the keyword `x-identifier` must designate a declared property, reached from the root through the keyword `properties` of each group, of the schemas that it [composes](#^composition), or of its alternatives. When the value of the keyword is no field path, holds a wildcard, or designates no declared property, the form reports a defect of the schema.
+Every record of a type must hold its identifier at the same path. Therefore, the keyword `x-identifier` must designate a declared property, reached from the root through the keyword `properties` of each group or of the schemas that it [composes](#^composition). The read package of Anagraphe reads the keyword. When its value is no dotted path of property names, or designates no declared property, the form reports the defect that the package finds, at the root of the form.
 
 Ekphrasis ignores every other keyword prefixed by `x-`. Therefore, a project can keep extension keywords of its own in the same schema, for the checkers that read them.

@@ -1,17 +1,19 @@
 /**
  * Generic interactive graph built entirely from schema-declared graph roles.
  *
- * The link of a node holds a string, followed as a link of a note, or a logical target, resolved
- * to the file of its record through the index of records. A target resolving to no single file
- * leaves the label of the node as plain text, marked as unresolved.
+ * The link of a node holds a string, followed as a link of a note, or a logical target, read by
+ * the read package of Anagraphe and resolved to the file of its record, at its unit, through the
+ * index of records. A target into another repository leaves the label as plain text marked as
+ * unverified, and a target resolving to no single record of the vault as plain text marked as
+ * unresolved.
  */
+import { readTarget } from "@anagraphe/read";
 import { useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { JSX } from "preact";
-import type { TargetLookup } from "../../../../application";
+import type { TargetDestination, TargetLookup } from "../../../../application";
 import {
   instanceValue,
   isScalarKind,
-  readLogicalTarget,
   type GraphRole,
   type MappingField,
   type ScalarField,
@@ -54,11 +56,12 @@ import { SectionHeading, useFold } from "./section-heading";
 
 /**
  * Link of a node: a destination followed from its label, or the reason why a logical target
- * resolves to no single file of the vault.
+ * leads to no file of the vault: it names another repository, whose records the vault does not
+ * hold, or it resolves to no single record of the vault.
  */
 type NodeLink =
   | { readonly status: "link"; readonly href: string }
-  | { readonly status: "unresolved"; readonly reason: string };
+  | { readonly status: "unverified" | "unresolved"; readonly reason: string };
 
 interface DisplayNode {
   readonly field: MappingField;
@@ -1114,8 +1117,9 @@ function roleText(field: MappingField, role: GraphRole): string {
 
 /**
  * Link of the node `item`, read from its field of role `node-link`: a string is a destination
- * followed as it stands, and a mapping is a logical target, resolved through `targets` to the file
- * of its record. Returns `null` when the node has no link, or while the records are not read yet.
+ * followed as it stands, and a mapping is a logical target, followed through `targets` to the file
+ * of its record at its unit. Returns `null` when the node has no link, or while the records are not
+ * read yet.
  */
 function nodeLink(item: MappingField, targets: TargetLookup): NodeLink | null {
   const field = item.children.find((child) => child.graphRole === "node-link");
@@ -1127,35 +1131,58 @@ function nodeLink(item: MappingField, targets: TargetLookup): NodeLink | null {
   const value = field.node === null ? null : instanceValue(field.node);
   if (typeof value === "string") return value === "" ? null : { status: "link", href: value };
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
-  const target = readLogicalTarget(value);
-  if (target === null) {
-    return {
-      status: "unresolved",
-      reason: "The link is no logical target naming a record by its identifier.",
-    };
+  const reading = readTarget(value);
+  if (!reading.ok) {
+    return { status: "unresolved", reason: `The link is no logical target: ${reading.detail}.` };
   }
-  const resolution = targets(target);
-  if (resolution === null) return null;
-  switch (resolution.status) {
+  const destination = targets(reading.target);
+  return destination === null ? null : destinationLink(destination);
+}
+
+/** Link of a node whose logical target leads to `destination`. */
+function destinationLink(destination: TargetDestination): NodeLink {
+  switch (destination.status) {
     case "found":
-      return { status: "link", href: resolution.path };
-    case "ambiguous":
+      return { status: "link", href: `${destination.path}${destination.subpath}` };
+    case "unverified":
       return {
-        status: "unresolved",
-        reason: `The identifier ${target.id} is declared by several files: ${resolution.paths.join(", ")}.`,
+        status: "unverified",
+        reason: `The target names the repository ${destination.repository}, whose records the vault does not hold, so it is not verified.`,
       };
-    case "absent":
+    case "repository":
+      return { status: "unresolved", reason: "The target names the vault itself, and no record." };
+    case "duplicate":
       return {
         status: "unresolved",
-        reason: `No record of the vault declares the identifier ${target.id}.`,
+        reason: `The identifier ${destination.identifier} is declared by several files: ${destination.paths.join(", ")}.`,
+      };
+    case "unknown":
+      return {
+        status: "unresolved",
+        reason: `No record of the vault declares the identifier ${destination.identifier}.`,
+      };
+    case "retired":
+      return {
+        status: "unresolved",
+        reason: `The identifier ${destination.identifier} is retired, and no record of the vault holds its successor.`,
+      };
+    case "unknown-unit":
+      return {
+        status: "unresolved",
+        reason: `The record ${destination.path} holds no unit ${destination.unit}.`,
+      };
+    case "ambiguous-unit":
+      return {
+        status: "unresolved",
+        reason: `The record ${destination.path} holds several units ${destination.unit}.`,
       };
   }
 }
 
 /**
  * Label of a node, with the class `class`: a link when the node has one, followed by `renderer`
- * except a web address, which the browser opens; plain text otherwise. An unresolved link leaves
- * plain text preceded by a marker, whose title states the reason.
+ * except a web address, which the browser opens; plain text otherwise. An unverified or unresolved
+ * link leaves plain text preceded by a marker, whose title states the reason.
  */
 function NodeLabel({
   node,
@@ -1171,9 +1198,9 @@ function NodeLabel({
   const text = node.label || node.id || UNFILLED_MARK;
   const link = node.link;
   if (link === null) return <strong class={className}>{text}</strong>;
-  if (link.status === "unresolved") {
+  if (link.status !== "link") {
     return (
-      <strong class={className} data-link="unresolved" title={link.reason}>
+      <strong class={className} data-link={link.status} title={link.reason}>
         <span class="ekphrasis-graph-node-unresolved" role="img" aria-label={link.reason}>
           <Icon icon="unlink" paint={paintIcon} class="" fallback="⊘" />
         </span>
