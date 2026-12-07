@@ -10,6 +10,7 @@ cases:
     document:
       _schema: "ekphrasis:configuration@1"
       schema_registry: specs/schema-registry.yml
+      anagraphe_configuration: config/anagraphe.yml
       path_rules:
         - {pattern: "**/constraints_*.yml", schema: specs/schemas/constraints.schema.yaml}
       excluded_paths: ["templates/**"]
@@ -17,6 +18,7 @@ cases:
     valid: true
     settings:
       schemaRegistry: specs/schema-registry.yml
+      anagrapheConfiguration: config/anagraphe.yml
       pathRules:
         - {pattern: "**/constraints_*.yml", schema: specs/schemas/constraints.schema.yaml}
       excludedPaths: ["templates/**"]
@@ -25,12 +27,14 @@ cases:
     document:
       _schema: "ekphrasis:configuration@1"
       schema_registry: specs/schema-registry.yml
+      anagraphe_configuration: anagraphe.yml
       path_rules: [{pattern: "records/*.yml", schema: specs/record.schema.json}]
       excluded_paths: ["templates/**"]
     root: projects/lab
     valid: true
     settings:
       schemaRegistry: projects/lab/specs/schema-registry.yml
+      anagrapheConfiguration: projects/lab/anagraphe.yml
       pathRules: [{pattern: "projects/lab/records/*.yml", schema: projects/lab/specs/record.schema.json}]
       excludedPaths: ["projects/lab/templates/**"]
   - name: every-key
@@ -78,6 +82,12 @@ cases:
     valid: false
   - name: leaving-path
     document: {_schema: "ekphrasis:configuration@1", excluded_paths: ["../other/**"]}
+    valid: false
+  - name: leaving-anagraphe-configuration
+    document: {_schema: "ekphrasis:configuration@1", anagraphe_configuration: ../anagraphe.yml}
+    valid: false
+  - name: glob-as-anagraphe-configuration
+    document: {_schema: "ekphrasis:configuration@1", anagraphe_configuration: "config/*.yml"}
     valid: false
   - name: glob-as-schema
     document:

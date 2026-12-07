@@ -17,6 +17,7 @@ type Json = Record<string, unknown>;
 export const SETTINGS_KEYS: Readonly<Record<string, string>> = {
   schema_registry: "schemaRegistry",
   binding_key: "bindingKey",
+  anagraphe_configuration: "anagrapheConfiguration",
   path_rules: "pathRules",
   excluded_paths: "excludedPaths",
   commit_delay: "commitDelay",
@@ -61,8 +62,8 @@ function overrides(value: unknown): unknown {
 /**
  * Project a configuration onto the settings of the plugin. Each key present in the configuration
  * yields its settings key; a key absent stays absent, so that the plugin keeps its default. The
- * paths of the registry, of the path rules and of the excluded paths are rewritten from the root
- * of the repository into the vault.
+ * paths of the registry, of the configuration of Anagraphe, of the path rules and of the excluded
+ * paths are rewritten from the root of the repository into the vault.
  *
  * @param configuration A configuration that the schema of `ekphrasis:configuration@1` accepts.
  * @param root The folder of the root of the repository in the vault, empty for the vault itself.
@@ -73,7 +74,11 @@ export function projectConfiguration(configuration: Json, root = ""): Json {
   for (const [key, setting] of Object.entries(SETTINGS_KEYS)) {
     if (!(key in configuration)) continue;
     const value = configuration[key];
-    if (key === "schema_registry" && typeof value === "string") settings[setting] = toVault(value);
+    if (
+      (key === "schema_registry" || key === "anagraphe_configuration") &&
+      typeof value === "string"
+    )
+      settings[setting] = toVault(value);
     else if (key === "excluded_paths" && Array.isArray(value))
       settings[setting] = (value as unknown[]).map((path) =>
         typeof path === "string" ? toVault(path) : path,

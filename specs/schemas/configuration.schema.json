@@ -21,6 +21,10 @@
       "type": "string",
       "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
     },
+    "anagraphe_configuration": {
+      "description": "the configuration anagraphe.yml of the repository, which names its record registry and its identity",
+      "$ref": "#/$defs/literal-path"
+    },
     "path_rules": {
       "description": "the rules binding the records that name no contract, applied in this order",
       "type": "array",
