@@ -277,5 +277,5 @@ The roadmap of ekphrasis lists the steps of each milestone of the [implementatio
 ## Release
 
 - [ ] **Tooling**: replace the example vault by schemas with keywords of ekphrasis, and by instances bound to them.
-- [ ] **Tooling**: publish releases through a workflow that attaches the plugin bundle, the manifest and the style sheet.
+- [x] **Tooling**: publish releases through a workflow that attaches the plugin bundle, the manifest and the style sheet. (2026-12-07)
 - [ ] **Tooling**: review the documentation against the code, and update the changelog.

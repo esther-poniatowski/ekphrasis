@@ -87,6 +87,7 @@ To verify a change, each quality check runs through one npm command:
 | `npm run typecheck` | TypeScript | Check the types in strict mode |
 | `npm test` | Vitest | Run the unit tests |
 | `npm run check:links` | `scripts/check-links.mjs` | Check that each relative link of the Markdown files reaches its file, heading or block |
+| `npm run check:version` | `scripts/check-version.mjs` | Check that every version field names one version, and that `versions.json` holds that version |
 | `npm run build` | esbuild | Build the production bundle |
 
 The tests also run the conformance cases of Anagraphe on the readings of field paths and of logical targets of Ekphrasis. The cases stay in the repository of Anagraphe, under `specs/conformance/`, and the release tarball of `@anagraphe/read` does not hold them. The environment variable `ANAGRAPHE_CONFORMANCE` names that folder, checked out at the tag of the installed package, such as `ANAGRAPHE_CONFORMANCE=../anagraphe/specs/conformance npm test`. Without the variable, these suites are skipped. The workflow of continuous integration checks out the folder at that tag and sets the variable.
@@ -105,7 +106,17 @@ A commit message must follow seven rules:
 
 ### Releasing
 
-To release a version, its number is set by the command `npm version <patch|minor|major>`. This command updates the package manifest `package.json`, the plugin manifest `manifest.json` and the version map `versions.json` consistently, through the [version-bump script](scripts/version-bump.mjs). Each build writes the declaration `anagrapheRead` of the plugin manifest: the specification versions that the bundled read package `@anagraphe/read` implements. A build after an update of that package therefore changes `manifest.json`, which is committed with the update. Then, the version in the citation metadata `CITATION.cff` must be updated manually.
+The workflow `release.yml` computes the version from the prefixes of the commits since the last tag, and commits `release: <version>` with its tag. The tag is bare, such as `0.4.0`, since the Obsidian plugin registry requires the tag to equal the version of `manifest.json`. The workflow runs Python Semantic Release with `--no-changelog`, since `CHANGELOG.md` is written by hand. Therefore, the entries of a release are headed by hand:
+
+1. Record each change under `## [Unreleased]` of `CHANGELOG.md`, in the commit that makes it.
+2. Run the workflow `release.yml` once the workflow `ci.yml` passes on the last commit. Its input `bump` reads the commit types with the value `auto`, and forces a patch or a minor version with the values `patch` and `minor`, as for a release of dependency updates.
+3. Pull the release commit, and move the entries of `## [Unreleased]` under a heading `## [<version>] - <date>`, the version and the date of that commit.
+
+The release commit writes the new version into every version field: the package manifests `package.json` and `packages/configuration/package.json` with their lock files, the plugin manifest `manifest.json` and the citation metadata `CITATION.cff`. The commit also adds the new version to the version map `versions.json`, mapped to the minimum Obsidian version of `manifest.json`. The workflow writes these fields through the command `npm version`, which runs the [version-bump script](scripts/version-bump.mjs) on the [list of the version fields](scripts/version-fields.mjs). The command `npm run check:version` fails when two fields disagree, and runs in the workflow `ci.yml`.
+
+The release carries the files that Obsidian installs, `main.js`, `manifest.json` and `styles.css`, built from the release commit, and the tarball of the package `@ekphrasis/configuration` at the same version. A run that makes no release attaches no file. Each build writes the declaration `anagrapheRead` of the plugin manifest: the specification versions that the bundled read package `@anagraphe/read` implements. A build after an update of that package therefore changes `manifest.json`, which is committed with the update. The workflow attaches no file when the build changes `manifest.json`.
+
+Without the workflow, the command `npm version <patch|minor|major>` writes the same fields, commits them and creates the bare tag, which the file `.npmrc` sets. The GitHub release and its files are then made by hand.
 
 ## Configuration files
 
@@ -118,6 +129,7 @@ Each file at the repository root is required there for the reason stated beside 
 | File | Reason for its location |
 | ---- | ----------------------- |
 | `package.json` | Manifest of the npm project |
+| `.npmrc` | Read by npm from the project root |
 | `tsconfig.json` | Resolved from the root by editors, `tsc` and type-aware ESLint rules |
 | `manifest.json`, `versions.json` | Required by the Obsidian plugin registry |
 | `styles.css` | Loaded by Obsidian from the plugin folder |
@@ -132,6 +144,7 @@ The folder `config/tools/` holds the settings of the development tools:
 | `eslint.config.mjs` | ESLint | Declare the linting rules and the architectural boundaries |
 | `prettier.json` | Prettier | Declare the formatting rules |
 | `prettier.ignore` | Prettier | Exclude the manual test records and protocols from formatting |
+| `releaserc.toml` | Python Semantic Release | Compute the version of a release, write its version fields and tag it |
 | `vitest.config.ts` | Vitest | Configure test discovery and coverage |
 
 ### Spell-checking dictionaries
