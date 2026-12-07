@@ -92,6 +92,32 @@ describe("schema binding", () => {
     });
   });
 
+  it.each([
+    "Lab:term@1",
+    "lab_x:term@1",
+    "1lab:term@1",
+    "lab-:term@1",
+    "a--b:term@1",
+    "lab.x:term@1",
+    "lab:.term@1",
+    "lab:term@0",
+    "lab:term@01",
+  ])("rejects %s, outside the grammar of a contract identifier of Kleisis", (identifier) => {
+    const registry = new Map([["lab:other@1", "s.yml"]]);
+    expect(resolveBinding("q.yml", `_schema: ${identifier}\n`, [], registry)).toMatchObject({
+      status: "invalid",
+      source: "schema-field",
+      reference: identifier,
+      reason: "the schema identifier must have the form <owner>:<type>@<major>",
+    });
+  });
+
+  it("admits a contract identifier whose name joins words by dots", () => {
+    expect(resolveBinding("q.yml", "_schema: lab:view.term@2\n", [])).toEqual({
+      status: "unbound",
+    });
+  });
+
   it("does not infer a registered format from a malformed registry key", () => {
     expect(
       resolveBinding("q.yml", "_schema: tool:record@1\n", [], new Map([["tool", "s.yml"]])),

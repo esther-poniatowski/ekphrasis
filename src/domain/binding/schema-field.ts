@@ -2,19 +2,17 @@
  * Reads the logical schema identifier declared by a YAML instance under its binding key.
  *
  * Reading the top-level field from source allows Ekphrasis to locate the schema before parsing
- * the rest of a record, including when that record is broken.
+ * the rest of a record, including when that record is broken. The grammar of a contract
+ * identifier belongs to Kleisis, whose package `@kleisis/registry` reads it.
  */
+import {
+  isContractIdentifier,
+  parseContractIdentifier,
+  type ContractIdentifier,
+} from "@kleisis/registry";
 import { DEFAULT_BINDING_KEY, isBindingKey } from "../schema/binding-key";
 
 const SCHEMA_FIELD_VALUE = /^\s*(?:["']([^"']+)["']|([^#\s]+))\s*(?:#.*)?$/;
-const SCHEMA_IDENTIFIER = /^([^:@\s]+):([^:@\s]+)@(\d+)$/;
-
-/** Parts of a logical schema identifier. */
-export interface SchemaIdentifier {
-  readonly owner: string;
-  readonly type: string;
-  readonly major: string;
-}
 
 /** Presence and readable scalar value of the root field named by the binding key. */
 export type SchemaFieldDeclaration =
@@ -55,9 +53,10 @@ export function readSchemaDeclaration(
   return { status: "absent" };
 }
 
-/** Parts of `<owner>:<type>@<major>`, or `null` when `value` has another form. */
-export function parseSchemaIdentifier(value: string): SchemaIdentifier | null {
-  const match = SCHEMA_IDENTIFIER.exec(value);
-  if (match === null) return null;
-  return { owner: match[1]!, type: match[2]!, major: match[3]! };
+/**
+ * Parts of the contract identifier `value`, as `@kleisis/registry` reads them, or `null` when
+ * `value` breaks the grammar of a contract identifier.
+ */
+export function parseSchemaIdentifier(value: string): ContractIdentifier | null {
+  return isContractIdentifier(value) ? parseContractIdentifier(value) : null;
 }

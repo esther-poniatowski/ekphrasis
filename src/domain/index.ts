@@ -14,7 +14,6 @@ export {
   parseSchemaIdentifier,
   readSchemaDeclaration,
   readSchemaField,
-  type SchemaIdentifier,
   type SchemaFieldDeclaration,
 } from "./binding/schema-field";
 export * from "./schema/json";

@@ -94,7 +94,7 @@ export function resolveBinding(
         status: "invalid",
         source: "schema-field",
         reference: identifier,
-        reason: `the schema identifier is absent from the registry, which holds another major of \`${declared.owner}:${declared.type}\``,
+        reason: `the schema identifier is absent from the registry, which holds another major of \`${declared.namespace}:${declared.name}\``,
         ...(registryPath === undefined ? {} : { registryPath }),
       };
     }
@@ -129,7 +129,7 @@ export function exclusionOf(path: string, patterns: readonly string[]): string |
 }
 
 /**
- * Whether the registry holds a major of the format `<owner>:<type>` that `declared` names.
+ * Whether the registry holds a version of the format `<namespace>:<name>` that `declared` names.
  *
  * Only a registered format can make an absent identifier an error: a stale or future major of
  * that format. A tool may register some of its formats only, so another format of the same owner
@@ -137,11 +137,13 @@ export function exclusionOf(path: string, patterns: readonly string[]): string |
  */
 function registersFormat(
   registry: ReadonlyMap<string, string>,
-  declared: { readonly owner: string; readonly type: string },
+  declared: { readonly namespace: string; readonly name: string },
 ): boolean {
   return [...registry.keys()].some((candidate) => {
     const parsed = parseSchemaIdentifier(candidate);
-    return parsed !== null && parsed.owner === declared.owner && parsed.type === declared.type;
+    return (
+      parsed !== null && parsed.namespace === declared.namespace && parsed.name === declared.name
+    );
   });
 }
 

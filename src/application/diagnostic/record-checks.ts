@@ -186,12 +186,12 @@ function formCheck(record: OpenedRecord, facts: SchemaFacts): DiagnosticCheck {
       if (declared !== null) {
         const registered = facts.identifiers.some((candidate) => {
           const parsed = parseSchemaIdentifier(candidate);
-          return parsed?.owner === declared.owner && parsed.type === declared.type;
+          return parsed?.namespace === declared.namespace && parsed.name === declared.name;
         });
         if (!registered) {
           return passed(
             SUBJECTS.form,
-            `The format \`${declared.owner}:${declared.type}\` is not registered, so \`${path}\` remains in the source view without a binding error.`,
+            `The format \`${declared.namespace}:${declared.name}\` is not registered, so \`${path}\` remains in the source view without a binding error.`,
           );
         }
       }

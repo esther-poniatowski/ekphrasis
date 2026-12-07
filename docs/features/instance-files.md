@@ -66,11 +66,11 @@ identity:
   id: example
 ```
 
-Ekphrasis classifies an explicit identifier before reading any modeline or path rule:
+Ekphrasis classifies an explicit identifier before reading any modeline or path rule. The grammar of a contract identifier belongs to Kleisis, and Ekphrasis reads it through the package `@kleisis/registry`:
 
 | Declared identifier | Registry state | Result |
 | --- | --- | --- |
-| Not in the form `<owner>:<type>@<major>` | Any | Invalid binding |
+| Outside the grammar of a contract identifier | Any | Invalid binding |
 | Well formed | No registry configured | Unbound file |
 | Well formed | No registered identifier names that format `<owner>:<type>` | Unbound file |
 | Well formed | The registry holds another major of that format | Invalid binding |
