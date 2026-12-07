@@ -4,6 +4,8 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-07
+
 ### Added
 
 - The format `ekphrasis:configuration@1` of the file `ekphrasis.yml`, published as a JSON Schema with cases, and its projection onto the settings of the plugin, published as the TypeScript package `@ekphrasis/configuration`. Ekphrasis owns the format that a tool installing the plugin writes.
