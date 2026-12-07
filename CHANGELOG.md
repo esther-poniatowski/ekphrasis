@@ -16,6 +16,7 @@ Every notable change to the project is recorded in this changelog. The format fo
 - The plugin manifest declares, under the key `anagrapheRead`, the specification versions that the bundled read package of Anagraphe implements. Each build writes the declaration, which Anagraphe compares with its own read side.
 - The tests run the conformance cases of Anagraphe for field paths and for the record registry on the readings of Ekphrasis: the field path of a link, the declaration `x-identifier`, and the destination of a logical target. The environment variable `ANAGRAPHE_CONFORMANCE` names the folder of the cases, which continuous integration checks out at the tag of the installed package.
 - A record bound by its binding key whose schema declares another constant under that key stays unbound in the index, and a notice now reports the mismatch, naming the record, its contract and its schema. The developer console lists every such record. The index no longer reads the default identifier `id` of such a record without a message.
+- A record whose schema cannot be read, which the index of `@anagraphe/read` records as the problem `unreadable-schema`, is reported the same way, by a notice naming the record and the schema with the reason. A record bound by its binding key to such a schema now follows it without a contract, so that the index records the problem; its identifier is still read from the default key `id`.
 
 ### Changed
 

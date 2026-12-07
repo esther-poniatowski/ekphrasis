@@ -21,15 +21,17 @@
  * The service also lists the records that the index reads without the schema that their binding
  * names, so that the host reports each to the user instead of reading its default identifier
  * silently: a record bound by its binding key whose schema declares another constant under that
- * key.
+ * key, and a record whose schema the index records as unreadable.
  */
 import {
   IDENTIFIER_KEY,
   RepositoryIndex,
+  UNREADABLE_SCHEMA,
   valuesAt,
   type KeyPath,
   type RecordReading,
   type Resolution,
+  type SchemaProblem,
   type Target,
 } from "@anagraphe/read";
 import {
@@ -82,7 +84,8 @@ export const CONTRACT_MISMATCH = "contract-mismatch";
  * identifier from the default key: its vault path, the schema, and the message for the user.
  */
 export interface BindingProblem {
-  readonly kind: typeof CONTRACT_MISMATCH;
+  /** `contract-mismatch`, or `unreadable-schema` as the index of the read package records it. */
+  readonly kind: typeof CONTRACT_MISMATCH | typeof UNREADABLE_SCHEMA;
   readonly path: string;
   readonly schema: string;
   /** Message naming the record and the schema, with the reason. */
@@ -185,13 +188,22 @@ export class RecordIndexService implements RecordIdentifiers {
    * Records of the index read without the schema that their binding names, sorted by path. Each
    * problem names the record and the schema, and why the index reads the default identifier.
    */
-  bindingProblems(): Promise<BindingProblem[]> {
+  async bindingProblems(): Promise<BindingProblem[]> {
     const { bindingKey } = this.settings();
+    const indexed = (path: string): boolean => this.index.record(path) !== undefined;
     const mismatches = this.binding
       .mismatches()
-      .filter(({ path }) => this.index.record(path) !== undefined)
+      .filter(({ path }) => indexed(path))
       .map((mismatch) => mismatchProblem(mismatch, bindingKey));
-    return Promise.resolve(byPath(mismatches));
+    const unreadable = (await this.index.schemaProblems())
+      .filter((problem) => problem.kind === UNREADABLE_SCHEMA)
+      .flatMap((problem) =>
+        this.binding
+          .followers(problem.document)
+          .filter(indexed)
+          .map((path) => unreadableProblem(path, problem)),
+      );
+    return byPath([...mismatches, ...unreadable]);
   }
 
   /**
@@ -407,6 +419,18 @@ function mismatchProblem(mismatch: ContractMismatch, bindingKey: string): Bindin
       `The index reads the record \`${path}\` as unbound, and takes its identifier from the ` +
       `default key \`${IDENTIFIER_KEY}\`, since the record names the contract \`${contract}\` ` +
       `under \`${bindingKey}\`, while its schema \`${schema}\` declares ${written} there.`,
+  };
+}
+
+/** Problem of the record at `path`, whose schema the index records as unreadable by `problem`. */
+function unreadableProblem(path: string, problem: SchemaProblem): BindingProblem {
+  return {
+    kind: UNREADABLE_SCHEMA,
+    path,
+    schema: problem.document,
+    message:
+      `The index reads the record \`${path}\` without its schema, and takes its identifier from ` +
+      `the default key \`${IDENTIFIER_KEY}\`, since ${problem.detail.replace(/\.$/u, "")}.`,
   };
 }
 

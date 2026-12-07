@@ -8,7 +8,10 @@
  * Each adapter holds one port. The binding adapter applies the binding of ekphrasis, its modeline,
  * its path rules and its binding key, and keeps one rule of that binding: a record bound by its
  * binding key follows its schema only when the schema declares the same constant under that key.
- * The adapter keeps each record that the rule leaves unbound, so that the index reports it.
+ * The adapter keeps each record that the rule leaves unbound, and the schema that each record
+ * follows, so that the index reports a record read without its schema. A record bound by its
+ * binding key to a schema that fails to load follows that schema without a contract, so that the
+ * index records the schema as unreadable.
  */
 import {
   INVALID_IDENTIFIER_DECLARATION,
@@ -159,6 +162,8 @@ export class RecordBindingAdapter implements RecordBindingPort {
   private readonly bound = new Map<string, readonly string[]>();
   /** Last binding of each file refused for a constant other than its contract. */
   private readonly refused = new Map<string, ContractMismatch>();
+  /** Schema of the last binding of each file that follows one. */
+  private readonly followed = new Map<string, string>();
 
   constructor(
     private readonly bindings: BindingService,
@@ -171,7 +176,14 @@ export class RecordBindingAdapter implements RecordBindingPort {
     this.bound.set(path, binding.dependencies);
     if (mismatch === null) this.refused.delete(path);
     else this.refused.set(path, mismatch);
+    if (binding.schema === null) this.followed.delete(path);
+    else this.followed.set(path, binding.schema);
     return binding;
+  }
+
+  /** Vault paths of the files whose last binding follows the schema `schema`. */
+  followers(schema: string): string[] {
+    return [...this.followed].filter(([, followed]) => followed === schema).map(([file]) => file);
   }
 
   /** Each file whose last binding was refused for a constant other than its contract. */
@@ -190,6 +202,7 @@ export class RecordBindingAdapter implements RecordBindingPort {
   forget(path: string): void {
     this.bound.delete(path);
     this.refused.delete(path);
+    this.followed.delete(path);
   }
 
   private async bindingOf(
@@ -209,10 +222,13 @@ export class RecordBindingAdapter implements RecordBindingPort {
       return plain({ contract: null, schema: binding.schemaPath, dependencies: registry });
     }
     // A record bound by its binding key follows its schema only when the schema declares the
-    // same constant under that key; otherwise it is read as unbound, and the mismatch is kept.
+    // same constant under that key; otherwise it is read as unbound, and the mismatch is kept. A
+    // schema that fails to load is followed without a contract, so the index records it.
     const loading = await this.schemas.loadSet(binding.schemaPath);
     const dependencies = [...registry, ...dependenciesOf(binding.schemaPath, loading)];
-    if (loading.status !== "loaded") return plain({ ...UNBOUND, dependencies });
+    if (loading.status !== "loaded") {
+      return plain({ contract: null, schema: binding.schemaPath, dependencies });
+    }
     const declared = declaredContract(SchemaView.root(loading.schemas), this.settings().bindingKey);
     if (declared !== binding.reference) {
       return {

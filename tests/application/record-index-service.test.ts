@@ -7,6 +7,7 @@ import {
   type EkphrasisSettings,
   type FileSource,
 } from "../../src/application";
+import { UNREADABLE_SCHEMA } from "@anagraphe/read";
 import { FileSchemaLoader, YamlDocumentParser } from "../../src/infrastructure";
 import { MemoryFileSource } from "../support/fixture-vault";
 
@@ -254,6 +255,36 @@ describe("RecordIndexService", () => {
     vault["record.schema.yaml"] = "type: object\n";
     await index.dependencyChanged("record.schema.yaml");
     expect(await index.bindingProblems()).toEqual([]);
+  });
+
+  it("reports a record whose schema cannot be read, by its modeline or by `_schema`", async () => {
+    const vault: Record<string, string> = {
+      "schemas.yml": "schema_version: 1\nschemas:\n  'vault:record@1': broken.schema.yaml\n",
+      "broken.schema.yaml": "type: [object\n",
+      "a.yml": `${MODELINE("missing.schema.yaml")}id: quest.a\n`,
+      "b.yml": "_schema: vault:record@1\nid: quest.b\n",
+    };
+    const settings = () => ({ ...DEFAULT_SETTINGS, schemaRegistry: "schemas.yml" });
+    const index = service(vault, settings);
+    await index.rebuild(["a.yml", "b.yml"]);
+
+    expect(index.identifierOf("a.yml")).toBe("quest.a");
+    expect(index.identifierOf("b.yml")).toBe("quest.b");
+    const problems = await index.bindingProblems();
+    expect(problems.map(({ kind, path, schema }) => ({ kind, path, schema }))).toEqual([
+      { kind: UNREADABLE_SCHEMA, path: "a.yml", schema: "missing.schema.yaml" },
+      { kind: UNREADABLE_SCHEMA, path: "b.yml", schema: "broken.schema.yaml" },
+    ]);
+    expect(problems[0]?.message).toMatch(
+      /^The index reads the record `a\.yml` without its schema, and takes its identifier from the default key `id`, since the schema missing\.schema\.yaml cannot be read: .+[^.]\.$/u,
+    );
+    expect(problems[1]?.message).toContain(
+      "The index reads the record `b.yml` without its schema, and takes its identifier from the default key `id`, since the schema broken.schema.yaml cannot be read: ",
+    );
+
+    vault["missing.schema.yaml"] = RECORD_SCHEMA;
+    await index.dependencyChanged("missing.schema.yaml");
+    expect((await index.bindingProblems()).map(({ path }) => path)).toEqual(["b.yml"]);
   });
 
   it("records only the latest indexing of a file that changes while it is read", async () => {
