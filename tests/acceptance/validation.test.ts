@@ -1,10 +1,10 @@
 /**
- * Exit criterion of the milestone *Validation*: the conditional rule of gnomon, in which the
- * epistemic aim of a question decides the required fields, is expressed in a schema and reported
- * correctly on the fixtures.
+ * Exit criterion of the milestone *Validation*: a conditional rule, in which the epistemic aim of
+ * a question decides the required fields, is expressed in a schema and reported correctly on the
+ * fixtures.
  *
- * The expected fields follow the entries of `by_aim` in the registry `requirements.yml` of gnomon
- * that bear on the question record, where `null`, `[]`, `{}` and `open` count as unfilled:
+ * The expected fields follow the conditional rule that the question schema of the fixtures
+ * states, where `null`, `[]`, `{}` and `open` count as unfilled:
  *
  * | Aim | Fields of the question required |
  * | --- | --- |
@@ -28,7 +28,7 @@ const forms = new FormService(
   () => ({ ...DEFAULT_SETTINGS, pathRules: FIXTURE_RULES }),
 );
 
-const QUESTION = "gnomon/question.yml";
+const QUESTION = "research/question.yml";
 const files = new Map(readYamlFiles(FIXTURES_ROOT).map(({ name, text }) => [name, text]));
 const question = files.get(QUESTION) ?? "";
 
@@ -50,7 +50,7 @@ function issuesOf(state: FormReady): [string, string, boolean][] {
   return state.report.issues.map(({ id, checker, missing }) => [id, checker, missing]);
 }
 
-describe("conditional rule of gnomon on the question fixture", () => {
+describe("conditional rule on the question fixture", () => {
   it.each([
     ["description", []],
     ["exploration", []],
@@ -104,7 +104,7 @@ describe("conditional rule of gnomon on the question fixture", () => {
 
 describe("issues of the other bound fixtures", () => {
   it("merges the rejected alternatives of a placeholder into one issue", async () => {
-    const name = "geonexus/glossary.yml";
+    const name = "project/glossary.yml";
     const state = await open(name, files.get(name) ?? "");
     expect(state.report.issues).toEqual([
       expect.objectContaining({
@@ -117,7 +117,7 @@ describe("issues of the other bound fixtures", () => {
 
   it.each(
     Object.keys(FIXTURE_BINDINGS).filter(
-      (name) => !["gnomon/question.yml", "geonexus/glossary.yml"].includes(name),
+      (name) => !["research/question.yml", "project/glossary.yml"].includes(name),
     ),
   )("reports no issue on %s", async (name) => {
     const state = await open(name, files.get(name) ?? "");

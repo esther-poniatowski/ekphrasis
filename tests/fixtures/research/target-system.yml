@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=schemas/target-system.schema.yaml
-# Synthetic record reproducing the constructs of a gnomon target-system record.
+# Synthetic record reproducing the constructs of a target-system record of a research project.
 # constructs: a modeline binding the record to its schema, record tables (sequences of
 # mappings), flow sequences of symbols, empty flow sequences, single-quoted LaTeX, comments after
 # values, aligned trailing comments

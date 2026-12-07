@@ -2,9 +2,8 @@
 # constructs: nested groups, choices as `enum` and as `oneOf` of `const` values with titles,
 # records with nested flow sequences and flow mappings, a map keyed by dotted field
 # paths with values admitted by `additionalProperties`, a nullable field, the unfilled values
-# `open`, `[]` and `{}`, the conditional rule of gnomon in which the epistemic aim decides the
-# required fields (its entries for the question record, from `by_aim` of `requirements.yml`),
-# written with `required-when` at the root, the field of the identifier declared by `x-identifier`
+# `open`, `[]` and `{}`, a conditional rule in which the epistemic aim decides the required
+# fields, written with `required-when` at the root, the field of the identifier declared by `x-identifier`
 
 $schema: https://json-schema.org/draft/2020-12/schema
 $id: question.schema.yaml

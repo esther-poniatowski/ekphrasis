@@ -1,4 +1,4 @@
-# Synthetic configuration reproducing the binding of geonexus records to their schemas.
+# Synthetic configuration reproducing the binding of the records of a project to their schemas.
 # constructs: path patterns in flow sequences of single-quoted globs, nested maps of file types,
 # flow sequences of plain paths
 

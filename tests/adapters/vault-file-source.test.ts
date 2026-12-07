@@ -41,11 +41,11 @@ describe("reading text from the Obsidian vault", () => {
 
     await expect(
       new VaultFileSource(vault).readSchema(
-        ".kleisis/resources/geonexus/project.schema.yaml",
+        ".kleisis/resources/consumer/project.schema.yaml",
         true,
       ),
     ).resolves.toBe("schema");
-    expect(adapterRead).toHaveBeenCalledWith(".kleisis/resources/geonexus/project.schema.yaml");
+    expect(adapterRead).toHaveBeenCalledWith(".kleisis/resources/consumer/project.schema.yaml");
   });
 
   it("reads exact admitted paths in a child project's hidden resources", async () => {
@@ -89,7 +89,7 @@ describe("reading text from the Obsidian vault", () => {
 
     await expect(
       new VaultFileSource(vault).readSchema(
-        ".kleisis/resources/geonexus/missing.schema.yaml",
+        ".kleisis/resources/consumer/missing.schema.yaml",
         true,
       ),
     ).resolves.toBeNull();

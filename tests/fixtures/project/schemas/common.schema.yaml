@@ -1,4 +1,4 @@
-# Synthetic schema of the definitions shared across geonexus schemas.
+# Synthetic schema of the definitions shared across the schemas of a project.
 # constructs: JSON Schema 2020-12 written in YAML, `$defs` referenced from another file,
 # patterns with lookbehind, folded descriptions
 

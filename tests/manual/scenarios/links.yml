@@ -4,7 +4,7 @@ id: scenario.links
 by_path: |
   1. Wikilink to a field: [[guidance.yml#subject.system]]
   2. Wikilink to a row: [[guidance.yml#rows[1].name]]
-  3. Markdown link to another folder: [aim](../gnomon/question.yml#task.epistemic_aim)
+  3. Markdown link to another folder: [aim](../research/question.yml#task.epistemic_aim)
   4. Field absent from the record: [[guidance.yml#subject.missing]]
   5. Malformed field path: [[guidance.yml#subject..system]]
 by_identifier: |

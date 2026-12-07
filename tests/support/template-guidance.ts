@@ -1,6 +1,6 @@
 /**
  * Guidance carried by the comments and the placeholders of a commented YAML template, such as a
- * template of gnomon, and the part of it that a form misses.
+ * template of a record kind, and the part of it that a form misses.
  *
  * A template guides its author in three ways, each of which the form must carry:
  *

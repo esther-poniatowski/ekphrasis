@@ -32,10 +32,10 @@ export class MemoryFileSource implements FileSource {
   }
 }
 
-/** Path rules of the fixtures, mirroring the binding by patterns of geonexus. */
+/** Path rules of the fixtures, mirroring the binding of records by path patterns. */
 export const FIXTURE_RULES: readonly PathRule[] = [
-  { pattern: "gnomon/question.yml", schema: "gnomon/schemas/question.schema.yaml" },
-  { pattern: "**/{glossary,*.glossary}.yml", schema: "geonexus/schemas/glossary.schema.yaml" },
+  { pattern: "research/question.yml", schema: "research/schemas/question.schema.yaml" },
+  { pattern: "**/{glossary,*.glossary}.yml", schema: "project/schemas/glossary.schema.yaml" },
   { pattern: "constructs/anchors.yml", schema: "constructs/schemas/anchors.schema.yaml" },
   {
     pattern: "constructs/alternatives.yml",
@@ -49,9 +49,9 @@ export const FIXTURE_RULES: readonly PathRule[] = [
 
 /** Source expected to bind each fixture record; every other fixture is unbound. */
 export const FIXTURE_BINDINGS: Readonly<Record<string, BindingSource>> = {
-  "gnomon/question.yml": "path-rule",
-  "gnomon/target-system.yml": "modeline",
-  "geonexus/glossary.yml": "path-rule",
+  "research/question.yml": "path-rule",
+  "research/target-system.yml": "modeline",
+  "project/glossary.yml": "path-rule",
   "constructs/anchors.yml": "path-rule",
   "constructs/alternatives.yml": "path-rule",
   "constructs/block-scalars.yml": "path-rule",

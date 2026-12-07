@@ -2,8 +2,8 @@
   "schemaRegistry": "",
   "pathRules": [
     {
-      "pattern": "gnomon/question.yml",
-      "schema": "gnomon/schemas/question.schema.yaml"
+      "pattern": "research/question.yml",
+      "schema": "research/schemas/question.schema.yaml"
     }
   ],
   "commitDelay": 1000

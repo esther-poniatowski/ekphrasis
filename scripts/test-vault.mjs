@@ -21,8 +21,8 @@ import { join, relative } from "node:path";
 const VAULT = "examples/test-vault";
 const RECORDS = {
   constructs: "tests/fixtures/constructs",
-  geonexus: "tests/fixtures/geonexus",
-  gnomon: "tests/fixtures/gnomon",
+  project: "tests/fixtures/project",
+  research: "tests/fixtures/research",
   scenarios: "tests/manual/scenarios",
 };
 const PROTOCOLS = "tests/manual/protocols";

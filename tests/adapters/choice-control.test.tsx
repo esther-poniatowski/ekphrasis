@@ -2,7 +2,7 @@
 /**
  * Regression test of the dropdown, in a simulated DOM: after successive changes of its value, a
  * dropdown lists the empty option and each admitted value once. The form is rendered from the
- * gnomon question fixture through the session of the instance, as the instance view renders it,
+ * research question fixture through the session of the instance, as the instance view renders it,
  * so each commit rebuilds the form model and renders the panel again.
  */
 import { cleanup, fireEvent } from "@testing-library/preact";
@@ -11,7 +11,7 @@ import { DirectoryFileSource, FIXTURE_RULES } from "../support/fixture-vault";
 import { renderForm } from "../support/rendered-form";
 import { FIXTURES_ROOT, readYamlFiles } from "../support/yaml-files";
 
-const PATH = "gnomon/question.yml";
+const PATH = "research/question.yml";
 const AIMS = [
   "Description (description)",
   "Exploration (exploration)",

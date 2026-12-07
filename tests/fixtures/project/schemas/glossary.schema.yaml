@@ -1,4 +1,4 @@
-# Synthetic schema reproducing the constructs of a geonexus glossary schema.
+# Synthetic schema reproducing the constructs of the glossary schema of a project.
 # constructs: `$ref` across files, `additionalProperties: false`, `schema_version` fixed by
 # `const`, admitted values as `oneOf` of `{const, description}`, `oneOf` alternatives between
 # `term` and `undeclared`, maps keyed by kebab-case identifiers, the project keyword `x-checks`

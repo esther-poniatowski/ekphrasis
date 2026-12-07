@@ -1,6 +1,6 @@
 /**
- * Exit criterion of the milestone *Collections*: the keyed records of a geonexus glossary and the
- * record tables of a gnomon target system can be filled from the form.
+ * Exit criterion of the milestone *Collections*: the keyed records of the glossary fixture and the
+ * record tables of the target-system fixture can be filled from the form.
  *
  * Each scenario runs the commits that the controls of the form make, one at a time, through the
  * session of the instance, so each commit applies to the form rebuilt from the previous one. A
@@ -73,9 +73,9 @@ function lostLines(original: string, text: string, edited: RegExp): string[] {
   return original.split("\n").filter((line) => !kept.has(line) && !edited.test(line));
 }
 
-describe("keyed records of a geonexus glossary", () => {
+describe("keyed records of a glossary", () => {
   it("fills a new term, its frames and its confusions, then removes a term", async () => {
-    const { session, original } = await open("geonexus/glossary.yml");
+    const { session, original } = await open("project/glossary.yml");
     const term = ["terms", "phase-lag"];
     fill(session, [
       { path: [...term, "label"], value: "phase lag" },
@@ -121,7 +121,7 @@ describe("keyed records of a geonexus glossary", () => {
   });
 
   it("adds a replacement row to a forbidden term", async () => {
-    const { session } = await open("geonexus/glossary.yml");
+    const { session } = await open("project/glossary.yml");
     const rows = ["forbidden", "swing-rate", "replace_with"];
     fill(session, [
       { path: [...rows, 1, "term"], value: "damping-ratio" },
@@ -134,9 +134,9 @@ describe("keyed records of a geonexus glossary", () => {
   });
 });
 
-describe("record tables of a gnomon target system", () => {
+describe("record tables of a target system", () => {
   it("fills a new variable row, reorders and removes rows, and fills a law", async () => {
-    const { session, original } = await open("gnomon/target-system.yml");
+    const { session, original } = await open("research/target-system.yml");
     fill(session, [
       { path: ["variables", 2, "name"], value: "forcing amplitude" },
       { path: ["variables", 2, "symbol"], value: "F" },

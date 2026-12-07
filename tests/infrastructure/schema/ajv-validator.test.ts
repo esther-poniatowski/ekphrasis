@@ -10,7 +10,7 @@ const validator = new AjvSchemaValidator();
 describe("Ajv validator", () => {
   it("compiles the glossary schema of the fixtures, with its references across files and its project keywords", async () => {
     const schemas = await new FileSchemaLoader(new DirectoryFileSource(FIXTURES_ROOT)).load(
-      "geonexus/schemas/glossary.schema.yaml",
+      "project/schemas/glossary.schema.yaml",
     );
     const errors = validator.compile(schemas).validate({
       schema_version: 1,

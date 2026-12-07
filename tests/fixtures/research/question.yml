@@ -1,4 +1,4 @@
-# Synthetic record reproducing the constructs of a gnomon question record.
+# Synthetic record reproducing the constructs of a question record of a research project.
 # constructs: placeholders in uppercase (plain and double-quoted), the unfilled value `open`,
 # prose longer than 400 characters in one double-quoted line, LaTeX in single quotes, flow
 # sequences and flow mappings, references `system.TOPIC#SYMBOL`, the conditional field

@@ -83,11 +83,11 @@ describe("FileSchemaLoader", () => {
   });
   it("loads a YAML schema with the files that its references reach", async () => {
     const loader = new FileSchemaLoader(new DirectoryFileSource(FIXTURES_ROOT));
-    const set = await loader.load("geonexus/schemas/glossary.schema.yaml");
+    const set = await loader.load("project/schemas/glossary.schema.yaml");
 
     expect(set.paths).toEqual([
-      "geonexus/schemas/glossary.schema.yaml",
-      "geonexus/schemas/common.schema.yaml",
+      "project/schemas/glossary.schema.yaml",
+      "project/schemas/common.schema.yaml",
     ]);
     const id = SchemaView.root(set)
       .properties()
