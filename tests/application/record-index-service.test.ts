@@ -453,6 +453,29 @@ describe("destinations of logical targets", () => {
     expect(index.destination({ repository: "lab", id: "quest.a" })?.status).toBe("found");
   });
 
+  it.each([
+    ["records: registry.yml\n", "records must be a mapping"],
+    ["records: {path: 3}\n", "records.path must be a non-empty path inside the vault"],
+    [
+      "records: {path: ../registry.yml}\n",
+      "records.path must be a non-empty path inside the vault",
+    ],
+  ])("reports a section `records` that Anagraphe refuses: %s", async (section, defect) => {
+    const files = { ...vault(), "anagraphe.yml": `repository: {id: lab}\n${section}` };
+    const index = service(files, settings);
+    await index.rebuild(PATHS);
+    expect(index.configurationProblem).toBe(`the configuration \`anagraphe.yml\`: ${defect}`);
+    expect(index.destination({ repository: "lab", id: "quest.old" })?.status).toBe("unknown");
+  });
+
+  it("reads the default record registry from a section `records` left empty", async () => {
+    const files = { ...vault(), "anagraphe.yml": "repository: {id: lab}\nrecords:\n" };
+    const index = service(files, settings);
+    await index.rebuild(PATHS);
+    expect(index.configurationProblem).toBeNull();
+    expect(index.destination({ repository: "lab", id: "quest.old" })?.status).toBe("found");
+  });
+
   it("answers each configuration problem once while it lasts, an absent file included", async () => {
     const files: Record<string, string> = { ...vault() };
     delete files["anagraphe.yml"];

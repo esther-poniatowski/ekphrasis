@@ -85,7 +85,7 @@ The desktop app of Obsidian writes a saved file in place. Therefore, the write p
 
 ## Index check
 
-The index check reads the configuration of Anagraphe as the index of records reads it, from the file that the setting *Anagraphe configuration* names. The index takes from that file the record registry and the identity of the vault, which the [links](links.md) read. The check fails when the file is absent, holds no mapping or declares an invalid section `repository`, and when the vault ends without an identity: neither the file nor the name of its folder gives one. The index then falls back to its defaults, with no record registry and the identity of the folder, if any.
+The index check reads the configuration of Anagraphe as the index of records reads it, from the file that the setting *Anagraphe configuration* names. The index takes from that file the record registry and the identity of the vault, which the [links](links.md) read. The check fails when the file is absent, holds no mapping, or declares an invalid section `repository` or `records`, and when the vault ends without an identity: neither the file nor the name of its folder gives one. The index then falls back to its defaults, with no record registry and the identity of the folder, if any.
 
 ## Checker checks
 

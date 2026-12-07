@@ -5,8 +5,10 @@
  * Anagraphe from the section `repository` and from the name of the folder of the vault.
  *
  * The read package validates the section `repository` and derives the identity. Ekphrasis reads
- * only the key `path` of the section `records`, whose default the package exports. Obsidian holds
- * no Git, so the name of the remote `origin` is not supplied.
+ * only the key `path` of the section `records`, whose default the package exports, and refuses
+ * the section as the command line of Anagraphe does: a value other than a mapping, or a path that
+ * is empty or leaves the vault. Obsidian holds no Git, so the name of the remote `origin` is not
+ * supplied.
  *
  * A problem is reported when the named file cannot be read whole, and when the vault ends without
  * an identity: neither a configuration nor the name of its folder gives one.
@@ -19,6 +21,7 @@ import {
   REGISTRY_FILE,
   type DeclaredIdentity,
 } from "@anagraphe/read";
+import { resolveVaultPath } from "../domain";
 import type { FileSource } from "./protocols";
 
 /** The record registry and the identity of the vault, with the reason of a defect. */
@@ -56,15 +59,14 @@ export async function readRepositoryConfiguration(
     else if (!reading.ok || !isMapping(reading.value)) {
       problem = `the configuration \`${path}\` holds no mapping`;
     } else {
-      const records = reading.value["records"];
-      if (isMapping(records)) {
-        registry = typeof records["path"] === "string" ? records["path"] : REGISTRY_FILE;
-      }
+      const records = recordRegistryOf(reading.value);
+      if (typeof records === "string" || records === null) registry = records;
+      else problem = `the configuration \`${path}\`: ${records.defect}`;
       try {
         declared = readDeclaredIdentity(reading.value["repository"]);
       } catch (error) {
         if (!(error instanceof IdentityError)) throw error;
-        problem = `the configuration \`${path}\`: ${error.message}`;
+        problem ??= `the configuration \`${path}\`: ${error.message}`;
       }
     }
   }
@@ -76,6 +78,27 @@ export async function readRepositoryConfiguration(
     if (!(error instanceof IdentityError)) throw error;
     return { registry, repository: null, problem: problem ?? error.message };
   }
+}
+
+/**
+ * Vault path of the record registry that the section `records` of `configuration` names: `null`
+ * without the section, the default file for a section without the key `path`, or the defect of a
+ * section that Anagraphe refuses, in the words of its command line.
+ */
+function recordRegistryOf(
+  configuration: Record<string, unknown>,
+): string | null | { readonly defect: string } {
+  if (!("records" in configuration)) return null;
+  const records = configuration["records"] ?? {};
+  if (!isMapping(records)) return { defect: "records must be a mapping" };
+  if (!("path" in records)) return REGISTRY_FILE;
+  const declared = records["path"];
+  const path =
+    typeof declared === "string" && declared !== "" ? resolveVaultPath("", declared) : null;
+  if (path === null || path === "") {
+    return { defect: "records.path must be a non-empty path inside the vault" };
+  }
+  return path;
 }
 
 /** Why a vault whose folder is named `folder` has no identity, and no configuration gives one. */
