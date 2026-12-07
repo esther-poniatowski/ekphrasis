@@ -55,11 +55,11 @@ Each commit validates the record again, so each item changes the issues at once,
 - [x] Switch the left pane to the source view, then run *Validate instance*. → The left pane returns to the form, and the same notice appears.
 - [x] Open `scenarios/unbound.yml`, and run *Validate instance*. → A notice reads *Ekphrasis: the instance has no form, so it was not validated.*
 
-## Conditional rule of gnomon
+## Conditional rule of the research fixture
 
 This section verifies the exit criterion inside Obsidian. The question fixture binds to its schema by a path rule of the test vault, and its schema requires fields according to the epistemic aim.
 
-- [x] Open `gnomon/question.yml`. → The summary reads *Validation: 1 missing field.* The heading of *task* carries *1 issue*, and the field *task → requested relation* shows *This field is required when `task.epistemic_aim` equals `explanation`.*
+- [x] Open `research/question.yml`. → The summary reads *Validation: 1 missing field.* The heading of *task* carries *1 issue*, and the field *task → requested relation* shows *This field is required when `task.epistemic_aim` equals `explanation`.*
 - [x] Field *task → epistemic aim*: choose *Modal knowledge*. → The message of *requested relation* disappears, and the sequence *task → proof obligations* shows *This field is required when `task.epistemic_aim` equals `modal-knowledge`.*
 - [x] Field *task → epistemic aim*: choose *Prediction*. → The summary box disappears, since the record lists one output to match.
 - [x] Field *task → epistemic aim*: choose the empty option. → The right pane, or the source view, shows `epistemic_aim: open`, and the field shows *This required field is missing.*

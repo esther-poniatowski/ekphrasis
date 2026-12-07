@@ -43,14 +43,14 @@ The records of this protocol lie in the folder `scenarios/registry` of the test 
 
 ## Configured checker of a project
 
-This section runs on a vault of a project that publishes a checker command, such as a Gnomon checkout, configured as its own documentation states. Skip it when no such vault is available, and write *skipped* under *Observations*.
+This section runs on a vault of a project that publishes a checker command, configured as its own documentation states. Skip it when no such vault is available, and write *skipped* under *Observations*.
 
 - [x] Open a record of that vault whose schema the checker selects, and run *Diagnose setup*. → The check *Report of the checker* reads *Pass* and states the duration of the run and the number of results.
 - [x] Read the check *Duration of the checker*. → It states the measured duration and the timeout. When it reads *Warning*, its next action names a timeout of about twice the measured duration.
 
 ## Runtime of project commands
 
-- [x] In a Gnomon vault with no custom checker configured, configure a primary-view command and a post-creation command. Replace the interpreter by `/absent/bin/python`, then run *Diagnose setup*. → *Python interpreter file* reads *Fail*. The report states that primary views and post-creation actions are affected, names the interpreter setting as the next action, and keeps editing available.
+- [x] In that vault, with no custom checker configured, configure a primary-view command and a post-creation command. Replace the interpreter by `/absent/bin/python`, then run *Diagnose setup*. → *Python interpreter file* reads *Fail*. The report states that primary views and post-creation actions are affected, names the interpreter setting as the next action, and keeps editing available.
 - [x] Restore the project interpreter and run the diagnostic again. → *Python interpreter file* and *Start of the Python interpreter* read *Pass*.
 
 ## Deferred: phone or tablet
@@ -66,7 +66,7 @@ Mobile verification is outside the current basic-version milestone. These checks
 - The build and test-vault commands passed before the run. The console inspection remains supplementary maintainer evidence.
 - Technical details unfolded and appeared in the copied report, as the feature specification requires.
 - 2026-11-13, Obsidian 1.15.1 on macOS: the combined-failure route reported the absent registry and interpreter independently. Restoring the interpreter advanced the report to the missing `absent_tool` package.
-- A configured Gnomon checker produced a valid SARIF report with 0 results in 6.1 seconds. The duration warning compared that run with the 10-second timeout and recommended 12.3 seconds.
-- The original Gnomon vault settings were restored byte-for-byte after the run.
+- The configured checker of that project produced a valid SARIF report with 0 results in 6.1 seconds. The duration warning compared that run with the 10-second timeout and recommended 12.3 seconds.
+- The original settings of that vault were restored byte-for-byte after the run.
 - Mobile verification is deferred outside the current basic-version milestone.
-- The project-command runtime failed and recovered as specified in a Gnomon vault with no custom checker configured.
+- The project-command runtime failed and recovered as specified in that vault with no custom checker configured.

@@ -76,7 +76,7 @@ Through the disposable plugin *Ekphrasis spikes*, these items test the premises 
 
 - [x] Clear the console. In *Settings → Community plugins*, disable *Ekphrasis*, then enable *Ekphrasis spikes*. → A notice and the console line `ekphrasis-spike: [subpath] registered .yaml and .yml` appear.
 - [x] Open `scenarios/links.md` in the reading view. Click link 1, `[[guidance.yml#subject.system]]`. → The record `scenarios/guidance.yml` opens, with the line *Opened by the view of ekphrasis-spikes*, and the console holds a line `[subpath] setEphemeralState` whose state holds `#subject.system`. Copy that line under *Observations*.
-- [/] Return to the note with the back arrow of the tab. Click links 2 to 7 in turn, returning to the note after each. → Links 2 to 6 open `scenarios/guidance.yml`, and link 7 opens `gnomon/question.yml`. For each link, write under *Observations* the file opened, or the note created, and the state of its line `[subpath] setEphemeralState`.
+- [/] Return to the note with the back arrow of the tab. Click links 2 to 7 in turn, returning to the note after each. → Links 2 to 6 open `scenarios/guidance.yml`, and link 7 opens `research/question.yml`. For each link, write under *Observations* the file opened, or the note created, and the state of its line `[subpath] setEphemeralState`.
 - [x] Delete every note created by a click on links 2 to 7, if any. Switch `scenarios/links.md` to the live preview, and click link 1 there. → The same line `[subpath] setEphemeralState` as in the reading view appears in the console.
 - [x] Return to `scenarios/links.md`. Run *Ekphrasis spikes: Resolve the links of the active note*, then *Ekphrasis spikes: Copy the report*, and paste the report under *Observations*. → Each line `[resolution]` of links 1 to 7 names its destination, or `unresolved`, and the lines `resolvedLinks` and `unresolvedLinks` list the files counted by Obsidian.
 - [ ] In the live preview of `scenarios/links.md`, type `[[guidance.yml#` on a new line at the end of the note. → A list of suggestions shows `ekphrasis-spike: title`, `ekphrasis-spike: task.epistemic_aim` and `ekphrasis-spike: rows[0].name`, and the console holds a line `[suggest] triggered`. Write under *Observations* whether the suggestions of headings of Obsidian show instead, or as well.
@@ -165,11 +165,11 @@ ekphrasis-spike: [subpath] setEphemeralState {"subpath":"#subject.system"} on sc
 - When clicking on Link7: 
 
 ```
-ekphrasis-spike: [subpath] setState {"file":"gnomon/question.yml"}
+ekphrasis-spike: [subpath] setState {"file":"research/question.yml"}
 
-ekphrasis-spike: [subpath] setEphemeralState {"focus":true} on gnomon/question.yml
+ekphrasis-spike: [subpath] setEphemeralState {"focus":true} on research/question.yml
 
-ekphrasis-spike: [subpath] setEphemeralState {"subpath":"#task.epistemic_aim"} on gnomon/question.yml
+ekphrasis-spike: [subpath] setEphemeralState {"subpath":"#task.epistemic_aim"} on research/question.yml
 ```
 
 - Report of the resolution:
@@ -188,9 +188,9 @@ ekphrasis-spike: [subpath] setEphemeralState {"subpath":"#task.epistemic_aim"} o
 [subpath] setState {"file":"scenarios/guidance.yml"}
 [subpath] setEphemeralState {"focus":true} on scenarios/guidance.yml
 [subpath] setEphemeralState {"subpath":"#subject.system"} on scenarios/guidance.yml
-[subpath] setState {"file":"gnomon/question.yml"}
-[subpath] setEphemeralState {"focus":true} on gnomon/question.yml
-[subpath] setEphemeralState {"subpath":"#task.epistemic_aim"} on gnomon/question.yml
+[subpath] setState {"file":"research/question.yml"}
+[subpath] setEphemeralState {"focus":true} on research/question.yml
+[subpath] setEphemeralState {"subpath":"#task.epistemic_aim"} on research/question.yml
 [subpath] setState {"file":"scenarios/guidance.yml"}
 [subpath] setEphemeralState {"focus":true} on scenarios/guidance.yml
 [subpath] setEphemeralState {"subpath":"#subject.system"} on scenarios/guidance.yml
@@ -200,8 +200,8 @@ ekphrasis-spike: [subpath] setEphemeralState {"subpath":"#task.epistemic_aim"} o
 [resolution] [system](guidance.yml#subject.system) -> link "guidance.yml#subject.system" -> scenarios/guidance.yml
 [resolution] [system](./guidance.yml#subject.system) -> link "./guidance.yml#subject.system" -> scenarios/guidance.yml
 [resolution] [system](guidance#subject.system) -> link "guidance#subject.system" -> unresolved
-[resolution] [aim](../gnomon/question.yml#task.epistemic_aim) -> link "../gnomon/question.yml#task.epistemic_aim" -> gnomon/question.yml
-[resolution] resolvedLinks {"scenarios/guidance.yml":4,"gnomon/question.yml":1}
+[resolution] [aim](../research/question.yml#task.epistemic_aim) -> link "../research/question.yml#task.epistemic_aim" -> research/question.yml
+[resolution] resolvedLinks {"scenarios/guidance.yml":4,"research/question.yml":1}
 [resolution] unresolvedLinks {"guidance":2}
 ```
 
@@ -239,9 +239,9 @@ ekphrasis-spike: [protocol] handler received {"id":"quest.pendulum.sustained-osc
 [subpath] setState {"file":"scenarios/guidance.yml"}
 [subpath] setEphemeralState {"focus":true} on scenarios/guidance.yml
 [subpath] setEphemeralState {"subpath":"#subject.system"} on scenarios/guidance.yml
-[subpath] setState {"file":"gnomon/question.yml"}
-[subpath] setEphemeralState {"focus":true} on gnomon/question.yml
-[subpath] setEphemeralState {"subpath":"#task.epistemic_aim"} on gnomon/question.yml
+[subpath] setState {"file":"research/question.yml"}
+[subpath] setEphemeralState {"focus":true} on research/question.yml
+[subpath] setEphemeralState {"subpath":"#task.epistemic_aim"} on research/question.yml
 [subpath] setState {"file":"scenarios/guidance.yml"}
 [subpath] setEphemeralState {"focus":true} on scenarios/guidance.yml
 [subpath] setEphemeralState {"subpath":"#subject.system"} on scenarios/guidance.yml
@@ -251,8 +251,8 @@ ekphrasis-spike: [protocol] handler received {"id":"quest.pendulum.sustained-osc
 [resolution] [system](guidance.yml#subject.system) -> link "guidance.yml#subject.system" -> scenarios/guidance.yml
 [resolution] [system](./guidance.yml#subject.system) -> link "./guidance.yml#subject.system" -> scenarios/guidance.yml
 [resolution] [system](guidance#subject.system) -> link "guidance#subject.system" -> unresolved
-[resolution] [aim](../gnomon/question.yml#task.epistemic_aim) -> link "../gnomon/question.yml#task.epistemic_aim" -> gnomon/question.yml
-[resolution] resolvedLinks {"scenarios/guidance.yml":4,"gnomon/question.yml":1}
+[resolution] [aim](../research/question.yml#task.epistemic_aim) -> link "../research/question.yml#task.epistemic_aim" -> research/question.yml
+[resolution] resolvedLinks {"scenarios/guidance.yml":4,"research/question.yml":1}
 [resolution] unresolvedLinks {"guidance":2}
 [suggest] triggered on "](guidance.yml#"
 [suggest] triggered on "](guidance.yml#"

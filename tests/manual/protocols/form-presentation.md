@@ -1,6 +1,6 @@
 # Test protocol: Form presentation
 
-This checklist verifies inside Obsidian the presentation of the form and of the outline, drawn from the pilot on the contacts and the exchanges of geonexus:
+This checklist verifies inside Obsidian the presentation of the form and of the outline, drawn from the pilot on the contacts and the exchanges of a research vault:
 
 - the rows of fields, each with the icon of its kind, its name in bold and its control;
 - one font size and one appearance for every control holding text;
@@ -92,11 +92,11 @@ The record `scenarios/presentation.yml` holds one field of each kind, bound to `
 - [x] Right-click the tab of the outline of ekphrasis, and choose *Close*. Quit Obsidian and open the test vault again. → The right sidebar holds no tab of the outline of ekphrasis.
 - [x] Open `scenarios/presentation.yml`, then run *Ekphrasis: Show outline*. → The outline opens in the right sidebar and lists the entries of `presentation.yml`.
 
-## Contact record of geonexus
+## Contact record of the pilot vault
 
-This section checks the exit criterion of the milestone in the vault of geonexus, with the build of this run installed there.
+This section checks the exit criterion of the milestone in the pilot research vault, with the build of this run installed there.
 
-- [x] Open a contact record of geonexus. → Every field displays as a row with its icon, its name and its control, and no control is shifted by a dropdown or a help button. The outline shows in the right sidebar.
+- [x] Open a contact record of the pilot vault. → Every field displays as a row with its icon, its name and its control, and no control is shifted by a dropdown or a help button. The outline shows in the right sidebar.
 
 ## Reset
 

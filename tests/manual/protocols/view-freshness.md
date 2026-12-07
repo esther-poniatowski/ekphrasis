@@ -1,14 +1,14 @@
 # Test protocol: Generated-view freshness
 
-This protocol checks whether Obsidian distinguishes a current generated view from a stale one. A configured producer command calculates the source-state token. Ekphrasis displays whether the stored and current tokens match.
+This protocol checks whether Obsidian distinguishes a current generated view from a stale one. A configured producer command calculates the source-state token. The placeholder `<producer>` names the Python module of that producer. Ekphrasis displays whether the stored and current tokens match.
 
 ## Setup
 
 Prepare the current plugin bundle, one generated view and its freshness checker.
 
 - [x] Build Ekphrasis, prepare the test vault and run *Reload app without saving*. → Obsidian loads the current plugin bundle.
-- [x] Generate the current Gnomon views in a temporary directory. Copy one view, its current schema and the current schema registry into the test vault. → Ekphrasis resolves the view's logical contract.
-- [x] Register `ekphrasis_commands.source_state` for `gnomon:view.*`. Set `command` to `["-m", "gnomon", "source-state", "."]`, `root` to the Gnomon example and `pointer` to `/source_state`. → The checker starts with no configuration issue.
+- [x] Generate the current views of the producer in a temporary directory. Copy one view, its current schema and the current schema registry into the test vault. → Ekphrasis resolves the view's logical contract.
+- [x] Register `ekphrasis_commands.source_state` for the view contracts of the producer. Set `command` to `["-m", "<producer>", "source-state", "."]`, `root` to the example of the producer and `pointer` to `/source_state`. → The checker starts with no configuration issue.
 
 ## Current source records
 
@@ -21,7 +21,7 @@ Confirm that the generated view agrees with the unchanged source records.
 
 Change only a disposable copy of the source records. Then, compare its token with the token stored in the generated view.
 
-- [x] Copy the complete Gnomon example into a disposable directory and change one authored value in that copy. → `gnomon source-state` prints a token different from the token stored in the generated view.
+- [x] Copy the complete example of the producer into a disposable directory and change one authored value in that copy. → `<producer> source-state` prints a token different from the token stored in the generated view.
 - [x] Point the checker's `root` to the changed copy and reload the plugin. → The validation summary counts one `warning` and links it to *Source state*.
 - [x] Read the issue under the field. → The stale-state message instructs the researcher to regenerate the file before trusting the generated view.
 

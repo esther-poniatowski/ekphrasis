@@ -57,11 +57,11 @@ The schema forbids the fields *tolerance* and *bounds* while the field *aim* hol
 - [x] Read the sentence under the heading. → *To display it as a form, bind it to a schema in one of two ways:*
 - [x] Look at the list under that sentence. → Two items aligned on the left: the line `# yaml-language-server: $schema=path/to/schema.yaml`, and a path rule in the settings.
 
-## Dropdown options of gnomon
+## Dropdown options of the research fixture
 
 The duplicated options observed during the check of *Validation* did not reappear outside Obsidian. Therefore, these items also collect evidence of a duplication inside Obsidian.
 
-- [x] Close every pane but one, and open `gnomon/question.yml` in it. → The field *subject → contrast → foil status* and the field *task → requested relation* show `—`, since both hold `open`.
+- [x] Close every pane but one, and open `research/question.yml` in it. → The field *subject → contrast → foil status* and the field *task → requested relation* show `—`, since both hold `open`.
 - [x] Field *task → epistemic aim*: choose *Exploration*, then *Modal knowledge*, then *Prediction*, then `—`, then *Exploration*, opening the dropdown after each choice. → Each time, the dropdown lists `—` and the six aims, each once.
 - [x] If an aim appears twice, run in the console `[...document.querySelectorAll('[data-path="task.epistemic_aim"] option')].map((option) => option.textContent)`. → Record the printed list under *Observations*, with the sequence of choices that produced the duplication.
 

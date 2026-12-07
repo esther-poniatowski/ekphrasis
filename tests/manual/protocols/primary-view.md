@@ -1,12 +1,12 @@
 # Test protocol: Primary generated view
 
-This protocol verifies two outcomes. First, an explicit completion target must reach the configured producer. Second, Ekphrasis must open the file selected by that producer.
+This protocol verifies two outcomes. The placeholder `<producer>` names the Python module of a producer that generates views. First, an explicit completion target must reach the configured producer. Second, Ekphrasis must open the file selected by that producer.
 
 ## Setup
 
 - [x] Build Ekphrasis, prepare the test vault and run *Reload app without saving*. → Obsidian loads the current plugin bundle.
-- [x] Save the current bytes of `.obsidian/plugins/ekphrasis/data.json`. Copy a complete Gnomon inquiry into the disposable folder `gnomon-inquiry` of the vault. Copy its current view schemas and registry to the exact vault paths recorded by the registry. → The producer can read the inquiry; restoring the saved file recovers the original configuration exactly.
-- [x] Set *Python interpreter* to the Gnomon environment. Set *Primary-view command* to `["-m", "gnomon", "views", "{vault}/gnomon-inquiry", "--scope", "{target}", "--output", "{vault}/views", "--result", "json"]`. → The command names the disposable inquiry, while Gnomon retains the target-to-view mapping.
+- [x] Save the current bytes of `.obsidian/plugins/ekphrasis/data.json`. Copy a complete inquiry of the producer into the disposable folder `inquiry` of the vault. Copy its current view schemas and registry to the exact vault paths recorded by the registry. → The producer can read the inquiry; restoring the saved file recovers the original configuration exactly.
+- [x] Set *Python interpreter* to the environment of the producer. Set *Primary-view command* to `["-m", "<producer>", "views", "{vault}/inquiry", "--scope", "{target}", "--output", "{vault}/views", "--result", "json"]`. → The command names the disposable inquiry, while the producer retains the target-to-view mapping.
 
 ## Selected view
 

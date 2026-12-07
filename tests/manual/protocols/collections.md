@@ -115,10 +115,10 @@ The field *check* holds `{verdict: pending}`.
 
 ## Consumer fixtures
 
-- [x] Open `gnomon/target-system.yml`. Table *variables*: add a row, type `forcing amplitude` in its cell *name*, then `Tab`. Run *Ekphrasis: Toggle form and source view*. → The source view shows `  - name: forcing amplitude` after the row *damping coefficient*.
+- [x] Open `research/target-system.yml`. Table *variables*: add a row, type `forcing amplitude` in its cell *name*, then `Tab`. Run *Ekphrasis: Toggle form and source view*. → The source view shows `  - name: forcing amplitude` after the row *damping coefficient*.
 - [x] Return to the form view with the same command. Group `#3` of *variables*, field *signature*: add the item `t`, then run the command again. → The source view shows `    signature: [t]` under `  - name: forcing amplitude`, in the flow form of the signatures of the two other rows.
 - [x] Return to the form view with the same command. Field *reference class → selection criteria*: add the item `a periodic torque`, then run the command again. → The source view shows `  selection_criteria: [a periodic torque]`.
-- [x] Open *Settings → Ekphrasis*, click *Add a path rule*, and fill the pattern `**/{glossary,*.glossary}.yml` and the schema `geonexus/schemas/glossary.schema.yaml`. Open `geonexus/glossary.yml`. → The tab shows the form of the glossary, with the sections *terms* and *forbidden*.
+- [x] Open *Settings → Ekphrasis*, click *Add a path rule*, and fill the pattern `**/{glossary,*.glossary}.yml` and the schema `project/schemas/glossary.schema.yaml`. Open `project/glossary.yml`. → The tab shows the form of the glossary, with the sections *terms* and *forbidden*.
 - [x] Below the groups of *terms*, add the identifier `phase-lag`, then type `phase lag` in its field *label*, then `Tab`. → The fields *gloss* and *category* of `phase-lag` are reported missing.
 - [x] Run *Ekphrasis: Toggle form and source view*. → The source view shows `  phase-lag:` and `    label: phase lag` after the entry `natural-frequency`.
 - [x] Return to the form view with the same command. Remove the glossary rule with its bin icon, since the [protocol of the bound form](bound-form.md) starts without that rule. → The tab of the glossary returns to the source view.
@@ -131,7 +131,7 @@ The field *check* holds `{verdict: pending}`.
 
 ## Dropdown options
 
-- [x] Open `gnomon/question.yml`. Field *task → epistemic aim*: choose *Exploration*, then *Modal knowledge*, then `—`, opening the dropdown after each choice. → Each time, the dropdown lists `—` and the six aims, each once.
+- [x] Open `research/question.yml`. Field *task → epistemic aim*: choose *Exploration*, then *Modal knowledge*, then `—`, opening the dropdown after each choice. → Each time, the dropdown lists `—` and the six aims, each once.
 
 ## Reset
 

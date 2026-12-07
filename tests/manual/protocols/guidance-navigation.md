@@ -62,7 +62,7 @@ The record `scenarios/guidance.yml` is bound to the schema `scenarios/guidance.s
 - [x] Outline, entry *rows*: click its triangle. → The entries *angle* and *damping* disappear from the outline, and the table *rows* of the form is unchanged.
 - [x] Outline: check *Only entries with issues*. → The outline lists *status*, *count* and *summary* only.
 - [x] In the form, select `posed` in the dropdown of the field *status*. → The outline lists *count* and *summary* only, and the right pane shows `status: posed`.
-- [x] Outline: uncheck *Only entries with issues*. Open `gnomon/question.yml` in the left pane. → The outline lists the entries of the question, from *title* to *maturity*.
+- [x] Outline: uncheck *Only entries with issues*. Open `research/question.yml` in the left pane. → The outline lists the entries of the question, from *title* to *maturity*.
 - [x] Switch the right pane, which holds `scenarios/guidance.yml` in the source view, to the form view, and click inside it. → The outline lists the entries of the guidance record.
 - [x] Switch the right pane back to the source view, then click the outline entry *formula*. → The right pane opens the form view, scrolled to the field *formula*.
 
@@ -71,7 +71,7 @@ The record `scenarios/guidance.yml` is bound to the schema `scenarios/guidance.s
 - [x] Run *Ekphrasis: Search the fields*. → The outline shows, with the focus in its field *Search the fields*.
 - [x] Type `name`. → The outline lists the results *name* under `rows › angle`, `rows › damping`, `steps › first` and `steps › second`.
 - [x] Search result *name* under `rows › damping`: click it. → The form scrolls to the cell *name* of the row *damping*, whose input takes the focus, and the panel *name* with *Name of the variable, in words.* shows above the table.
-- [x] Click in the left pane, which holds `gnomon/question.yml`. In the search field of the outline, replace the text by `epistemic_aim`, then press `Enter`. → The left pane scrolls to the field *task → epistemic aim*.
+- [x] Click in the left pane, which holds `research/question.yml`. In the search field of the outline, replace the text by `epistemic_aim`, then press `Enter`. → The left pane scrolls to the field *task → epistemic aim*.
 - [x] Clear the search field. → The outline lists the entries again.
 
 ## Decided steps
@@ -86,7 +86,7 @@ The table *rows* writes its names in double quotes.
 
 ## Consumer fixtures
 
-The question fixture of gnomon carries instructions and examples restating the comments of the question template of gnomon.
+The question fixture of `research/` carries instructions and examples that restate the comments of the question template of the research producer that it reproduces.
 
 - [x] Group *subject → domain*: click the information icon of its heading. → The panel reads *Restrictions of the a priori specification only. The assumptions of the analysis belong to the answer.*
 - [x] Group *virtues → #1*, field *standing*: look below the dropdown. → The line *The appraisal ranks the answers on the virtue.* describes the value *preferred*.
