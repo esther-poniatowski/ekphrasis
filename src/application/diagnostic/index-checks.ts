@@ -1,10 +1,15 @@
 /**
- * Check of the index of records: whether the configuration of Anagraphe named by the setting
+ * Checks of the index of records: whether the configuration of Anagraphe named by the setting
  * *Anagraphe configuration* is read whole, and whether the vault has an identity. The index reads
  * from them the record registry, whose retired identifiers lead to their successors, and the
  * identity of the vault, which a logical target names. The check reads the configuration as the
  * index reads it, through the same file boundary.
+ *
+ * A second check reads the record registry that the configuration names through the read package
+ * of Anagraphe, as the index reads it, and reports each defect that the package records.
  */
+import { readRegistry, REGISTRY_CONTRACT } from "@anagraphe/read";
+import { capitalized, registryCause, registryDefects } from "../index-problems";
 import type { FileSource } from "../protocols";
 import { readRepositoryConfiguration } from "../repository-configuration";
 import type { EkphrasisSettings } from "../settings";
@@ -23,6 +28,13 @@ export interface IndexCheckDependencies {
   /** Name of the folder of the vault, from which its identity derives without a declaration. */
   readonly vaultName: string | null;
 }
+
+const REGISTRY_SUBJECT = {
+  id: "index.record-registry",
+  consequence: "degraded",
+  dependency: "Record registry",
+  affects: "the retired identifiers, which links follow to the records of their successors",
+} as const satisfies CheckSubject;
 
 export async function indexChecks(
   dependencies: IndexCheckDependencies,
@@ -47,6 +59,8 @@ export async function indexChecks(
     ];
   }
   const named = registry === null ? "no record registry" : `the record registry \`${registry}\``;
+  const registryCheck =
+    registry === null ? [] : [await registryChecked(dependencies.files, registry)];
   return [
     passed(
       SUBJECT,
@@ -54,5 +68,27 @@ export async function indexChecks(
         ? `No configuration of Anagraphe is set, so the vault has no record registry, and its identity \`${repository ?? ""}\` derives from its folder.`
         : `\`${path}\` names ${named}, and the vault has the identity \`${repository ?? ""}\`.`,
     ),
+    ...registryCheck,
   ];
+}
+
+/** Check of the record registry at the vault path `registry`, as the read package reads it. */
+async function registryChecked(files: FileSource, registry: string): Promise<DiagnosticCheck> {
+  const reading = readRegistry(await files.read(registry));
+  if (reading.problems.length > 0) {
+    const defects = registryDefects(reading.problems);
+    return notPassed(
+      "fail",
+      REGISTRY_SUBJECT,
+      `${capitalized(registryCause(registry))}.`,
+      `Correct \`${registry}\` so that it follows the contract \`${REGISTRY_CONTRACT}\`, or write it again with \`anagraphe records write\`.`,
+      defects,
+    );
+  }
+  return passed(
+    REGISTRY_SUBJECT,
+    reading.exists
+      ? `The record registry \`${registry}\` follows the contract \`${REGISTRY_CONTRACT}\`.`
+      : `The record registry \`${registry}\` is absent, so no identifier is retired.`,
+  );
 }

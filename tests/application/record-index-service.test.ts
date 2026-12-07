@@ -3,6 +3,7 @@ import {
   CONTRACT_MISMATCH,
   DEFAULT_SETTINGS,
   INVALID_BINDING,
+  INVALID_RECORD_REGISTRY,
   RecordIndexService,
   RegistryReader,
   type EkphrasisSettings,
@@ -231,31 +232,32 @@ describe("RecordIndexService", () => {
       kind: CONTRACT_MISMATCH,
       path: "a.yml",
       schema: "record.schema.yaml",
+      pointer: "",
       message:
         "The index reads the record `a.yml` as unbound, and takes its identifier from the " +
         "default key `id`, since the record names the contract `vault:record@1` under " +
         "`_schema`, while its schema `record.schema.yaml` declares the constant " +
         "`vault:other@1` there.",
     };
-    expect(await index.bindingProblems()).toEqual([problem]);
-    expect(await index.newBindingProblems()).toEqual([problem]);
-    expect(await index.newBindingProblems()).toEqual([]);
+    expect(await index.indexProblems()).toEqual([problem]);
+    expect(await index.newIndexProblems()).toEqual([problem]);
+    expect(await index.newIndexProblems()).toEqual([]);
 
     vault["record.schema.yaml"] = "type: object\n";
     await index.dependencyChanged("record.schema.yaml");
-    expect((await index.bindingProblems())[0]?.message).toContain("declares no constant there.");
-    expect(await index.newBindingProblems()).toEqual([]);
+    expect((await index.indexProblems())[0]?.message).toContain("declares no constant there.");
+    expect(await index.newIndexProblems()).toEqual([]);
 
     vault["record.schema.yaml"] =
       "type: object\nproperties:\n  _schema: { const: 'vault:record@1' }\n";
     await index.dependencyChanged("record.schema.yaml");
-    expect(await index.bindingProblems()).toEqual([]);
+    expect(await index.indexProblems()).toEqual([]);
 
     index.removeFile("a.yml");
     vault["a.yml"] = "_schema: vault:record@1\n";
     vault["record.schema.yaml"] = "type: object\n";
     await index.dependencyChanged("record.schema.yaml");
-    expect(await index.bindingProblems()).toEqual([]);
+    expect(await index.indexProblems()).toEqual([]);
   });
 
   it("reports a record whose schema cannot be read, by its modeline or by `_schema`", async () => {
@@ -271,7 +273,7 @@ describe("RecordIndexService", () => {
 
     expect(index.identifierOf("a.yml")).toBe("quest.a");
     expect(index.identifierOf("b.yml")).toBe("quest.b");
-    const problems = await index.bindingProblems();
+    const problems = await index.indexProblems();
     expect(problems.map(({ kind, path, schema }) => ({ kind, path, schema }))).toEqual([
       { kind: UNREADABLE_SCHEMA, path: "a.yml", schema: "missing.schema.yaml" },
       { kind: UNREADABLE_SCHEMA, path: "b.yml", schema: "broken.schema.yaml" },
@@ -285,7 +287,7 @@ describe("RecordIndexService", () => {
 
     vault["missing.schema.yaml"] = RECORD_SCHEMA;
     await index.dependencyChanged("missing.schema.yaml");
-    expect((await index.bindingProblems()).map(({ path }) => path)).toEqual(["b.yml"]);
+    expect((await index.indexProblems()).map(({ path }) => path)).toEqual(["b.yml"]);
   });
 
   it("reports a record whose binding does not resolve, with the cause", async () => {
@@ -300,7 +302,7 @@ describe("RecordIndexService", () => {
     await index.rebuild(["malformed.yml", "major.yml"]);
 
     expect(index.identifierOf("malformed.yml")).toBe("quest.a");
-    const problems = await index.bindingProblems();
+    const problems = await index.indexProblems();
     expect(problems.map(({ kind, path, schema }) => ({ kind, path, schema }))).toEqual([
       { kind: INVALID_BINDING, path: "major.yml", schema: null },
       { kind: INVALID_BINDING, path: "malformed.yml", schema: null },
@@ -316,7 +318,7 @@ describe("RecordIndexService", () => {
 
     vault["schemas.yml"] = "schemas: [\n";
     await index.dependencyChanged("schemas.yml");
-    const unreadable = await index.bindingProblems();
+    const unreadable = await index.indexProblems();
     expect(unreadable.map(({ path }) => path)).toEqual(["major.yml", "malformed.yml"]);
     expect(unreadable[0]?.message).toContain(
       "since its binding `vault:record@2` does not resolve: ",
@@ -431,6 +433,40 @@ describe("destinations of logical targets", () => {
       status: "unknown",
       identifier: "quest.c",
     });
+  });
+
+  it("reports an invalid record registry, and names it as the cause of an unknown target", async () => {
+    const files = { ...vault(), "record-registry.yml": "repository: lab\nrecords: 3\n" };
+    const index = service(files, settings);
+    await index.rebuild(PATHS);
+    const cause =
+      "the record registry `record-registry.yml` is invalid, so the index follows no retired " +
+      "identifier";
+    expect(await index.indexProblems()).toEqual([
+      {
+        kind: INVALID_RECORD_REGISTRY,
+        path: "record-registry.yml",
+        schema: null,
+        pointer: "",
+        message:
+          "The record registry `record-registry.yml` is invalid, so the index follows no retired " +
+          "identifier: the registry violates anagraphe:record-registry@1: must have required " +
+          "property '_schema'; at `/records`, the registry violates " +
+          "anagraphe:record-registry@1: must be object.",
+      },
+    ]);
+    expect(index.registryDefect()).toBe(cause);
+    expect(index.destination({ id: "quest.old" })).toEqual({
+      status: "unknown",
+      identifier: "quest.old",
+      cause,
+    });
+
+    files["record-registry.yml"] = vault()["record-registry.yml"] ?? "";
+    await index.indexFile("record-registry.yml");
+    expect(await index.indexProblems()).toEqual([]);
+    expect(index.registryDefect()).toBeNull();
+    expect(index.destination({ id: "quest.old" })?.status).toBe("found");
   });
 
   it("derives the identity of the vault from its folder without a configuration", async () => {

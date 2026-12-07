@@ -1159,7 +1159,10 @@ function destinationLink(destination: TargetDestination): NodeLink {
     case "unknown":
       return {
         status: "unresolved",
-        reason: `No record of the vault declares the identifier ${destination.identifier}.`,
+        reason:
+          destination.cause === undefined
+            ? `No record of the vault declares the identifier ${destination.identifier}.`
+            : `No record of the vault declares the identifier ${destination.identifier}, and ${destination.cause}.`,
       };
     case "retired":
       return {

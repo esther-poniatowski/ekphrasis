@@ -5,7 +5,9 @@
  *
  * A link by identifier names a record of the vault, which the index of records resolves once its
  * first build is complete. A retired identifier whose successor reaches a record opens that
- * record. An identifier declared by several files opens no file, and a notice lists them. The record
+ * record. An identifier declared by several files opens no file, and a notice lists them. An
+ * identifier that no record declares opens no file, and a notice names it, with the invalid record
+ * registry when the identifier may be retired. The record
  * found opens in the view of ekphrasis, which receives the field path as the ephemeral state
  * `{subpath}`, as Obsidian passes it for a link by path.
  */
@@ -83,9 +85,9 @@ export class FieldLinkOpener {
       );
       return;
     }
-    new Notice(
-      noticeText(`Ekphrasis: no record of the vault declares the identifier \`${identifier}\`.`),
-    );
+    const cause = this.identifiers.registryDefect();
+    const unknown = `Ekphrasis: no record of the vault declares the identifier \`${identifier}\``;
+    new Notice(noticeText(cause === null ? `${unknown}.` : `${unknown}, and ${cause}.`));
   }
 
   /** Opens the instance at the vault path `path` in the view of ekphrasis, at the field `field`. */

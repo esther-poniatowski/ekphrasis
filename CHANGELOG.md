@@ -4,6 +4,14 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+### Added
+
+- An invalid record registry, whose defects the index of `@anagraphe/read` records, is reported by the notice of the index, which names the registry and each defect, and by the new check *Record registry* of the setup diagnostic. A link to an identifier that no record declares names the invalid registry, since the index then follows no retired identifier.
+
+### Changed
+
+- The notice of the index groups several new problems by kind, with the count of each group and its first files, instead of counting the records read without their schema. The developer console lists every problem of the index again after each build.
+
 ## [0.4.0] - 2026-12-07
 
 ### Added

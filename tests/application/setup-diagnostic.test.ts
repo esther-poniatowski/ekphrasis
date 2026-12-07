@@ -529,6 +529,53 @@ describe("the setup diagnostic", () => {
       });
     });
 
+    it("fails on a record registry that the read package of Anagraphe refuses", async () => {
+      const settings = { ...SETTINGS, anagrapheConfiguration: "anagraphe.yml" };
+      const files = {
+        ...FILES,
+        "anagraphe.yml": "repository: {id: lab}\nrecords: {}\n",
+        "record-registry.yml": "repository: lab\n",
+      };
+      const report = await diagnose({ settings, vault: { files } });
+      expect(check(report, "index.record-registry")).toMatchObject({
+        status: "fail",
+        consequence: "degraded",
+        observed:
+          "The record registry `record-registry.yml` is invalid, so the index follows no retired " +
+          "identifier.",
+        details: [
+          "the registry violates anagraphe:record-registry@1: must have required property '_schema'",
+        ],
+      });
+    });
+
+    it("passes on a record registry that follows its contract, or that is absent", async () => {
+      const settings = { ...SETTINGS, anagrapheConfiguration: "anagraphe.yml" };
+      const registry = [
+        "_schema: anagraphe:record-registry@1",
+        "repository: lab",
+        "records: {}",
+        "retired: {}",
+        "",
+      ].join("\n");
+      const configuration = "repository: {id: lab}\nrecords: {}\n";
+      const files = { ...FILES, "anagraphe.yml": configuration, "record-registry.yml": registry };
+      const report = await diagnose({ settings, vault: { files } });
+      expect(check(report, "index.record-registry")).toMatchObject({
+        status: "pass",
+        observed:
+          "The record registry `record-registry.yml` follows the contract " +
+          "`anagraphe:record-registry@1`.",
+      });
+      const absent = await diagnose({
+        settings,
+        vault: { files: { ...FILES, "anagraphe.yml": configuration } },
+      });
+      expect(check(absent, "index.record-registry").observed).toBe(
+        "The record registry `record-registry.yml` is absent, so no identifier is retired.",
+      );
+    });
+
     it("passes without a configuration when the folder gives the identity", async () => {
       const report = await diagnose();
       expect(check(report, "index.configuration").status).toBe("pass");

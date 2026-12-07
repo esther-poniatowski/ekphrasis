@@ -18,11 +18,11 @@
  * file on which a record depends, such as a schema or the schema registry. A change of the path
  * rules or of the configuration of Anagraphe calls for a rebuild.
  *
- * The service also lists the records that the index reads without the schema that their binding
- * names, so that the host reports each to the user instead of reading its default identifier
- * silently: a record bound by its binding key whose schema declares another constant under that
- * key, a record whose binding does not resolve, and a record whose schema the index records as
- * unreadable.
+ * The service also lists the problems of the index, so that the host reports each to the user
+ * instead of reading past it silently. The records that the index reads without the schema that
+ * their binding names: a record bound by its binding key whose schema declares another constant
+ * under that key, a record whose binding does not resolve, and a record whose schema the index
+ * records as unreadable. The defects that the index records: an invalid record registry.
  */
 import {
   IDENTIFIER_KEY,
@@ -53,6 +53,16 @@ import {
   type InvalidBinding,
 } from "./anagraphe-adapters";
 import { BindingService } from "./binding-service";
+import {
+  byPath,
+  CONTRACT_MISMATCH,
+  INVALID_BINDING,
+  problemKey,
+  registryCause,
+  registryProblem,
+  withoutFinalMark,
+  type IndexProblem,
+} from "./index-problems";
 import type {
   DocumentParser,
   FileSource,
@@ -76,29 +86,6 @@ interface QueriedReference {
 interface QueriedTarget {
   readonly target: Target;
   answer: string;
-}
-
-/** Kind of the problem of a record bound by its binding key whose schema declares another constant. */
-export const CONTRACT_MISMATCH = "contract-mismatch";
-
-/** Kind of the problem of a record whose binding does not resolve. */
-export const INVALID_BINDING = "invalid-binding";
-
-/**
- * A record that the index reads without the schema that its binding names, so that it takes its
- * identifier from the default key: its vault path, the schema, and the message for the user.
- */
-export interface BindingProblem {
-  /**
-   * `contract-mismatch`, `invalid-binding`, or `unreadable-schema` as the index of the read
-   * package records it.
-   */
-  readonly kind: typeof CONTRACT_MISMATCH | typeof INVALID_BINDING | typeof UNREADABLE_SCHEMA;
-  readonly path: string;
-  /** Vault path of the schema; `null` for an invalid binding, which resolves to no schema. */
-  readonly schema: string | null;
-  /** Message naming the record and the schema or the binding, with the reason. */
-  readonly message: string;
 }
 
 const NO_CONFIGURATION: RepositoryConfiguration = {
@@ -125,7 +112,7 @@ export class RecordIndexService implements RecordIdentifiers {
   private readonly queried = new Map<string, QueriedReference>();
   private readonly queriedTargets = new Map<string, QueriedTarget>();
   private readonly listeners = new Set<() => void>();
-  /** Kinds, records and schemas of the binding problems last answered as new. */
+  /** Keys of the problems of the index last answered as new. */
   private reported = new Set<string>();
   /** Configuration problem of the last answer of `newConfigurationProblem`. */
   private reportedConfiguration: string | null = null;
@@ -210,10 +197,21 @@ export class RecordIndexService implements RecordIdentifiers {
   }
 
   /**
-   * Records of the index read without the schema that their binding names, sorted by path. Each
-   * problem names the record and the schema, and why the index reads the default identifier.
+   * Why a target naming no record may still name a retired identifier: the record registry is
+   * invalid, so the index follows none; `null` otherwise.
    */
-  async bindingProblems(): Promise<BindingProblem[]> {
+  registryDefect(): string | null {
+    const { registry } = this.configuration;
+    if (registry === null || this.index.registry.problems.length === 0) return null;
+    return registryCause(registry);
+  }
+
+  /**
+   * Problems of the index, sorted by the path of their file. Each problem names its file and the
+   * defect: a record read without the schema that its binding names, with the reason why the index
+   * reads its default identifier, or an invalid record registry.
+   */
+  async indexProblems(): Promise<IndexProblem[]> {
     const { bindingKey } = this.settings();
     const indexed = (path: string): boolean => this.index.record(path) !== undefined;
     const mismatches = this.binding
@@ -232,16 +230,16 @@ export class RecordIndexService implements RecordIdentifiers {
           .filter(indexed)
           .map((path) => unreadableProblem(path, problem)),
       );
-    return byPath([...mismatches, ...invalid, ...unreadable]);
+    return byPath([...mismatches, ...invalid, ...unreadable, ...this.registryProblems()]);
   }
 
   /**
-   * Binding problems absent from the previous answer of this method, so that the host reports
-   * each problem once while it lasts. A problem is the same while its kind, its record and its
-   * schema stay the same.
+   * Problems of the index absent from the previous answer of this method, so that the host reports
+   * each problem once while it lasts. A problem is the same while its kind, its file, its schema and
+   * its pointer stay the same.
    */
-  async newBindingProblems(): Promise<BindingProblem[]> {
-    const problems = await this.bindingProblems();
+  async newIndexProblems(): Promise<IndexProblem[]> {
+    const problems = await this.indexProblems();
     const keys = problems.map(problemKey);
     const fresh = problems.filter((_, position) => !this.reported.has(keys[position] ?? ""));
     this.reported = new Set(keys);
@@ -321,6 +319,13 @@ export class RecordIndexService implements RecordIdentifiers {
     this.changed(contracts.flat());
   }
 
+  /** Problem of the record registry, when the index records defects of it. */
+  private registryProblems(): IndexProblem[] {
+    const { registry } = this.configuration;
+    const { problems } = this.index.registry;
+    return registry === null || problems.length === 0 ? [] : [registryProblem(registry, problems)];
+  }
+
   private createIndex(): RepositoryIndex {
     return new RepositoryIndex(
       { files: this.files, bindings: this.binding, schemas: this.schemaLoading },
@@ -375,9 +380,15 @@ export class RecordIndexService implements RecordIdentifiers {
         return { status: "unverified", repository: resolution.repository };
       case "repository":
         return { status: "repository" };
-      case "unknown":
+      case "unknown": {
+        const cause = this.registryDefect();
+        const { identifier } = resolution;
+        return cause === null
+          ? { status: "unknown", identifier }
+          : { status: "unknown", identifier, cause };
+      }
       case "retired":
-        return { status: resolution.status, identifier: resolution.identifier };
+        return { status: "retired", identifier: resolution.identifier };
       case "duplicate":
         return {
           status: "duplicate",
@@ -437,13 +448,14 @@ export class RecordIndexService implements RecordIdentifiers {
 }
 
 /** Problem of a record left unbound by `mismatch`, under the binding key `bindingKey`. */
-function mismatchProblem(mismatch: ContractMismatch, bindingKey: string): BindingProblem {
+function mismatchProblem(mismatch: ContractMismatch, bindingKey: string): IndexProblem {
   const { path, contract, schema, declared } = mismatch;
   const written = declared === undefined ? "no constant" : `the constant \`${String(declared)}\``;
   return {
     kind: CONTRACT_MISMATCH,
     path,
     schema,
+    pointer: "",
     message:
       `The index reads the record \`${path}\` as unbound, and takes its identifier from the ` +
       `default key \`${IDENTIFIER_KEY}\`, since the record names the contract \`${contract}\` ` +
@@ -452,39 +464,31 @@ function mismatchProblem(mismatch: ContractMismatch, bindingKey: string): Bindin
 }
 
 /** Problem of a record left unbound by its binding `invalid`, which does not resolve. */
-function invalidProblem(invalid: InvalidBinding): BindingProblem {
+function invalidProblem(invalid: InvalidBinding): IndexProblem {
   const { path, reference, reason } = invalid;
   return {
     kind: INVALID_BINDING,
     path,
     schema: null,
+    pointer: "",
     message:
       `The index reads the record \`${path}\` as unbound, and takes its identifier from the ` +
       `default key \`${IDENTIFIER_KEY}\`, since its binding \`${reference}\` does not resolve: ` +
-      `${reason.replace(/\.$/u, "")}.`,
+      `${withoutFinalMark(reason)}.`,
   };
 }
 
 /** Problem of the record at `path`, whose schema the index records as unreadable by `problem`. */
-function unreadableProblem(path: string, problem: SchemaProblem): BindingProblem {
+function unreadableProblem(path: string, problem: SchemaProblem): IndexProblem {
   return {
     kind: UNREADABLE_SCHEMA,
     path,
     schema: problem.document,
+    pointer: "",
     message:
       `The index reads the record \`${path}\` without its schema, and takes its identifier from ` +
-      `the default key \`${IDENTIFIER_KEY}\`, since ${problem.detail.replace(/\.$/u, "")}.`,
+      `the default key \`${IDENTIFIER_KEY}\`, since ${withoutFinalMark(problem.detail)}.`,
   };
-}
-
-/** The binding problems `problems`, sorted by the path of their record. */
-function byPath(problems: BindingProblem[]): BindingProblem[] {
-  return problems.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-}
-
-/** Identity of a binding problem across answers: its kind, its record and its schema. */
-function problemKey(problem: BindingProblem): string {
-  return JSON.stringify([problem.kind, problem.path, problem.schema]);
 }
 
 /**

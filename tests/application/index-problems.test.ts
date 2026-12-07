@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { UNREADABLE_SCHEMA } from "@anagraphe/read";
+import {
+  CONTRACT_MISMATCH,
+  INVALID_BINDING,
+  INVALID_RECORD_REGISTRY,
+  problemsNotice,
+  type IndexProblem,
+} from "../../src/application";
+
+/** Problem of the kind `kind` in the file at `path`. */
+function problem(kind: string, path: string, pointer = ""): IndexProblem {
+  return { kind, path, schema: null, pointer, message: `The file \`${path}\` fails.` };
+}
+
+describe("problemsNotice", () => {
+  it("states no notice without a problem, and one problem whole", () => {
+    expect(problemsNotice([])).toBeNull();
+    expect(problemsNotice([problem(INVALID_BINDING, "a.yml")])).toBe(
+      "Ekphrasis: The file `a.yml` fails.",
+    );
+  });
+
+  it("groups several problems by kind, with a count and the first files of each group", () => {
+    const problems = [
+      problem(CONTRACT_MISMATCH, "a.yml"),
+      problem(INVALID_BINDING, "b.yml"),
+      problem(UNREADABLE_SCHEMA, "c.yml"),
+      problem(INVALID_BINDING, "d.yml"),
+      problem(INVALID_BINDING, "e.yml"),
+      problem(INVALID_RECORD_REGISTRY, "record-registry.yml"),
+    ];
+    expect(problemsNotice(problems)).toBe(
+      [
+        "Ekphrasis: the index of records holds 6 new problems.",
+        "- 5 records read without the schema that their binding names: `a.yml`, `b.yml`, " +
+          "`c.yml` and 2 more",
+        "- 1 invalid record registry: `record-registry.yml`",
+        "The developer console lists every problem.",
+      ].join("\n"),
+    );
+  });
+
+  it("names each file of a group once, and a kind without a label by its name", () => {
+    const problems = [problem("other-kind", "a.yml", "/x"), problem("other-kind", "a.yml", "/y")];
+    expect(problemsNotice(problems)).toBe(
+      [
+        "Ekphrasis: the index of records holds 2 new problems.",
+        "- 2 other-kind: `a.yml`",
+        "The developer console lists every problem.",
+      ].join("\n"),
+    );
+  });
+});

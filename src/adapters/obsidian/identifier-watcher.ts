@@ -3,12 +3,12 @@
  *
  * Obsidian reports every file of the vault as created while it loads the vault, so the index is
  * built once the layout is ready, and the events are followed from then on. After each build and
- * each change, a notice reports each new record that the index reads without the schema that its
- * binding names, and the console lists every such record. After each build, a notice reports a new
- * problem of the configuration of Anagraphe, which the console repeats.
+ * each change, a notice reports each new problem of the index, once while it lasts, and the console
+ * lists it. After each build, the console lists every problem of the index again. After each build,
+ * a notice reports a new problem of the configuration of Anagraphe, which the console repeats.
  */
 import { Notice, TFile, type Plugin, type TAbstractFile } from "obsidian";
-import type { BindingProblem, RecordIndexService } from "../../application";
+import { problemsNotice, type RecordIndexService } from "../../application";
 import { applyVaultChange, isRecordPath, type VaultChange } from "./identifier-events";
 import { noticeText } from "./notice-text";
 
@@ -25,25 +25,16 @@ const reportFailure = (error: unknown): void => {
 };
 
 /**
- * Reports the binding problems of `index` that its previous report did not hold: one notice for
- * the user, and one line of the console per record.
+ * Reports the problems of `index` that its previous report did not hold in one notice for the
+ * user. The console lists each of them, or each problem of the index when `every` holds, as after
+ * a build.
  */
-async function reportBindingProblems(index: RecordIndexService): Promise<void> {
-  const problems = await index.newBindingProblems();
-  problems.forEach((problem) => console.warn(`ekphrasis: ${problem.message}`));
-  const text = bindingProblemsNotice(problems);
+async function reportIndexProblems(index: RecordIndexService, every = false): Promise<void> {
+  const problems = await index.newIndexProblems();
+  const listed = every ? await index.indexProblems() : problems;
+  listed.forEach((problem) => console.warn(`ekphrasis: ${problem.message}`));
+  const text = problemsNotice(problems);
   if (text !== null) new Notice(noticeText(text));
-}
-
-/** Text of the notice of new binding problems, or `null` when there is none. */
-function bindingProblemsNotice(problems: readonly BindingProblem[]): string | null {
-  const [first] = problems;
-  if (first === undefined) return null;
-  if (problems.length === 1) return `Ekphrasis: ${first.message}`;
-  return (
-    `Ekphrasis: the index reads ${problems.length} records without the schema that their ` +
-    `binding names. ${first.message} The console lists every record.`
-  );
 }
 
 /**
@@ -54,7 +45,7 @@ export function watchRecordIdentifiers(plugin: Plugin, index: RecordIndexService
   const { vault, workspace } = plugin.app;
   const apply = (change: VaultChange): void => {
     applyVaultChange(index, change, () => recordPathsOf(plugin))
-      .then(() => reportBindingProblems(index))
+      .then(() => reportIndexProblems(index))
       .catch(reportFailure);
   };
   const changeOf = (kind: "create" | "modify" | "delete", file: TAbstractFile): VaultChange => ({
@@ -80,7 +71,7 @@ export function watchRecordIdentifiers(plugin: Plugin, index: RecordIndexService
 
 /**
  * Rebuilds the index of `index` from every possible record, as after a change of the path rules,
- * and reports a new problem of the configuration of Anagraphe, and the new binding problems.
+ * and reports a new problem of the configuration of Anagraphe, and the problems of the index.
  */
 export async function rebuildRecordIdentifiers(
   plugin: Plugin,
@@ -96,7 +87,7 @@ export async function rebuildRecordIdentifiers(
       noticeText(`Ekphrasis: the index of records falls back to its defaults, since ${problem}.`),
     );
   }
-  await reportBindingProblems(index);
+  await reportIndexProblems(index, true);
 }
 
 /** Rebuilds the index of `index`, and reports a failure in the console. */

@@ -986,6 +986,19 @@ network:
     expect(follows).toEqual([]);
   });
 
+  it("names the invalid record registry as the cause of a target resolving to no record", async () => {
+    const cause =
+      "the record registry `r.yml` is invalid, so the index follows no retired identifier";
+    const { container } = await renderTargets((target) => ({
+      status: "unknown",
+      identifier: target.id ?? "",
+      cause,
+    }));
+    expect(label(container, "Missing").title).toBe(
+      `No record of the vault declares the identifier quest.missing, and ${cause}.`,
+    );
+  });
+
   it("names the files of an identifier declared by several records", async () => {
     const { container } = await renderTargets(() => ({
       status: "duplicate",

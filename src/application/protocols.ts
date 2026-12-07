@@ -229,6 +229,11 @@ export interface RecordIdentifiers {
   destination(target: Target): TargetDestination | null;
   /** Identifier of the record at the vault path `path`, or `null` when it holds no valid one. */
   identifierOf(path: string): string | null;
+  /**
+   * Why a target naming no record may still name a retired identifier, since the record registry
+   * is invalid and the index follows none; `null` otherwise.
+   */
+  registryDefect(): string | null;
 }
 
 /**
@@ -241,8 +246,13 @@ export type TargetDestination =
   | { readonly status: "unverified"; readonly repository: string }
   /** The target names the vault itself, and no record. */
   | { readonly status: "repository" }
-  /** No record holds the identifier; `retired` when the record registry retires it. */
-  | { readonly status: "unknown" | "retired"; readonly identifier: string }
+  /**
+   * No record holds the identifier, with the cause when the record registry is invalid, so that
+   * a retired identifier may be the reason.
+   */
+  | { readonly status: "unknown"; readonly identifier: string; readonly cause?: string }
+  /** The record registry retires the identifier, and no record holds its successor. */
+  | { readonly status: "retired"; readonly identifier: string }
   | { readonly status: "duplicate"; readonly identifier: string; readonly paths: readonly string[] }
   /** The record holds no unit of that identifier, or several. */
   | {
