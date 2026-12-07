@@ -1,6 +1,6 @@
 {
   "name": "@ekphrasis/configuration",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Checks a configuration ekphrasis:configuration@1 of a repository, and projects it onto the settings of the Ekphrasis plugin, in TypeScript.",
   "author": "Esther Poniatowski",
   "license": "GPL-3.0-or-later",
