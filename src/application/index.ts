@@ -63,6 +63,7 @@ export {
   INVALID_RECORD_REGISTRY,
   MISSING_IDENTIFIER,
   problemsNotice,
+  UNREADABLE_RECORD,
   type IndexProblem,
 } from "./index-problems";
 export { BindingService } from "./binding-service";

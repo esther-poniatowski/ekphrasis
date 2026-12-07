@@ -8,6 +8,7 @@ import {
   MISSING_IDENTIFIER,
   RecordIndexService,
   RegistryReader,
+  UNREADABLE_RECORD,
   type EkphrasisSettings,
   type FileSource,
 } from "../../src/application";
@@ -377,6 +378,41 @@ describe("RecordIndexService", () => {
     expect((await index.indexProblems()).map(({ path }) => path)).not.toContain("invalid.yml");
     index.removeFile("units.yml");
     expect((await index.indexProblems()).map(({ path }) => path)).not.toContain("units.yml");
+  });
+
+  it("reports a record whose document or frontmatter cannot be parsed, with the parse error", async () => {
+    const vault: Record<string, string> = {
+      "a.yml": "id: [\n  b: c\n",
+      "n.md": "---\nid: note-n\nbody\n",
+      "ok.yml": "id: quest.ok\n",
+    };
+    const index = service(vault);
+    await index.rebuild(Object.keys(vault));
+    expect(await index.indexProblems()).toEqual([
+      {
+        kind: UNREADABLE_RECORD,
+        path: "a.yml",
+        schema: null,
+        pointer: "",
+        message:
+          "The index cannot read the record `a.yml`, since the document cannot be parsed: Flow " +
+          "sequence in block collection must be sufficiently indented and end with a ] at line " +
+          "3, column 1, so no link by identifier reaches it.",
+      },
+      {
+        kind: UNREADABLE_RECORD,
+        path: "n.md",
+        schema: null,
+        pointer: "",
+        message:
+          "The index cannot read the record `n.md`, since the frontmatter opens on --- and never " +
+          "closes, so no link by identifier reaches it.",
+      },
+    ]);
+
+    vault["a.yml"] = "id: quest.a\n";
+    await index.indexFile("a.yml");
+    expect((await index.indexProblems()).map(({ path }) => path)).toEqual(["n.md"]);
   });
 
   it("reports each other defect of a schema once, with the records that follow it", async () => {

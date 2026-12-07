@@ -22,8 +22,8 @@
  * instead of reading past it silently. The records that the index reads without the schema that
  * their binding names: a record bound by its binding key whose schema declares another constant
  * under that key, a record whose binding does not resolve, and a record whose schema the index
- * records as unreadable. The defects that the index records: an invalid record registry, the
- * defects of the identifiers and the units of a record, and the other defects of a schema, each
+ * records as unreadable. The defects that the index records: an invalid record registry, a
+ * record that cannot be parsed, the defects of the identifiers and the units of a record, and the other defects of a schema, each
  * with the records that follow the schema.
  */
 import {
@@ -215,8 +215,8 @@ export class RecordIndexService implements RecordIdentifiers {
   /**
    * Problems of the index, sorted by the path of their file. Each problem names its file and the
    * defect: a record read without the schema that its binding names, with the reason why the index
-   * reads its default identifier, an invalid record registry, a defect of the identifiers or the
-   * units of a record, or another defect of a schema, with the records that follow it.
+   * reads its default identifier, an invalid record registry, a record that cannot be parsed, a
+   * defect of the identifiers or the units of a record, or another defect of a schema, with the records that follow it.
    */
   async indexProblems(): Promise<IndexProblem[]> {
     const { bindingKey } = this.settings();

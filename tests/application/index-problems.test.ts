@@ -7,6 +7,7 @@ import {
   INVALID_RECORD_REGISTRY,
   MISSING_IDENTIFIER,
   problemsNotice,
+  UNREADABLE_RECORD,
   type IndexProblem,
 } from "../../src/application";
 
@@ -43,17 +44,19 @@ describe("problemsNotice", () => {
     );
   });
 
-  it("groups the defects of identifiers apart from the values naming no unit", () => {
+  it("groups the defects of identifiers, the values naming no unit and the unread records", () => {
     const problems = [
       problem(MISSING_IDENTIFIER, "a.yml", "/id"),
       problem(INVALID_IDENTIFIER, "b.md", "/id"),
       problem(UNKNOWN_UNIT_REFERENCE, "c.yml", "/start"),
+      problem(UNREADABLE_RECORD, "d.yml"),
     ];
     expect(problemsNotice(problems)).toBe(
       [
-        "Ekphrasis: the index of records holds 3 new problems.",
+        "Ekphrasis: the index of records holds 4 new problems.",
         "- 2 identifier defects of records: `a.yml`, `b.md`",
         "- 1 value naming no unit of its record: `c.yml`",
+        "- 1 record that cannot be read: `d.yml`",
         "The developer console lists every problem.",
       ].join("\n"),
     );

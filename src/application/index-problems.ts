@@ -38,6 +38,9 @@ export const MISSING_IDENTIFIER = "missing-identifier";
  */
 export const INVALID_IDENTIFIER = "invalid-identifier";
 
+/** Kind of the finding of Anagraphe on a record whose document or frontmatter cannot be parsed. */
+export const UNREADABLE_RECORD = "unreadable-record";
+
 /** A problem of the index, reported once while it lasts. */
 export interface IndexProblem {
   /** Kind of the problem, as Anagraphe names the finding when it reports the same defect. */
@@ -85,6 +88,10 @@ const GROUPS: Readonly<Record<string, GroupLabel>> = {
   [INVALID_IDENTIFIER_DECLARATION]: SCHEMA_DEFECTS,
   [INVALID_TARGET_CONTRACT]: SCHEMA_DEFECTS,
   [INVALID_UNITS_DECLARATION]: SCHEMA_DEFECTS,
+  [UNREADABLE_RECORD]: {
+    one: "record that cannot be read",
+    many: "records that cannot be read",
+  },
   [INVALID_RECORD_REGISTRY]: {
     one: "invalid record registry",
     many: "invalid record registries",
@@ -171,8 +178,9 @@ export function registryProblem(path: string, problems: readonly RegistryProblem
 }
 
 /**
- * Problems of the identifiers and the units of `record`, which the index records, under the kinds
- * of the findings of Anagraphe: an identifier declared by the schema and left empty, an identifier
+ * Problems of `record` that the index records, under the kinds of the findings of Anagraphe: a
+ * document or a frontmatter that cannot be parsed, which leaves the record unread, then the
+ * problems of its identifiers and its units: an identifier declared by the schema and left empty, an identifier
  * outside the pattern `record-id`, a later key path holding another identifier, a unit identifier
  * outside the pattern `unit-id`, and a value of a field declaring `x-units` that names no unit. A
  * record whose schema declares no identifier, and whose default key holds none, has no problem.
@@ -187,6 +195,11 @@ export function recordProblems(record: RecordReading): IndexProblem[] {
     message,
   });
   const unreachable = "so no link by identifier reaches it";
+  if (record.problem !== null) {
+    const reason = withoutFinalMark(record.problem);
+    const message = `The index cannot read the record \`${path}\`, since ${reason}, ${unreachable}.`;
+    return [problem(UNREADABLE_RECORD, "", message)];
+  }
   const problems: IndexProblem[] = [];
   if (identifier.status === "missing") {
     const declarer =
