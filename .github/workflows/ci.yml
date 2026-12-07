@@ -28,6 +28,8 @@ jobs:
           path: .anagraphe
           sparse-checkout: /specs/conformance/
           sparse-checkout-cone-mode: false
+      - name: Check the version fields
+        run: npm run check:version
       - name: Check formatting (prettier)
         run: npm run format:check
       - name: Run linter (eslint)

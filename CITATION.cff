@@ -1,9 +1,5 @@
 # ==================================================================================================
 # Citation File Format (CFF) for Ekphrasis
-#
-# Notes
-# -----
-# The `version` field must be kept in sync with `package.json` and `manifest.json` at each release.
 # ==================================================================================================
 cff-version: 1.2.0
 message: "Please cite this codebase using the following metadata."
