@@ -19,6 +19,7 @@ Every notable change to the project is recorded in this changelog. The format fo
 - A record bound by its binding key whose schema declares another constant under that key stays unbound in the index, and a notice now reports the mismatch, naming the record, its contract and its schema. The developer console lists every such record. The index no longer reads the default identifier `id` of such a record without a message.
 - A record whose schema cannot be read, which the index of `@anagraphe/read` records as the problem `unreadable-schema`, is reported the same way, by a notice naming the record and the schema with the reason. A record bound by its binding key to such a schema now follows it without a contract, so that the index records the problem; its identifier is still read from the default key `id`.
 - A record whose binding does not resolve, such as a malformed identifier under the binding key, an unreadable schema registry or a version that the registry does not hold, is reported by the same notice, which names the record, its binding and the cause. The index still reads it as unbound, under the default key `id`.
+- A configuration of Anagraphe that cannot be read whole is reported by a notice and by the new index check of the setup diagnostic, instead of the developer console only. A vault that ends without an identity, since neither its configuration nor the name of its folder gives one, is reported the same way.
 
 ### Changed
 

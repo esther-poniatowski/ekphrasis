@@ -453,6 +453,39 @@ describe("destinations of logical targets", () => {
     expect(index.destination({ repository: "lab", id: "quest.a" })?.status).toBe("found");
   });
 
+  it("answers each configuration problem once while it lasts, an absent file included", async () => {
+    const files: Record<string, string> = { ...vault() };
+    delete files["anagraphe.yml"];
+    const index = service(files, settings);
+    await index.rebuild(PATHS);
+    expect(index.newConfigurationProblem()).toBe("the configuration `anagraphe.yml` is absent");
+    await index.rebuild(PATHS);
+    expect(index.newConfigurationProblem()).toBeNull();
+
+    files["anagraphe.yml"] = "repository: {id: lab}\nrecords: {}\n";
+    await index.rebuild(PATHS);
+    expect(index.newConfigurationProblem()).toBeNull();
+    expect(index.configurationProblem).toBeNull();
+  });
+
+  it("reports a vault that has no identity without a configuration", async () => {
+    const files = new MemoryFileSource(vault());
+    const parser = new YamlDocumentParser();
+    const loader = new FileSchemaLoader(files, new RegistryReader(files, () => DEFAULT_SETTINGS));
+    const index = new RecordIndexService(
+      parser,
+      files,
+      loader,
+      () => DEFAULT_SETTINGS,
+      () => "My Vault",
+    );
+    await index.rebuild(PATHS);
+    expect(index.newConfigurationProblem()).toBe(
+      "the vault has no identity: the name of its folder `My Vault` is no repository identifier, " +
+        "and no configuration of Anagraphe declares one under `repository.id`",
+    );
+  });
+
   it("notifies a change of the destination of a target asked for", async () => {
     const files = vault();
     const index = service(files, settings);

@@ -7,6 +7,9 @@
  * The read package validates the section `repository` and derives the identity. Ekphrasis reads
  * only the key `path` of the section `records`, whose default the package exports. Obsidian holds
  * no Git, so the name of the remote `origin` is not supplied.
+ *
+ * A problem is reported when the named file cannot be read whole, and when the vault ends without
+ * an identity: neither a configuration nor the name of its folder gives one.
  */
 import {
   deriveIdentity,
@@ -24,7 +27,10 @@ export interface RepositoryConfiguration {
   readonly registry: string | null;
   /** Identifier of the vault as a repository; `null` when it has no identity. */
   readonly repository: string | null;
-  /** Why the configuration could not be read whole; `null` when it could. */
+  /**
+   * Why the configuration could not be read whole, or why the vault has no identity; `null` when
+   * the configuration was read whole and the vault has an identity.
+   */
   readonly problem: string | null;
 }
 
@@ -64,9 +70,19 @@ export async function readRepositoryConfiguration(
   }
   try {
     const identity = deriveIdentity({ remote: null, folder, declared });
+    if (identity.id === null && problem === null) problem = noIdentity(folder);
     return { registry, repository: identity.id, problem };
   } catch (error) {
     if (!(error instanceof IdentityError)) throw error;
     return { registry, repository: null, problem: problem ?? error.message };
   }
+}
+
+/** Why a vault whose folder is named `folder` has no identity, and no configuration gives one. */
+function noIdentity(folder: string | null): string {
+  const name = folder === null ? "" : ` \`${folder}\``;
+  return (
+    `the vault has no identity: the name of its folder${name} is no repository identifier, and ` +
+    "no configuration of Anagraphe declares one under `repository.id`"
+  );
 }

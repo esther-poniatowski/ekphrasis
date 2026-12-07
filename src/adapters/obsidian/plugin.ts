@@ -184,6 +184,7 @@ export default class EkphrasisPlugin extends Plugin implements SettingsHost {
             : { path, text: view.getViewData(), state: view.formState },
         registry: resources,
         files,
+        vaultName: this.app.vault.getName(),
         parser,
         loader: new FileSchemaLoader(files, resources),
         validator,

@@ -9,7 +9,7 @@
  * run each checker that selects the record once, read a valid findings log, and report the
  * measured duration against the timeout. The command runs on the corpus as the plugin runs it.
  */
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   FormService,
@@ -75,6 +75,7 @@ describe.skipIf(!ready)(
         record: { path: record.name, text: record.text, state },
         registry,
         files,
+        vaultName: basename(root),
         parser,
         loader,
         validator: new AjvSchemaValidator(),

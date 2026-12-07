@@ -1,6 +1,7 @@
 /**
  * Use case of the setup diagnostic: checks, in the order of the route, the schema registry and the
  * schemas of the forms, the opened record and its saving, then the configured custom checkers.
+ * Beside the route, it checks the configuration of Anagraphe that the index of records reads.
  *
  * The diagnostic only reads: it changes no file, no setting and no environment. It runs the
  * configured checker command once on the opened record, as one validation would.
@@ -10,6 +11,7 @@ import type { DocumentParser, FileSource, SchemaLoader, SchemaValidator } from "
 import type { RegistryReader } from "../registry-reader";
 import type { EkphrasisSettings } from "../settings";
 import { checkerChecks } from "./checker-checks";
+import { indexChecks } from "./index-checks";
 import type { PythonProbe, VaultInspector } from "./ports";
 import { recordChecks, type OpenedRecord } from "./record-checks";
 import { notPassed, type DiagnosticCheck, type DiagnosticReport } from "./report";
@@ -22,6 +24,8 @@ export interface SetupDiagnosticDependencies {
   readonly record: OpenedRecord | null;
   readonly registry: RegistryReader;
   readonly files: FileSource;
+  /** Name of the folder of the vault, from which its identity derives without a declaration. */
+  readonly vaultName: string | null;
   readonly parser: DocumentParser;
   readonly loader: SchemaLoader;
   readonly validator: SchemaValidator;
@@ -63,6 +67,9 @@ export async function runSetupDiagnostic(
   );
   await guarded(checks, { id: "checkers", name: "the custom checkers" }, () =>
     checkerChecks({ ...dependencies, facts }),
+  );
+  await guarded(checks, { id: "index", name: "the index of records" }, () =>
+    indexChecks(dependencies),
   );
   return { checks, durationMs: dependencies.now() - started };
 }

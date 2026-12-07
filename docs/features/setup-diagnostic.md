@@ -19,7 +19,7 @@ The setup diagnostic checks each dependency of the route from the schema registr
 8. the machine-readable report of the command;
 9. the issue displayed at its field.
 
-The diagnostic only reads files, settings and environments: it writes none of them.
+Beside the route, the diagnostic checks the configuration of Anagraphe that the index of records reads, as the [index check](#index-check) states. The diagnostic only reads files, settings and environments: it writes none of them.
 
 ## Command
 
@@ -50,7 +50,7 @@ The checks are grouped by the capability that their failure removes, in this ord
 1. *Blocks schema-derived forms*: the registry, the schemas and the form of the opened record.
 2. *Blocks saving authored records*: the origin of the opened file, its place among the indexed files, and its write permission.
 3. *Blocks configured custom checks*: the registrations, the interpreter, the imports, the package data, and the measured run.
-4. *Reduces functionality; editing stays available*: the defects of composition, the unreported changes of generated schemas, and the instance checkers of the opened record.
+4. *Reduces functionality; editing stays available*: the defects of composition, the unreported changes of generated schemas, the instance checkers of the opened record, and the configuration of Anagraphe.
 
 Within a group, the checks that fail come first. When the checks of one group stop on an unexpected error, that group reports one failed check holding the error. The other groups still run.
 
@@ -82,6 +82,10 @@ The record checks follow the save of a form up to the file that a save would wri
 A file with a well-formed binding key remains in the source view without an error when no registry identifier names its format `<owner>:<type>`. By contrast, the form check fails when the registry holds another major of that format, or when the identifier does not have the required form.
 
 The desktop app of Obsidian writes a saved file in place. Therefore, the write permission of the file decides whether a save succeeds, and the diagnostic asks the operating system for that permission without creating a probe file. The mobile app exposes no permission to plugins. Therefore, on mobile, the check reports `unavailable`, a status distinct from a refused permission.
+
+## Index check
+
+The index check reads the configuration of Anagraphe as the index of records reads it, from the file that the setting *Anagraphe configuration* names. The index takes from that file the record registry and the identity of the vault, which the [links](links.md) read. The check fails when the file is absent, holds no mapping or declares an invalid section `repository`, and when the vault ends without an identity: neither the file nor the name of its folder gives one. The index then falls back to its defaults, with no record registry and the identity of the folder, if any.
 
 ## Checker checks
 

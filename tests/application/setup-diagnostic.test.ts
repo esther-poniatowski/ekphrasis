@@ -242,6 +242,7 @@ async function diagnose(scenario: Scenario = {}): Promise<DiagnosticReport> {
     record,
     registry,
     files: source,
+    vaultName: "lab",
     parser,
     loader,
     validator: new AjvSchemaValidator(),
@@ -498,6 +499,37 @@ describe("the setup diagnostic", () => {
         },
       });
       expect(check(view, "record.authored").observed).toContain("read-only");
+    });
+  });
+
+  describe("index of records", () => {
+    it("fails on a configuration of Anagraphe that cannot be read whole", async () => {
+      const settings = { ...SETTINGS, anagrapheConfiguration: "anagraphe.yml" };
+      const report = await diagnose({ settings });
+      expect(check(report, "index.configuration")).toMatchObject({
+        status: "fail",
+        consequence: "degraded",
+        observed:
+          "The index of records falls back to its defaults, since the configuration " +
+          "`anagraphe.yml` is absent.",
+      });
+    });
+
+    it("passes on a configuration that names the record registry and the identity", async () => {
+      const settings = { ...SETTINGS, anagrapheConfiguration: "anagraphe.yml" };
+      const files = { ...FILES, "anagraphe.yml": "repository: {id: lab}\nrecords: {}\n" };
+      const report = await diagnose({ settings, vault: { files } });
+      expect(check(report, "index.configuration")).toMatchObject({
+        status: "pass",
+        observed:
+          "`anagraphe.yml` names the record registry `record-registry.yml`, and the vault has the " +
+          "identity `lab`.",
+      });
+    });
+
+    it("passes without a configuration when the folder gives the identity", async () => {
+      const report = await diagnose();
+      expect(check(report, "index.configuration").status).toBe("pass");
     });
   });
 

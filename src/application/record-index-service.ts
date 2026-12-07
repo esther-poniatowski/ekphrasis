@@ -127,6 +127,8 @@ export class RecordIndexService implements RecordIdentifiers {
   private readonly listeners = new Set<() => void>();
   /** Kinds, records and schemas of the binding problems last answered as new. */
   private reported = new Set<string>();
+  /** Configuration problem of the last answer of `newConfigurationProblem`. */
+  private reportedConfiguration: string | null = null;
 
   /**
    * @param folder Name of the folder of the vault, from which the identity of the vault derives
@@ -148,9 +150,23 @@ export class RecordIndexService implements RecordIdentifiers {
     this.index = this.createIndex();
   }
 
-  /** Why the configuration of Anagraphe was not read whole at the last rebuild, or `null`. */
+  /**
+   * Why the configuration of Anagraphe was not read whole at the last rebuild, or why the vault has
+   * no identity; `null` otherwise.
+   */
   get configurationProblem(): string | null {
     return this.configuration.problem;
+  }
+
+  /**
+   * Configuration problem of the last rebuild when the previous answer of this method held
+   * another one, so that the host reports each problem once while it lasts; `null` otherwise.
+   */
+  newConfigurationProblem(): string | null {
+    const { problem } = this.configuration;
+    const fresh = problem !== this.reportedConfiguration ? problem : null;
+    this.reportedConfiguration = problem;
+    return fresh;
   }
 
   /** Whether the file at `path` is the configuration of Anagraphe, whose change needs a rebuild. */

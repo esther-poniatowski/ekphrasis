@@ -127,6 +127,7 @@ async function diagnose(settings: EkphrasisSettings): Promise<DiagnosticReport> 
     record: { path: RECORD, text, state },
     registry,
     files,
+    vaultName: "lab",
     parser,
     loader,
     validator: new AjvSchemaValidator(),
