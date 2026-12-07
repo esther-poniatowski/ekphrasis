@@ -137,7 +137,8 @@ describe("custom checker validation", () => {
     await expect(validate(schema, "claim: test\n", invalidPath)).resolves.toMatchObject([
       {
         id: "claim",
-        message: "Invalid field path `items[*]`: an issue path admits no wildcard.",
+        message:
+          'Invalid field path `items[*]` at offset 5: a field path names one node and holds no wildcard; write a key * as ["*"].',
       },
     ]);
   });

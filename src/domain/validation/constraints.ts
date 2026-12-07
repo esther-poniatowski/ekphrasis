@@ -4,7 +4,7 @@
  * rule `forbidden-when` forbids, together with the fields that it contains.
  */
 import type { YamlPath } from "../model";
-import { printFieldPath } from "../paths/field-path";
+import { printFieldPath } from "@anagraphe/read";
 import type { Constraint } from "./rules/declaration";
 import { startsWith } from "./issues";
 

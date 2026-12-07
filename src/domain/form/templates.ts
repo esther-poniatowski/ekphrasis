@@ -3,7 +3,7 @@
  * the path of the field that it stands for.
  */
 import type { YamlPath } from "../model";
-import { printFieldPath } from "../paths/field-path";
+import { printFieldPath } from "@anagraphe/read";
 import type { Field } from "./model";
 
 /**

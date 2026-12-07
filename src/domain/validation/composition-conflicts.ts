@@ -12,7 +12,7 @@
  */
 import { commonOptions, enumerations, isAlternatives, type ChoiceOption } from "../form/kinds";
 import type { SchemaIssue } from "../form/model";
-import { printPatternPath } from "../paths/field-path";
+import { printFieldPath } from "@anagraphe/read";
 import { walkFieldSchemas } from "../schema/field-walk";
 import { DEFAULT_BINDING_KEY } from "../schema/binding-key";
 import { commonTypes } from "../schema/schema-view";
@@ -30,7 +30,7 @@ export function compositionConflicts(
       const parts = schema.parts();
       if (parts.length < 2) return;
       const report = (message: string): void => {
-        issues.push({ path: printPatternPath(path), message });
+        issues.push({ path: printFieldPath(path), message });
       };
       const types = parts.map((part) => part.types).filter((names) => names.length > 0);
       if (types.length > 1 && commonTypes(types).length === 0) {

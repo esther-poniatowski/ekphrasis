@@ -11,12 +11,8 @@
  * The module calls no API of Obsidian, so its outcomes are tested outside the host.
  */
 import type { FormState } from "../../../application";
-import {
-  FieldLinkError,
-  fieldOfFollowedSubpath,
-  printFieldPath,
-  type YamlPath,
-} from "../../../domain";
+import { printFieldPath } from "@anagraphe/read";
+import { FieldLinkError, fieldOfFollowedSubpath, type YamlPath } from "../../../domain";
 
 /** Effect of a followed subpath on the view of its instance. */
 export type FollowedOutcome =

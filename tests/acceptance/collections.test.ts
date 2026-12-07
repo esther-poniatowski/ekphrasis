@@ -16,7 +16,8 @@ import {
   InstanceSession,
   type FormReady,
 } from "../../src/application";
-import { printFieldPath, type Commit } from "../../src/domain";
+import { printFieldPath } from "@anagraphe/read";
+import { type Commit } from "../../src/domain";
 import { FileSchemaLoader, YamlDocumentParser, YamlSourceEditor } from "../../src/infrastructure";
 import { DirectoryFileSource, FIXTURE_RULES } from "../support/fixture-vault";
 import { fieldAt } from "../support/form-fields";

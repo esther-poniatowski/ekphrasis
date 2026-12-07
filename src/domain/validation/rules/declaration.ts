@@ -6,10 +6,10 @@
  * arguments when it binds a declaration, so a malformed declaration is reported once, before the
  * rule runs on any field.
  */
+import { FieldPathError, parseFieldPathPattern, type PatternSegment } from "@anagraphe/read";
 import { EkphrasisError } from "../../../errors";
 import type { EntryReference, ReferenceEntries } from "../../links/entry-reference";
 import type { YamlPath } from "../../model";
-import { FieldPathError, parseFieldPath, type PatternSegment } from "../../paths/field-path";
 import { isJsonObject, type JsonObject, type JsonValue } from "../../schema/json";
 import type { InstanceData } from "../instance-data";
 import type { Severity } from "../issues";
@@ -160,7 +160,7 @@ export class RuleArguments {
     const text = this.string(name);
     if (text === null) return null;
     try {
-      return { text, segments: parseFieldPath(text) };
+      return { text, segments: parseFieldPathPattern(text) };
     } catch (error) {
       if (error instanceof FieldPathError) {
         this.fail(`its argument \`${name}\`: ${error.message.replace(/\.$/, "")}`);

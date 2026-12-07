@@ -17,17 +17,10 @@
  * note, such as `[[note#Heading]]`, parses as well, and the caller interprets the result only once
  * the path resolves to an instance.
  */
+import { FieldPathError, parseFieldPath, printFieldPath } from "@anagraphe/read";
 import { EkphrasisError } from "../../errors";
 import { isUri } from "../files/vault-paths";
 import type { YamlPath } from "../model";
-import {
-  ANY_ITEM,
-  ANY_KEY,
-  FieldPathError,
-  parseFieldPath,
-  printFieldPath,
-  type PatternSegment,
-} from "../paths/field-path";
 
 /** Action of the URIs of Obsidian handled by ekphrasis, as in `obsidian://ekphrasis?…`. */
 export const LINK_ACTION = "ekphrasis";
@@ -247,28 +240,17 @@ function decode(text: string, link: string): string {
 
 /** Path of the one field designated by `text`, the root for the empty text; a link holds no wildcard. */
 function designatedField(text: string, link: string): YamlPath {
-  if (text === "") return [];
-  let segments: PatternSegment[];
   try {
-    segments = parseFieldPath(text);
+    return parseFieldPath(text);
   } catch (error) {
-    if (error instanceof FieldPathError) {
-      throw new FieldLinkError(
-        `The link \`${link}\` holds a malformed field path. ${error.message}`,
-      );
-    }
-    throw error;
-  }
-  const path: (string | number)[] = [];
-  for (const segment of segments) {
-    if (segment === ANY_ITEM || segment === ANY_KEY) {
+    if (!(error instanceof FieldPathError)) throw error;
+    if (error.reason === "wildcard") {
       throw new FieldLinkError(
         `The field path \`${text}\` of the link \`${link}\` holds a wildcard, whereas a link designates one field.`,
       );
     }
-    path.push(segment);
+    throw new FieldLinkError(`The link \`${link}\` holds a malformed field path. ${error.message}`);
   }
-  return path;
 }
 
 // --- Printing ------------------------------------------------------------------------------------

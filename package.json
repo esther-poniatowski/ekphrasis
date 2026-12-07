@@ -24,6 +24,7 @@
     "version": "node scripts/version-bump.mjs && git add manifest.json versions.json"
   },
   "dependencies": {
+    "@anagraphe/read": "https://github.com/esther-poniatowski/anagraphe/releases/download/v0.11.0/anagraphe-read-0.11.0.tgz",
     "@codemirror/lang-yaml": "^6.1.3",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",

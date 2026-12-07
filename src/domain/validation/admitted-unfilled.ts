@@ -9,7 +9,7 @@
  */
 import { choiceOptions } from "../form/kinds";
 import type { SchemaIssue } from "../form/model";
-import { printPatternPath } from "../paths/field-path";
+import { printFieldPath } from "@anagraphe/read";
 import { walkFieldSchemas } from "../schema/field-walk";
 import { DEFAULT_BINDING_KEY } from "../schema/binding-key";
 import type { SchemaView } from "../schema/schema-view";
@@ -30,7 +30,7 @@ export function admittedUnfilledValues(
       for (const value of unfilled) {
         if (!options.some((option) => jsonEquals(option.value, value))) continue;
         issues.push({
-          path: printPatternPath(path),
+          path: printFieldPath(path),
           message: `The value \`${typeof value === "string" ? value : JSON.stringify(value)}\` is declared unfilled by the keyword \`x-unfilled\`, but also admitted by this field, so the form displays it as an empty value.`,
         });
       }

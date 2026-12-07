@@ -12,7 +12,8 @@
  * The session keeps the identifiers of the items of sequences, so each form built for the same
  * file gives a moved item the identifier it had before the move.
  */
-import { ItemIdentities, printFieldPath, type Commit, type ScalarCommit } from "../domain";
+import { printFieldPath } from "@anagraphe/read";
+import { ItemIdentities, type Commit, type ScalarCommit } from "../domain";
 import type { CommitService } from "./commit-service";
 import type { FormReady, FormService, FormState } from "./form-service";
 

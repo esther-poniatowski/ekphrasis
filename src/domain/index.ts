@@ -1,11 +1,12 @@
 /**
  * Public interface of the domain layer.
  *
- * The domain layer depends on no other layer, on no third-party library and on no host API.
+ * The domain layer depends on no other layer and on no host API. Its only library is the read
+ * package of Anagraphe, `@anagraphe/read`, which owns the grammar of field paths, logical targets
+ * and record identifiers; the domain imports these readings from the package, and exports none.
  */
 export * from "./model";
 export * from "./files/vault-paths";
-export * from "./paths/field-path";
 export * from "./binding/binding";
 export { GlobPattern, globDefect, type GlobDefect } from "./binding/glob";
 export { readModeline } from "./binding/modeline";

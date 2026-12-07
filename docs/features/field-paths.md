@@ -14,6 +14,8 @@ A field path designates one node of an instance, starting from the root of the d
 - the [custom checkers](custom-checkers.md), to locate the issues that they return;
 - the [outline](outline.md), to move the form to a field.
 
+Anagraphe owns the grammar of field paths, which its [ADR 0008](https://github.com/esther-poniatowski/anagraphe/blob/main/docs/adr/0008-field-paths.md) fixes. Ekphrasis parses and prints every field path through the read package `@anagraphe/read`, and holds no parser of its own.
+
 ## Segments
 
 A field path joins segments that descend from the root. A key of a mapping follows a dot, except at the start of the path, and a position in a sequence stands between brackets, counted from zero:
@@ -36,6 +38,8 @@ subject:
     - name: Gaussian statistics
       symbol: G
 ```
+
+The parser is strict. A key written without brackets holds no dot, bracket, quote, star, whitespace or control character, and any other key stands between brackets as a JSON string, such as `["a b"]`. A position is `0` or a decimal without a leading zero, so `[01]` is no field path. A text that breaks the grammar is reported with the offset of its first defect.
 
 A position counts the items before it, so the path of an item changes when an item before it is inserted, removed or moved. The form keys the control of each item by an identifier kept across such edits, whereas each issue and each commit designates its node by the current path.
 

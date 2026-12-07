@@ -9,7 +9,7 @@ import type { JsonValue } from "../schema/json";
 import { isJsonObject } from "../schema/json";
 import type { YamlNode, YamlPath } from "../model";
 import { effectiveEntries, resolveAliases } from "../form/entries";
-import { ANY_ITEM, ANY_KEY, type PatternSegment } from "../paths/field-path";
+import { ANY_ITEM, ANY_KEY, type PatternSegment } from "@anagraphe/read";
 import type { UnfilledValues } from "./unfilled";
 
 /** JSON value of `tree`; an alias without target reads as the null value. */

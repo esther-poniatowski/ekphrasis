@@ -13,6 +13,10 @@ Every notable change to the project is recorded in this changelog. The format fo
 - The setting *Binding key*, and the key `binding_key` of `ekphrasis:configuration@1`, name the root property through which a record names its contract, `_schema` by default. The binding, the form, the creation of a record, the checks of a schema and the diagnostic follow that key.
 - The field of role `node-link` of a graph admits a logical target `{repository, id, unit}` of Anagraphe. Ekphrasis resolves its identifier to the file of the record through the index of identifiers, and the label of the node links that file. A target naming no record of the vault leaves the label as plain text after a marker. A link written as a string keeps its behaviour.
 
+### Changed
+
+- **Breaking**: Ekphrasis parses and prints field paths through the read package `@anagraphe/read` of Anagraphe, pinned as the tarball of a release by its URL and its integrity hash. The parser of Ekphrasis is deleted. The grammar is strict: a key written without brackets holds no quote, whitespace or star, and a position holds no leading zero. A rule, a reference or a returned issue whose path breaks the grammar is reported as malformed, and a link holding such a path opens no field.
+
 ## [0.3.0] - 2026-11-13
 
 ### Added

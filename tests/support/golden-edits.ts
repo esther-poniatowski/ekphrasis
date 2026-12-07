@@ -4,10 +4,10 @@
  * the regions of the text that each commit may change.
  */
 import type { CommitService, FormReady } from "../../src/application";
+import { printFieldPath } from "@anagraphe/read";
 import {
   isScalarKind,
   planAlternativeSwitch,
-  printFieldPath,
   REFUSALS,
   type Commit,
   type Field,

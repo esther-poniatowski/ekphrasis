@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  ANY_ITEM,
-  InstanceData,
-  instanceValue,
-  parseFieldPath,
-  pruneUnfilled,
-  UnfilledValues,
-} from "../../../src/domain";
+import { ANY_ITEM, parseFieldPathPattern } from "@anagraphe/read";
+import { InstanceData, instanceValue, pruneUnfilled, UnfilledValues } from "../../../src/domain";
 import { YamlDocumentParser } from "../../../src/infrastructure";
 
 const parser = new YamlDocumentParser();
@@ -62,11 +56,11 @@ describe("paths of rules", () => {
   });
 
   it("expands wildcards over present items and keys, and keeps keys absent from the instance", () => {
-    expect(instance.expand([], parseFieldPath("foils[*].symbol"))).toEqual([
+    expect(instance.expand([], parseFieldPathPattern("foils[*].symbol"))).toEqual([
       ["foils", 0, "symbol"],
       ["foils", 1, "symbol"],
     ]);
-    expect(instance.expand([], parseFieldPath("maturity.*"))).toEqual([
+    expect(instance.expand([], parseFieldPathPattern("maturity.*"))).toEqual([
       ["maturity", "a"],
       ["maturity", "b"],
     ]);
@@ -74,17 +68,23 @@ describe("paths of rules", () => {
       ["foils", 0, "reading"],
       ["foils", 1, "reading"],
     ]);
-    expect(instance.expand([], parseFieldPath("maturity[*]"))).toEqual([]);
+    expect(instance.expand([], parseFieldPathPattern("maturity[*]"))).toEqual([]);
   });
 
   it("binds the wildcards of a shared prefix to the same item in both paths", () => {
     expect(
-      instance.pairs([], parseFieldPath("foils[*].symbol"), parseFieldPath("foils[*].name")),
+      instance.pairs(
+        [],
+        parseFieldPathPattern("foils[*].symbol"),
+        parseFieldPathPattern("foils[*].name"),
+      ),
     ).toEqual([
       { subject: ["foils", 0, "symbol"], reference: ["foils", 0, "name"] },
       { subject: ["foils", 1, "symbol"], reference: ["foils", 1, "name"] },
     ]);
-    expect(instance.pairs([], parseFieldPath("foils[*].name"), parseFieldPath("status"))).toEqual([
+    expect(
+      instance.pairs([], parseFieldPathPattern("foils[*].name"), parseFieldPathPattern("status")),
+    ).toEqual([
       { subject: ["foils", 0, "name"], reference: ["status"] },
       { subject: ["foils", 1, "name"], reference: ["status"] },
     ]);

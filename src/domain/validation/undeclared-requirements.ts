@@ -11,14 +11,14 @@
  * keyword `properties` of an alternative of the `oneOf` of that group, since the form displays
  * each of them.
  */
-import type { SchemaIssue } from "../form/model";
 import {
   ANY_KEY,
   FieldPathError,
-  parseFieldPath,
-  printPatternPath,
+  parseFieldPathPattern,
+  printFieldPath,
   type PatternSegment,
-} from "../paths/field-path";
+} from "@anagraphe/read";
+import type { SchemaIssue } from "../form/model";
 import { displayedProperties, walkFieldSchemas } from "../schema/field-walk";
 import { DEFAULT_BINDING_KEY } from "../schema/binding-key";
 import { isJsonObject } from "../schema/json";
@@ -32,7 +32,7 @@ export function undeclaredRequirements(
   const found = new Map<string, SchemaIssue>();
   const report = (key: string, group: readonly PatternSegment[], source: string): void => {
     const issue: SchemaIssue = {
-      path: printPatternPath([...group, key]),
+      path: printFieldPath([...group, key]),
       message: `The property \`${key}\` is required by ${source}, but absent from the properties of its group, so the form displays no field for it.`,
     };
     const id = `${issue.path}\n${issue.message}`;
@@ -95,7 +95,7 @@ function requiredWhenFields(schema: SchemaView): PatternSegment[][] {
     const field = rule["field"];
     if (typeof field !== "string") return [];
     try {
-      return [parseFieldPath(field)];
+      return [parseFieldPathPattern(field)];
     } catch (error) {
       // A malformed path is reported with the other defects of the declaration.
       if (error instanceof FieldPathError) return [];

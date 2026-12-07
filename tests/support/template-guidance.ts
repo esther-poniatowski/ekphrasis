@@ -17,10 +17,10 @@
  * form never sees a key outside the schema.
  */
 import { isMap, isScalar, isSeq, parseDocument, type Node } from "yaml";
+import { printFieldPath } from "@anagraphe/read";
 import {
   buildFormModel,
   fieldChain,
-  printFieldPath,
   UnfilledValues,
   type Field,
   type FormModel,

@@ -13,9 +13,9 @@ import {
   ANY_ITEM,
   ANY_KEY,
   FieldPathError,
-  parseFieldPath,
+  parseFieldPathPattern,
   type PatternSegment,
-} from "../paths/field-path";
+} from "@anagraphe/read";
 import { displayedProperties } from "../schema/field-walk";
 import { isJsonObject, type JsonValue } from "../schema/json";
 import type { SchemaView } from "../schema/schema-view";
@@ -40,7 +40,7 @@ export function identifierDeclaration(root: SchemaView): IdentifierDeclaration {
   }
   let segments: PatternSegment[];
   try {
-    segments = parseFieldPath(written);
+    segments = parseFieldPathPattern(written);
   } catch (error) {
     if (error instanceof FieldPathError) {
       return defect(`holds \`${written}\`, which is no field path: ${error.message}`);

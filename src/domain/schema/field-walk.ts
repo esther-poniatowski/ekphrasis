@@ -4,7 +4,7 @@
  * admitted by `patternProperties` or `additionalProperties`. The checks of a schema that no
  * instance affects visit each field schema through this walk, once.
  */
-import { ANY_ITEM, ANY_KEY, type PatternSegment } from "../paths/field-path";
+import { ANY_ITEM, ANY_KEY, type PatternSegment } from "@anagraphe/read";
 import { DEFAULT_BINDING_KEY } from "./binding-key";
 import type { PropertySchema, SchemaView } from "./schema-view";
 

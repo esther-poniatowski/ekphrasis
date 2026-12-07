@@ -5,7 +5,7 @@
  * carries a severity and a message, as the feature note on validation specifies.
  */
 import type { YamlPath } from "../model";
-import { printFieldPath } from "../paths/field-path";
+import { printFieldPath } from "@anagraphe/read";
 import type { Field, FormModel } from "../form/model";
 
 export type Severity = "error" | "warning";

@@ -22,12 +22,12 @@ import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { parse, parseDocument } from "yaml";
 import { CustomCheckerService } from "../../src/application";
 import { planReveal, revealElement } from "../../src/adapters/obsidian/ui/reveal";
+import { printFieldPath } from "@anagraphe/read";
 import {
   buildOutline,
   fieldTrail,
   IssueIndex,
   markOf,
-  printFieldPath,
   restrictToIssues,
   type OutlineEntry,
   type YamlPath,

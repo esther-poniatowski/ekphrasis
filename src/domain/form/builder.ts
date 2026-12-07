@@ -4,7 +4,7 @@
 import type { YamlNode, YamlPath } from "../model";
 import { DEFAULT_BINDING_KEY } from "../schema/binding-key";
 import { referenceOf } from "../links/entry-reference";
-import { printFieldPath } from "../paths/field-path";
+import { printFieldPath } from "@anagraphe/read";
 import type { PropertySchema } from "../schema/schema-view";
 import { SchemaView } from "../schema/schema-view";
 import type { JsonValue } from "../schema/json";

@@ -271,7 +271,7 @@ describe("declarations", () => {
     ],
     [
       { check: "unique-by", key: "a..b" },
-      "The rule `unique-by` is malformed: its argument `key`: Invalid field path `a..b` at offset 2: empty key.",
+      'The rule `unique-by` is malformed: its argument `key`: Invalid field path `a..b` at offset 2: a key holds at least one character; write the empty key [""].',
     ],
     [{ check: "spell" }, "The rule `spell` names no checker known to ekphrasis."],
     [

@@ -3,13 +3,8 @@
  * request it: the sections containing the field unfold, and once the form is displayed again,
  * the field scrolls into the middle of the view and its control takes the focus.
  */
-import {
-  fieldChain,
-  printFieldPath,
-  type Field,
-  type FormModel,
-  type YamlPath,
-} from "../../../domain";
+import { printFieldPath } from "@anagraphe/read";
+import { fieldChain, type Field, type FormModel, type YamlPath } from "../../../domain";
 import { columnHelpKey } from "./help-state";
 
 export interface RevealPlan {

@@ -4,8 +4,8 @@
  * the settings select instance checkers by the schema of an instance, while the adapter supplies
  * the current runner, the reason it is missing, and the instance path for the local machine.
  */
+import { FieldPathError, parseFieldPath } from "@anagraphe/read";
 import {
-  FieldPathError,
   fieldChain,
   GlobPattern,
   InstanceData,
@@ -16,7 +16,6 @@ import {
   locateFinding,
   pathOfPointer,
   parseDeclaration,
-  parseFieldPath,
   type Field,
   type FormModel,
   type Issue,
@@ -276,7 +275,7 @@ function controllingDecisionOf(
 
 /** Field path at which a located item displays. */
 function locationOf(returned: LocatedCheckerIssue, root: Field, instance: JsonValue): YamlPath {
-  if (returned.path !== undefined) return concretePath(returned.path);
+  if (returned.path !== undefined) return parseFieldPath(returned.path);
   if (returned.pointer !== undefined && isJsonPointer(returned.pointer)) {
     return locateFinding(root, instance, returned.pointer, returned.discriminator ?? "");
   }
@@ -307,13 +306,4 @@ function originOf(returned: LocatedCheckerIssue): IssueOrigin | null {
 function argumentsOf(raw: JsonValue): JsonObject {
   if (!isJsonObject(raw)) return {};
   return Object.fromEntries(Object.entries(raw).filter(([key]) => !COMMON_RULE_KEYS.has(key)));
-}
-
-/** Parse a returned issue path, rejecting wildcards because an issue designates one node. */
-function concretePath(text: string): YamlPath {
-  const path = parseFieldPath(text);
-  if (path.some((segment) => typeof segment !== "string" && typeof segment !== "number")) {
-    throw new FieldPathError(`Invalid field path \`${text}\`: an issue path admits no wildcard.`);
-  }
-  return path as YamlPath;
 }

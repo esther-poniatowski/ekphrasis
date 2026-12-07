@@ -7,16 +7,16 @@ aliases:
 ---
 # Layers and dependency rule
 
-Four layers divide the source code of ekphrasis, and each layer depends only on the layers closer to the domain. The domain layer depends on no library and on no host application. The form model and the text of each commit are computed in the domain, so unit tests cover them outside Obsidian. From the domain outward, the four layers are the following:
+Four layers divide the source code of ekphrasis, and each layer depends only on the layers closer to the domain. The domain layer depends on no host application, and on one library only: the read package `@anagraphe/read` of Anagraphe, which owns the grammar of field paths, logical targets and record identifiers. The form model and the text of each commit are computed in the domain, so unit tests cover them outside Obsidian. From the domain outward, the four layers are the following:
 
 | Layer | Folder | Responsibility | Admitted dependencies |
 | --- | --- | --- | --- |
-| Domain | `src/domain/` | Form model built from a schema and an instance, field kinds, field paths, field links, unfilled values, predefined checkers, issues, scalar styles and text of an edited node | None |
+| Domain | `src/domain/` | Form model built from a schema and an instance, field kinds, matching of field paths against an instance, field links, unfilled values, predefined checkers, issues, scalar styles and text of an edited node | `@anagraphe/read` |
 | Application | `src/application/` | Ports, use cases (opening a form, committing an edit, creating an instance, validating), model of the settings | Domain |
 | Infrastructure | `src/infrastructure/` | Port implementations that call third-party libraries or Node (e.g. the YAML parser, the JSON Schema validator, the Python process) | Domain, application |
 | Adapters | `src/adapters/` | Composition root, and every module that calls the API of Obsidian (e.g. views, commands, settings tab) | All layers |
 
-The dependency rule is enforced by the ESLint configuration `config/tools/eslint.config.mjs`, so an import that breaks the rule fails the lint check. The same check forbids the API of Obsidian, the interface library Preact and the editor library CodeMirror in every layer except the adapters, and the YAML parser in the domain and application layers. Any other library is excluded from the domain by convention only, since no lint rule forbids such a library.
+The dependency rule is enforced by the ESLint configuration `config/tools/eslint.config.mjs`, so an import that breaks the rule fails the lint check. The same check forbids the API of Obsidian, the interface library Preact and the editor library CodeMirror in every layer except the adapters, and the YAML parser in the domain and application layers. Any other library than `@anagraphe/read` is excluded from the domain by convention only, since no lint rule forbids such a library.
 
 Two files of the folder `src/` lie outside the four layer folders:
 
@@ -32,7 +32,7 @@ The code of each feature is divided according to whether it calls the API of Obs
 | [YAML instances](../features/instance-files.md) | Reading of the modeline and of the registry value, matching of path rules, resolution of the schema | Model of the settings, reader of the configured registry | — | Registration of the extensions, path rules in the settings tab |
 | [Schemas](../features/schemas.md) | Interpretation of a schema with its references and its compositions resolved: kind, rules, unfilled values, conflicts of composed constraints | Ports for loading schemas and for the resources of the registry | Loader of the JSON and YAML schema files reached by `$ref`, through the registry for an absolute URI | — |
 | [Field kinds](../features/field-kinds.md) | Derivation of the kind of each field, declaration of a reference and reading of the entries that it names, index of the records bound to a contract | Entries of the records kept by the use case that indexes identifiers, port for reading the entries of a reference | — | One control per kind, refresh of the open forms when the entries of a reference change |
-| [Field paths](../features/field-paths.md) | Parser of field paths, matching of paths against the instance | — | — | — |
+| [Field paths](../features/field-paths.md) | Matching of paths against the instance; the parser and the printer are those of `@anagraphe/read` | — | — | — |
 | [Instance creation](../features/instance-creation.md) | Skeleton of a new instance | Use case that creates an instance | — | Commands, choice of the schema and of the path |
 | [Form view](../features/form-view.md) | Form model | Use case that opens a form | — | Form view, instructions on demand, rendered values and their queue, source view |
 | [Outline](../features/outline.md) | Entries of the outline, names of items, restriction to the entries with issues, search of fields | — | — | Outline view, channel following the active form, move of the form to a field |

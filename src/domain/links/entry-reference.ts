@@ -13,17 +13,10 @@
  * x-reference: { schema: 'example:team@1', collection: members, key: id }
  * ```
  */
+import { FieldPathError, parseFieldPath, printFieldPath } from "@anagraphe/read";
 import { parseSchemaIdentifier } from "../binding/schema-field";
 import type { SchemaIssue } from "../form/model";
 import type { YamlPath } from "../model";
-import {
-  ANY_ITEM,
-  ANY_KEY,
-  FieldPathError,
-  parseFieldPath,
-  printFieldPath,
-  printPatternPath,
-} from "../paths/field-path";
 import { walkFieldSchemas } from "../schema/field-walk";
 import { DEFAULT_BINDING_KEY } from "../schema/binding-key";
 import { isJsonObject, type JsonValue } from "../schema/json";
@@ -99,16 +92,13 @@ export function referenceDeclaration(schema: SchemaView): ReferenceDeclaration {
 function pathOf(written: JsonValue | undefined, name: string): YamlPath | string {
   if (typeof written !== "string") return `must hold under \`${name}\` a field path`;
   try {
-    const segments = parseFieldPath(written);
-    if (segments.some((segment) => segment === ANY_ITEM || segment === ANY_KEY)) {
+    return parseFieldPath(written);
+  } catch (error) {
+    if (!(error instanceof FieldPathError)) throw error;
+    if (error.reason === "wildcard") {
       return `holds under \`${name}\` the wildcard path \`${written}\`, whereas it names one field`;
     }
-    return segments as YamlPath;
-  } catch (error) {
-    if (error instanceof FieldPathError) {
-      return `holds under \`${name}\` \`${written}\`, which is no field path: ${error.message}`;
-    }
-    throw error;
+    return `holds under \`${name}\` \`${written}\`, which is no field path: ${error.message}`;
   }
 }
 
@@ -129,7 +119,7 @@ export function referenceDefects(
     (schema, path) => {
       const declaration = referenceDeclaration(schema);
       if (declaration.status === "defective") {
-        issues.push({ path: printPatternPath(path), message: declaration.message });
+        issues.push({ path: printFieldPath(path), message: declaration.message });
       }
     },
     bindingKey,
