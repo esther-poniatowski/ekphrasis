@@ -9,10 +9,15 @@
  */
 import {
   IDENTIFIER_KEY,
+  INVALID_IDENTIFIER_DECLARATION,
+  INVALID_TARGET_CONTRACT,
+  INVALID_UNITS_DECLARATION,
   UNKNOWN_UNIT_REFERENCE,
   UNREADABLE_SCHEMA,
+  UNRESOLVED_REFERENCE,
   type RecordReading,
   type RegistryProblem,
+  type SchemaProblem,
 } from "@anagraphe/read";
 
 /** Kind of the problem of a record bound by its binding key whose schema declares another constant. */
@@ -63,6 +68,8 @@ const IDENTIFIER_DEFECTS: GroupLabel = {
   many: "identifier defects of records",
 };
 
+const SCHEMA_DEFECTS: GroupLabel = { one: "defect of a schema", many: "defects of schemas" };
+
 /** Group of each kind in the notice; a kind absent from the table forms a group of its own. */
 const GROUPS: Readonly<Record<string, GroupLabel>> = {
   [CONTRACT_MISMATCH]: UNBOUND_RECORDS,
@@ -74,6 +81,10 @@ const GROUPS: Readonly<Record<string, GroupLabel>> = {
     one: "value naming no unit of its record",
     many: "values naming no unit of their record",
   },
+  [UNRESOLVED_REFERENCE]: SCHEMA_DEFECTS,
+  [INVALID_IDENTIFIER_DECLARATION]: SCHEMA_DEFECTS,
+  [INVALID_TARGET_CONTRACT]: SCHEMA_DEFECTS,
+  [INVALID_UNITS_DECLARATION]: SCHEMA_DEFECTS,
   [INVALID_RECORD_REGISTRY]: {
     one: "invalid record registry",
     many: "invalid record registries",
@@ -99,17 +110,24 @@ export function problemsNotice(problems: readonly IndexProblem[]): string | null
     groups.set(label.many, { label, members: [...group.members, problem] });
   }
   const lines = [...groups.values()].map(({ label, members }) => {
-    const files = [...new Set(members.map(({ path }) => path))];
-    const named = files.slice(0, NAMED_FILES).map((path) => `\`${path}\``);
-    const more = files.length > NAMED_FILES ? ` and ${files.length - NAMED_FILES} more` : "";
     const noun = members.length === 1 ? label.one : label.many;
-    return `- ${members.length} ${noun}: ${named.join(", ")}${more}`;
+    return `- ${members.length} ${noun}: ${listed(members.map(({ path }) => path))}`;
   });
   return [
     `Ekphrasis: the index of records holds ${problems.length} new problems.`,
     ...lines,
     "The developer console lists every problem.",
   ].join("\n");
+}
+
+/** The first files of `paths`, each once and separated by commas, then the count of the others. */
+function listed(paths: readonly string[]): string {
+  const files = [...new Set(paths)];
+  const named = files
+    .slice(0, NAMED_FILES)
+    .map((path) => `\`${path}\``)
+    .join(", ");
+  return files.length > NAMED_FILES ? `${named} and ${files.length - NAMED_FILES} more` : named;
 }
 
 /** The problems `problems`, sorted by the path of their file, then by their pointer. */
@@ -222,6 +240,29 @@ export function recordProblems(record: RecordReading): IndexProblem[] {
     );
   }
   return problems;
+}
+
+/**
+ * Problem of the schema defect `problem`, other than an unreadable schema, which the index records
+ * under the kind of the finding of Anagraphe. `followers` are the records whose schema is the
+ * document of the defect or refers to it.
+ */
+export function schemaProblem(problem: SchemaProblem, followers: readonly string[]): IndexProblem {
+  const { kind, document, pointer, detail } = problem;
+  const at = pointer === "" ? "" : ` at \`${pointer}\``;
+  const follow =
+    followers.length === 0
+      ? "No record of the vault follows it."
+      : followers.length === 1
+        ? `The record ${listed(followers)} follows it.`
+        : `The records ${listed(followers)} follow it.`;
+  return {
+    kind,
+    path: document,
+    schema: document,
+    pointer,
+    message: `The schema \`${document}\` holds a defect${at}: ${withoutFinalMark(detail)}. ${follow}`,
+  };
 }
 
 /** `value` as a message shows it: a string as written, any other value as JSON. */

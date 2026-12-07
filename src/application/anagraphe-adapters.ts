@@ -113,6 +113,11 @@ export class SchemaLoadingAdapter implements SchemaLoadingPort {
     return loading;
   }
 
+  /** Vault paths whose change can change the load of the schema `schema`, the schema first. */
+  async dependencies(schema: string): Promise<readonly string[]> {
+    return dependenciesOf(schema, await this.loadSet(schema));
+  }
+
   /** Forgets every schema set that the file at `path` may change. */
   async forget(path: string): Promise<void> {
     for (const [schema, loading] of [...this.loads]) {
@@ -203,6 +208,11 @@ export class RecordBindingAdapter implements RecordBindingPort {
   /** Vault paths of the files whose last binding follows the schema `schema`. */
   followers(schema: string): string[] {
     return [...this.followed].filter(([, followed]) => followed === schema).map(([file]) => file);
+  }
+
+  /** Vault paths of the schemas that the last binding of some file follows, each once. */
+  followedSchemas(): string[] {
+    return [...new Set(this.followed.values())];
   }
 
   /** Each file whose last binding was refused for a constant other than its contract. */

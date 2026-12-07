@@ -22,8 +22,9 @@
  * instead of reading past it silently. The records that the index reads without the schema that
  * their binding names: a record bound by its binding key whose schema declares another constant
  * under that key, a record whose binding does not resolve, and a record whose schema the index
- * records as unreadable. The defects that the index records: an invalid record registry, and the
- * defects of the identifiers and the units of a record.
+ * records as unreadable. The defects that the index records: an invalid record registry, the
+ * defects of the identifiers and the units of a record, and the other defects of a schema, each
+ * with the records that follow the schema.
  */
 import {
   IDENTIFIER_KEY,
@@ -62,6 +63,7 @@ import {
   recordProblems,
   registryCause,
   registryProblem,
+  schemaProblem,
   withoutFinalMark,
   type IndexProblem,
 } from "./index-problems";
@@ -213,8 +215,8 @@ export class RecordIndexService implements RecordIdentifiers {
   /**
    * Problems of the index, sorted by the path of their file. Each problem names its file and the
    * defect: a record read without the schema that its binding names, with the reason why the index
-   * reads its default identifier, an invalid record registry, or a defect of the identifiers or the
-   * units of a record.
+   * reads its default identifier, an invalid record registry, a defect of the identifiers or the
+   * units of a record, or another defect of a schema, with the records that follow it.
    */
   async indexProblems(): Promise<IndexProblem[]> {
     const { bindingKey } = this.settings();
@@ -227,7 +229,8 @@ export class RecordIndexService implements RecordIdentifiers {
       .invalidBindings()
       .filter(({ path }) => indexed(path))
       .map(invalidProblem);
-    const unreadable = (await this.index.schemaProblems())
+    const schemaProblems = await this.index.schemaProblems();
+    const unreadable = schemaProblems
       .filter((problem) => problem.kind === UNREADABLE_SCHEMA)
       .flatMap((problem) =>
         this.binding
@@ -239,12 +242,16 @@ export class RecordIndexService implements RecordIdentifiers {
       const record = this.index.record(path);
       return record === undefined ? [] : recordProblems(record);
     });
+    const schemas = await this.schemaDefects(
+      schemaProblems.filter((problem) => problem.kind !== UNREADABLE_SCHEMA),
+    );
     return byPath([
       ...mismatches,
       ...invalid,
       ...unreadable,
       ...this.registryProblems(),
       ...records,
+      ...schemas,
     ]);
   }
 
@@ -336,6 +343,28 @@ export class RecordIndexService implements RecordIdentifiers {
     await this.index.dependencyChanged(path);
     const contracts = await Promise.all(dependents.map((file) => this.readEntries(file)));
     this.changed(contracts.flat());
+  }
+
+  /**
+   * Problem of each schema defect of `problems`, once, with the indexed records whose schema is
+   * the document of the defect or refers to it.
+   */
+  private async schemaDefects(problems: readonly SchemaProblem[]): Promise<IndexProblem[]> {
+    const roots = await Promise.all(
+      this.binding.followedSchemas().map(async (root) => ({
+        root,
+        dependencies: await this.schemaLoading.dependencies(root),
+      })),
+    );
+    const unique = new Map(problems.map((problem) => [JSON.stringify(problem), problem]));
+    return [...unique.values()].map((problem) => {
+      const followers = roots
+        .filter(({ dependencies }) => dependencies.includes(problem.document))
+        .flatMap(({ root }) => this.binding.followers(root))
+        .filter((path) => this.index.record(path) !== undefined)
+        .sort();
+      return schemaProblem(problem, followers);
+    });
   }
 
   /** Problem of the record registry, when the index records defects of it. */

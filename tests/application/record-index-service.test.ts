@@ -11,7 +11,12 @@ import {
   type EkphrasisSettings,
   type FileSource,
 } from "../../src/application";
-import { UNKNOWN_UNIT_REFERENCE, UNREADABLE_SCHEMA } from "@anagraphe/read";
+import {
+  INVALID_IDENTIFIER_DECLARATION,
+  INVALID_UNITS_DECLARATION,
+  UNKNOWN_UNIT_REFERENCE,
+  UNREADABLE_SCHEMA,
+} from "@anagraphe/read";
 import { FileSchemaLoader, YamlDocumentParser } from "../../src/infrastructure";
 import { MemoryFileSource } from "../support/fixture-vault";
 
@@ -372,6 +377,48 @@ describe("RecordIndexService", () => {
     expect((await index.indexProblems()).map(({ path }) => path)).not.toContain("invalid.yml");
     index.removeFile("units.yml");
     expect((await index.indexProblems()).map(({ path }) => path)).not.toContain("units.yml");
+  });
+
+  it("reports each other defect of a schema once, with the records that follow it", async () => {
+    const vault: Record<string, string> = {
+      "s/a.schema.yaml": [
+        "type: object",
+        "x-identifier: 3",
+        "properties:",
+        "  sub: { $ref: 'b.schema.yaml#/$defs/part' }",
+        "",
+      ].join("\n"),
+      "s/b.schema.yaml": "$defs:\n  part:\n    type: object\n    x-units: 5\n",
+      "r.yml": `${MODELINE("s/a.schema.yaml")}id: quest.r\n`,
+      "q.yml": `${MODELINE("s/a.schema.yaml")}id: quest.q\n`,
+    };
+    const index = service(vault);
+    await index.rebuild(Object.keys(vault));
+    expect(await index.indexProblems()).toEqual([
+      {
+        kind: INVALID_IDENTIFIER_DECLARATION,
+        path: "s/a.schema.yaml",
+        schema: "s/a.schema.yaml",
+        pointer: "/x-identifier",
+        message:
+          "The schema `s/a.schema.yaml` holds a defect at `/x-identifier`: x-identifier 3 is not " +
+          "a dotted path of property names, such as identity.id. The records `q.yml`, `r.yml` " +
+          "follow it.",
+      },
+      {
+        kind: INVALID_UNITS_DECLARATION,
+        path: "s/b.schema.yaml",
+        schema: "s/b.schema.yaml",
+        pointer: "/$defs/part/x-units",
+        message:
+          "The schema `s/b.schema.yaml` holds a defect at `/$defs/part/x-units`: x-units must be " +
+          "a non-empty list of field paths, not 5. The records `q.yml`, `r.yml` follow it.",
+      },
+    ]);
+
+    vault["q.yml"] = "id: quest.q\n";
+    await index.indexFile("q.yml");
+    expect((await index.indexProblems())[1]?.message).toContain("The record `r.yml` follows it.");
   });
 
   it("records only the latest indexing of a file that changes while it is read", async () => {

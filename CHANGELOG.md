@@ -8,6 +8,7 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 - An invalid record registry, whose defects the index of `@anagraphe/read` records, is reported by the notice of the index, which names the registry and each defect, and by the new check *Record registry* of the setup diagnostic. A link to an identifier that no record declares names the invalid registry, since the index then follows no retired identifier.
 - The defects of the identifiers and the units of a record that the index records are reported by the notice of the index, which names the record, the value and its JSON Pointer, under the kinds of the findings of Anagraphe: `missing-identifier` for an identifier that the schema declares and the record leaves empty, `invalid-identifier` for an identifier outside the pattern `record-id`, a later key path holding another identifier or a unit identifier outside the pattern `unit-id`, and `unknown-unit-reference` for a value of a field declaring `x-units` that names no unit.
+- The defects of a schema that the index records, other than an unreadable schema, are reported by the notice of the index, which names the schema, the JSON Pointer of the defect and the reason, then the records whose schema is that file or refers to it: a malformed keyword `x-identifier`, `x-target-contract` or `x-units`.
 
 ### Changed
 
