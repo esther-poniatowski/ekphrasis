@@ -89,6 +89,8 @@ To verify a change, each quality check runs through one npm command:
 | `npm run check:links` | `scripts/check-links.mjs` | Check that each relative link of the Markdown files reaches its file, heading or block |
 | `npm run build` | esbuild | Build the production bundle |
 
+The tests also run the conformance cases of Anagraphe on the readings of field paths and of logical targets of Ekphrasis. The cases stay in the repository of Anagraphe, under `specs/conformance/`, and the release tarball of `@anagraphe/read` does not hold them. The environment variable `ANAGRAPHE_CONFORMANCE` names that folder, checked out at the tag of the installed package, such as `ANAGRAPHE_CONFORMANCE=../anagraphe/specs/conformance npm test`. Without the variable, these suites are skipped. The workflow of continuous integration checks out the folder at that tag and sets the variable.
+
 ### Commit message format
 
 A commit message must follow seven rules:

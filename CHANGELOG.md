@@ -14,6 +14,7 @@ Every notable change to the project is recorded in this changelog. The format fo
 - The field of role `node-link` of a graph admits a logical target `{repository, id, unit}` of Anagraphe. Ekphrasis resolves its identifier to the file of the record through the index of identifiers, and the label of the node links that file. A target naming no record of the vault leaves the label as plain text after a marker. A link written as a string keeps its behaviour.
 - The setting *Anagraphe configuration* names the file `anagraphe.yml` of the vault. Its section `records` names the record registry, and its section `repository` the identity of the vault, which logical targets name.
 - The plugin manifest declares, under the key `anagrapheRead`, the specification versions that the bundled read package of Anagraphe implements. Each build writes the declaration, which Anagraphe compares with its own read side.
+- The tests run the conformance cases of Anagraphe for field paths and for the record registry on the readings of Ekphrasis: the field path of a link, the declaration `x-identifier`, and the destination of a logical target. The environment variable `ANAGRAPHE_CONFORMANCE` names the folder of the cases, which continuous integration checks out at the tag of the installed package.
 
 ### Changed
 
