@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  CONTRACT_MISMATCH,
   DEFAULT_SETTINGS,
   RecordIndexService,
   RegistryReader,
@@ -207,6 +208,52 @@ describe("RecordIndexService", () => {
     );
     await index.dependencyChanged("record.schema.yaml");
     expect(index.identifierOf("a.yml")).toBe("quest.a");
+  });
+
+  it("reports a record bound by `_schema` whose schema declares another constant", async () => {
+    const vault: Record<string, string> = {
+      "schemas.yml": "schema_version: 1\nschemas:\n  'vault:record@1': record.schema.yaml\n",
+      "record.schema.yaml": [
+        "type: object",
+        "properties:",
+        "  _schema: { const: 'vault:other@1' }",
+        "",
+      ].join("\n"),
+      "a.yml": "_schema: vault:record@1\nid: quest.a\n",
+    };
+    const settings = () => ({ ...DEFAULT_SETTINGS, schemaRegistry: "schemas.yml" });
+    const index = service(vault, settings);
+    await index.rebuild(["a.yml"]);
+
+    const problem = {
+      kind: CONTRACT_MISMATCH,
+      path: "a.yml",
+      schema: "record.schema.yaml",
+      message:
+        "The index reads the record `a.yml` as unbound, and takes its identifier from the " +
+        "default key `id`, since the record names the contract `vault:record@1` under " +
+        "`_schema`, while its schema `record.schema.yaml` declares the constant " +
+        "`vault:other@1` there.",
+    };
+    expect(await index.bindingProblems()).toEqual([problem]);
+    expect(await index.newBindingProblems()).toEqual([problem]);
+    expect(await index.newBindingProblems()).toEqual([]);
+
+    vault["record.schema.yaml"] = "type: object\n";
+    await index.dependencyChanged("record.schema.yaml");
+    expect((await index.bindingProblems())[0]?.message).toContain("declares no constant there.");
+    expect(await index.newBindingProblems()).toEqual([]);
+
+    vault["record.schema.yaml"] =
+      "type: object\nproperties:\n  _schema: { const: 'vault:record@1' }\n";
+    await index.dependencyChanged("record.schema.yaml");
+    expect(await index.bindingProblems()).toEqual([]);
+
+    index.removeFile("a.yml");
+    vault["a.yml"] = "_schema: vault:record@1\n";
+    vault["record.schema.yaml"] = "type: object\n";
+    await index.dependencyChanged("record.schema.yaml");
+    expect(await index.bindingProblems()).toEqual([]);
   });
 
   it("records only the latest indexing of a file that changes while it is read", async () => {

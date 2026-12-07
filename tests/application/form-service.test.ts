@@ -76,7 +76,16 @@ describe("FormService", () => {
       settings,
     ).open("record.yml", "_schema: vault:record@1\n");
 
-    expect(state).toMatchObject({ status: "schema-error" });
+    expect(state).toMatchObject({
+      status: "schema-error",
+      binding: { schemaPath: "record.schema.yaml" },
+    });
+    if (state.status === "schema-error") {
+      expect(state.error.message).toBe(
+        "The registry binds `vault:record@1` to this schema, but the constant of its `_schema` " +
+          "property is `vault:record@2`.",
+      );
+    }
   });
 
   it("watches a registry that cannot yet resolve the logical contract", async () => {

@@ -8,6 +8,7 @@
  * Each adapter holds one port. The binding adapter applies the binding of ekphrasis, its modeline,
  * its path rules and its binding key, and keeps one rule of that binding: a record bound by its
  * binding key follows its schema only when the schema declares the same constant under that key.
+ * The adapter keeps each record that the rule leaves unbound, so that the index reports it.
  */
 import {
   INVALID_IDENTIFIER_DECLARATION,
@@ -23,6 +24,7 @@ import {
   extensionOf,
   parseReference,
   SchemaView,
+  type JsonScalar,
   type SchemaIssue,
   type SchemaSet,
 } from "../domain";
@@ -132,6 +134,21 @@ function dependenciesOf(schema: string, loading: SetLoading): readonly string[] 
 }
 
 /**
+ * A record bound by its binding key whose schema declares another constant under that key, which
+ * the binding adapter therefore leaves unbound.
+ */
+export interface ContractMismatch {
+  /** Vault path of the record. */
+  readonly path: string;
+  /** Contract that the record names under the binding key. */
+  readonly contract: string;
+  /** Vault path of the schema that the registry maps to the contract. */
+  readonly schema: string;
+  /** Constant that the schema declares under the binding key; `undefined` when it declares none. */
+  readonly declared: JsonScalar | undefined;
+}
+
+/**
  * Binding of the records of the vault for the read package, through the binding of ekphrasis. A
  * YAML file follows the schema that its modeline, its binding key or a path rule names; any other
  * file follows no schema, so the package reads its default identifier. The contract of a record is
@@ -140,6 +157,8 @@ function dependenciesOf(schema: string, loading: SetLoading): readonly string[] 
 export class RecordBindingAdapter implements RecordBindingPort {
   /** Dependencies last returned for each file, with the schema files read to bind it. */
   private readonly bound = new Map<string, readonly string[]>();
+  /** Last binding of each file refused for a constant other than its contract. */
+  private readonly refused = new Map<string, ContractMismatch>();
 
   constructor(
     private readonly bindings: BindingService,
@@ -148,9 +167,16 @@ export class RecordBindingAdapter implements RecordBindingPort {
   ) {}
 
   async bind(path: string, text: string): Promise<RecordBinding> {
-    const binding = await this.bindingOf(path, text);
+    const { binding, mismatch } = await this.bindingOf(path, text);
     this.bound.set(path, binding.dependencies);
+    if (mismatch === null) this.refused.delete(path);
+    else this.refused.set(path, mismatch);
     return binding;
+  }
+
+  /** Each file whose last binding was refused for a constant other than its contract. */
+  mismatches(): ContractMismatch[] {
+    return [...this.refused.values()];
   }
 
   /** Vault paths of the files whose last binding depends on the file at `path`. */
@@ -163,29 +189,37 @@ export class RecordBindingAdapter implements RecordBindingPort {
   /** Forgets the last binding of the file at `path`, deleted. */
   forget(path: string): void {
     this.bound.delete(path);
+    this.refused.delete(path);
   }
 
-  private async bindingOf(path: string, text: string): Promise<RecordBinding> {
-    if (!BOUND_EXTENSIONS.has(extensionOf(path))) return UNBOUND;
+  private async bindingOf(
+    path: string,
+    text: string,
+  ): Promise<{ readonly binding: RecordBinding; readonly mismatch: ContractMismatch | null }> {
+    const plain = (binding: RecordBinding) => ({ binding, mismatch: null });
+    if (!BOUND_EXTENSIONS.has(extensionOf(path))) return plain(UNBOUND);
     const result = await this.bindings.resolve(path, text);
     if (result.status !== "bound") {
       const registry = result.registryPath;
-      return { ...UNBOUND, dependencies: registry === undefined ? [] : [registry] };
+      return plain({ ...UNBOUND, dependencies: registry === undefined ? [] : [registry] });
     }
     const { binding } = result;
     const registry = binding.registryPath === undefined ? [] : [binding.registryPath];
     if (binding.source !== "schema-field") {
-      return { contract: null, schema: binding.schemaPath, dependencies: registry };
+      return plain({ contract: null, schema: binding.schemaPath, dependencies: registry });
     }
     // A record bound by its binding key follows its schema only when the schema declares the
-    // same constant under that key; otherwise it is read as unbound.
+    // same constant under that key; otherwise it is read as unbound, and the mismatch is kept.
     const loading = await this.schemas.loadSet(binding.schemaPath);
     const dependencies = [...registry, ...dependenciesOf(binding.schemaPath, loading)];
-    const declared =
-      loading.status === "loaded"
-        ? declaredContract(SchemaView.root(loading.schemas), this.settings().bindingKey)
-        : undefined;
-    if (declared !== binding.reference) return { ...UNBOUND, dependencies };
-    return { contract: binding.reference, schema: binding.schemaPath, dependencies };
+    if (loading.status !== "loaded") return plain({ ...UNBOUND, dependencies });
+    const declared = declaredContract(SchemaView.root(loading.schemas), this.settings().bindingKey);
+    if (declared !== binding.reference) {
+      return {
+        binding: { ...UNBOUND, dependencies },
+        mismatch: { path, contract: binding.reference, schema: binding.schemaPath, declared },
+      };
+    }
+    return plain({ contract: binding.reference, schema: binding.schemaPath, dependencies });
   }
 }

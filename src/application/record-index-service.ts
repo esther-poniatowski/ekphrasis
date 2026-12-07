@@ -17,8 +17,14 @@
  * The host reports each creation, change, rename and deletion of a file, and each change of a
  * file on which a record depends, such as a schema or the schema registry. A change of the path
  * rules or of the configuration of Anagraphe calls for a rebuild.
+ *
+ * The service also lists the records that the index reads without the schema that their binding
+ * names, so that the host reports each to the user instead of reading its default identifier
+ * silently: a record bound by its binding key whose schema declares another constant under that
+ * key.
  */
 import {
+  IDENTIFIER_KEY,
   RepositoryIndex,
   valuesAt,
   type KeyPath,
@@ -37,7 +43,11 @@ import {
   type YamlNode,
 } from "../domain";
 import { YamlParseError } from "../errors";
-import { RecordBindingAdapter, SchemaLoadingAdapter } from "./anagraphe-adapters";
+import {
+  RecordBindingAdapter,
+  SchemaLoadingAdapter,
+  type ContractMismatch,
+} from "./anagraphe-adapters";
 import { BindingService } from "./binding-service";
 import type {
   DocumentParser,
@@ -64,6 +74,21 @@ interface QueriedTarget {
   answer: string;
 }
 
+/** Kind of the problem of a record bound by its binding key whose schema declares another constant. */
+export const CONTRACT_MISMATCH = "contract-mismatch";
+
+/**
+ * A record that the index reads without the schema that its binding names, so that it takes its
+ * identifier from the default key: its vault path, the schema, and the message for the user.
+ */
+export interface BindingProblem {
+  readonly kind: typeof CONTRACT_MISMATCH;
+  readonly path: string;
+  readonly schema: string;
+  /** Message naming the record and the schema, with the reason. */
+  readonly message: string;
+}
+
 const NO_CONFIGURATION: RepositoryConfiguration = {
   registry: null,
   repository: null,
@@ -88,6 +113,8 @@ export class RecordIndexService implements RecordIdentifiers {
   private readonly queried = new Map<string, QueriedReference>();
   private readonly queriedTargets = new Map<string, QueriedTarget>();
   private readonly listeners = new Set<() => void>();
+  /** Kinds, records and schemas of the binding problems last answered as new. */
+  private reported = new Set<string>();
 
   /**
    * @param folder Name of the folder of the vault, from which the identity of the vault derives
@@ -152,6 +179,32 @@ export class RecordIndexService implements RecordIdentifiers {
     const entries = this.entries.entries(reference);
     this.queried.set(JSON.stringify(reference), { reference, answer: JSON.stringify(entries) });
     return entries;
+  }
+
+  /**
+   * Records of the index read without the schema that their binding names, sorted by path. Each
+   * problem names the record and the schema, and why the index reads the default identifier.
+   */
+  bindingProblems(): Promise<BindingProblem[]> {
+    const { bindingKey } = this.settings();
+    const mismatches = this.binding
+      .mismatches()
+      .filter(({ path }) => this.index.record(path) !== undefined)
+      .map((mismatch) => mismatchProblem(mismatch, bindingKey));
+    return Promise.resolve(byPath(mismatches));
+  }
+
+  /**
+   * Binding problems absent from the previous answer of this method, so that the host reports
+   * each problem once while it lasts. A problem is the same while its kind, its record and its
+   * schema stay the same.
+   */
+  async newBindingProblems(): Promise<BindingProblem[]> {
+    const problems = await this.bindingProblems();
+    const keys = problems.map(problemKey);
+    const fresh = problems.filter((_, position) => !this.reported.has(keys[position] ?? ""));
+    this.reported = new Set(keys);
+    return fresh;
   }
 
   /**
@@ -340,6 +393,31 @@ export class RecordIndexService implements RecordIdentifiers {
     }
     return changed;
   }
+}
+
+/** Problem of a record left unbound by `mismatch`, under the binding key `bindingKey`. */
+function mismatchProblem(mismatch: ContractMismatch, bindingKey: string): BindingProblem {
+  const { path, contract, schema, declared } = mismatch;
+  const written = declared === undefined ? "no constant" : `the constant \`${String(declared)}\``;
+  return {
+    kind: CONTRACT_MISMATCH,
+    path,
+    schema,
+    message:
+      `The index reads the record \`${path}\` as unbound, and takes its identifier from the ` +
+      `default key \`${IDENTIFIER_KEY}\`, since the record names the contract \`${contract}\` ` +
+      `under \`${bindingKey}\`, while its schema \`${schema}\` declares ${written} there.`,
+  };
+}
+
+/** The binding problems `problems`, sorted by the path of their record. */
+function byPath(problems: BindingProblem[]): BindingProblem[] {
+  return problems.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+}
+
+/** Identity of a binding problem across answers: its kind, its record and its schema. */
+function problemKey(problem: BindingProblem): string {
+  return JSON.stringify([problem.kind, problem.path, problem.schema]);
 }
 
 /**
