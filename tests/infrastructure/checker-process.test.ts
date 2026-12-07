@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import {
   CheckerProcessError,
   PythonCheckerProcess,
@@ -35,9 +35,10 @@ writeFileSync(
     "def process_id(value, **context):",
     "    return [str(os.getpid())]",
     "",
-    "def slow(value, **context):",
-    "    time.sleep(float(value))",
-    "    return ['finished']",
+    "def block(value, **context):",
+    "    open(value, 'w').close()",
+    "    while True:",
+    "        time.sleep(60)",
     "",
   ].join("\n"),
 );
@@ -50,7 +51,6 @@ const runner = new PythonCheckerProcess(
     { name: "fail", module: modulePath, function: "fail" },
     { name: "invalid", module: modulePath, function: "invalid" },
     { name: "process-id", module: modulePath, function: "process_id" },
-    { name: "slow", module: modulePath, function: "slow" },
   ],
   1000,
 );
@@ -125,37 +125,67 @@ describe("persistent Python checker process", () => {
     expect(after).not.toBe(before);
   });
 
-  it("stops a timed-out process before a later call starts a fresh process", async () => {
-    const impatient = new PythonCheckerProcess(
-      interpreter,
-      [
-        { name: "report", module: modulePath, function: "report" },
-        { name: "slow", module: modulePath, function: "slow" },
-      ],
-      50,
-    );
+  describe("timeout", () => {
+    // The clock of the timeouts is faked, so that no step depends on the speed of the runner:
+    // the start of Python and every call take the time they need, and the blocked call times out
+    // only when the test advances the clock, once the checker has signalled that it runs.
+    afterEach(() => {
+      vi.useRealTimers();
+    });
 
-    await expect(
-      impatient.call({
-        checker: "slow",
-        value: "0.2",
-        instance: {},
-        path: "claim",
-        file: "/vault/record.yml",
-        arguments: {},
-      }),
-    ).rejects.toThrow("Custom checker `slow` exceeded its 50 ms timeout");
-    await expect(
-      impatient.call({
-        checker: "report",
-        value: "after timeout",
-        instance: { message: "Located issue" },
-        path: "claim",
-        file: "/vault/record.yml",
-        arguments: {},
-      }),
-    ).resolves.toEqual(["after timeout", expect.objectContaining({ message: "Located issue" })]);
-    await impatient.close();
+    /** Yields to the event loop until `done` holds. */
+    async function until(done: () => boolean): Promise<void> {
+      while (!done()) await new Promise((resolve) => setImmediate(resolve));
+    }
+
+    it("stops a timed-out process before a later call starts a fresh process", async () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      const marker = join(root, "blocked.started");
+      const impatient = new PythonCheckerProcess(
+        interpreter,
+        [
+          { name: "report", module: modulePath, function: "report" },
+          { name: "block", module: modulePath, function: "block" },
+        ],
+        50,
+      );
+      try {
+        let settled = false;
+        const blocked = impatient
+          .call({
+            checker: "block",
+            value: marker,
+            instance: {},
+            path: "claim",
+            file: "/vault/record.yml",
+            arguments: {},
+          })
+          .finally(() => {
+            settled = true;
+          });
+        const rejected = expect(blocked).rejects.toThrow(
+          "Custom checker `block` exceeded its 50 ms timeout",
+        );
+        await until(() => existsSync(marker) || settled);
+        vi.advanceTimersByTime(50);
+        await rejected;
+        await expect(
+          impatient.call({
+            checker: "report",
+            value: "after timeout",
+            instance: { message: "Located issue" },
+            path: "claim",
+            file: "/vault/record.yml",
+            arguments: {},
+          }),
+        ).resolves.toEqual([
+          "after timeout",
+          expect.objectContaining({ message: "Located issue" }),
+        ]);
+      } finally {
+        await impatient.close();
+      }
+    });
   });
 
   it("names the configured interpreter when startup fails", async () => {
