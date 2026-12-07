@@ -8,7 +8,8 @@
  * Each adapter holds one port. The binding adapter applies the binding of ekphrasis, its modeline,
  * its path rules and its binding key, and keeps one rule of that binding: a record bound by its
  * binding key follows its schema only when the schema declares the same constant under that key.
- * The adapter keeps each record that the rule leaves unbound, and the schema that each record
+ * The adapter keeps each record that the rule leaves unbound, each record whose binding is invalid,
+ * and the schema that each record
  * follows, so that the index reports a record read without its schema. A record bound by its
  * binding key to a schema that fails to load follows that schema without a contract, so that the
  * index records the schema as unreadable.
@@ -152,6 +153,20 @@ export interface ContractMismatch {
 }
 
 /**
+ * A record whose binding names no schema that ekphrasis can follow, such as a malformed identifier
+ * under the binding key, an unreadable registry or a version that the registry does not hold, so
+ * that the binding adapter leaves it unbound.
+ */
+export interface InvalidBinding {
+  /** Vault path of the record. */
+  readonly path: string;
+  /** Contract identifier or schema path written in the source of the binding. */
+  readonly reference: string;
+  /** Why the binding does not resolve. */
+  readonly reason: string;
+}
+
+/**
  * Binding of the records of the vault for the read package, through the binding of ekphrasis. A
  * YAML file follows the schema that its modeline, its binding key or a path rule names; any other
  * file follows no schema, so the package reads its default identifier. The contract of a record is
@@ -162,6 +177,8 @@ export class RecordBindingAdapter implements RecordBindingPort {
   private readonly bound = new Map<string, readonly string[]>();
   /** Last binding of each file refused for a constant other than its contract. */
   private readonly refused = new Map<string, ContractMismatch>();
+  /** Last binding of each file that does not resolve. */
+  private readonly invalid = new Map<string, InvalidBinding>();
   /** Schema of the last binding of each file that follows one. */
   private readonly followed = new Map<string, string>();
 
@@ -172,10 +189,12 @@ export class RecordBindingAdapter implements RecordBindingPort {
   ) {}
 
   async bind(path: string, text: string): Promise<RecordBinding> {
-    const { binding, mismatch } = await this.bindingOf(path, text);
+    const { binding, mismatch, invalid } = await this.bindingOf(path, text);
     this.bound.set(path, binding.dependencies);
     if (mismatch === null) this.refused.delete(path);
     else this.refused.set(path, mismatch);
+    if (invalid === null) this.invalid.delete(path);
+    else this.invalid.set(path, invalid);
     if (binding.schema === null) this.followed.delete(path);
     else this.followed.set(path, binding.schema);
     return binding;
@@ -191,6 +210,11 @@ export class RecordBindingAdapter implements RecordBindingPort {
     return [...this.refused.values()];
   }
 
+  /** Each file whose last binding does not resolve. */
+  invalidBindings(): InvalidBinding[] {
+    return [...this.invalid.values()];
+  }
+
   /** Vault paths of the files whose last binding depends on the file at `path`. */
   dependents(path: string): string[] {
     return [...this.bound]
@@ -202,19 +226,27 @@ export class RecordBindingAdapter implements RecordBindingPort {
   forget(path: string): void {
     this.bound.delete(path);
     this.refused.delete(path);
+    this.invalid.delete(path);
     this.followed.delete(path);
   }
 
   private async bindingOf(
     path: string,
     text: string,
-  ): Promise<{ readonly binding: RecordBinding; readonly mismatch: ContractMismatch | null }> {
-    const plain = (binding: RecordBinding) => ({ binding, mismatch: null });
+  ): Promise<{
+    readonly binding: RecordBinding;
+    readonly mismatch: ContractMismatch | null;
+    readonly invalid: InvalidBinding | null;
+  }> {
+    const plain = (binding: RecordBinding) => ({ binding, mismatch: null, invalid: null });
     if (!BOUND_EXTENSIONS.has(extensionOf(path))) return plain(UNBOUND);
     const result = await this.bindings.resolve(path, text);
     if (result.status !== "bound") {
       const registry = result.registryPath;
-      return plain({ ...UNBOUND, dependencies: registry === undefined ? [] : [registry] });
+      const binding = { ...UNBOUND, dependencies: registry === undefined ? [] : [registry] };
+      if (result.status === "unbound") return plain(binding);
+      const { reference, reason } = result;
+      return { binding, mismatch: null, invalid: { path, reference, reason } };
     }
     const { binding } = result;
     const registry = binding.registryPath === undefined ? [] : [binding.registryPath];
@@ -234,6 +266,7 @@ export class RecordBindingAdapter implements RecordBindingPort {
       return {
         binding: { ...UNBOUND, dependencies },
         mismatch: { path, contract: binding.reference, schema: binding.schemaPath, declared },
+        invalid: null,
       };
     }
     return plain({ contract: binding.reference, schema: binding.schemaPath, dependencies });

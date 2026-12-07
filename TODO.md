@@ -99,6 +99,7 @@ The roadmap of ekphrasis lists the steps of each milestone of the [implementatio
   - [x] Write the adapter of the binding port over `BindingService`, and decide whether a binding by `_schema` must still match the constant `_schema` of its schema. The researcher ruled on 2026-12-07 that the binding keeps the match: a record that fails it stays unbound, and a notice of the index and the form of the record report the mismatch. (2026-12-07)
   - [x] Write the adapter of the schema-loading port over `FileSchemaLoader`, a `SchemaError` becoming a failed load. (2026-12-07)
   - [x] Report to the user each record whose schema the index records as `unreadable-schema`, as a contract mismatch is reported. (2026-12-07)
+  - [x] Report to the user each record whose binding does not resolve, with its cause, as a contract mismatch is reported. (2026-12-07)
   - [x] Replace `IdentifierIndexService` by the `RepositoryIndex` of the package, given the path of the record registry from the section `records` of `anagraphe.yml`. Markdown notes and the default field `metadata.id` then enter the index. (2026-12-07)
   - [x] Delete `record-identifier.ts` and `identifier-index.ts` with their tests. (2026-12-07)
   - [x] Resolve the logical target of a graph node link through `RepositoryIndex`, behind `RecordIdentifiers.resolveTarget`, and replace `logical-target.ts` by `readTarget` of the package. A target into another repository then becomes unverified instead of resolving by its identifier alone, and the form opens the record at its unit. (2026-12-07)

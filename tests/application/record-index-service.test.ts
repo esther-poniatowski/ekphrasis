@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CONTRACT_MISMATCH,
   DEFAULT_SETTINGS,
+  INVALID_BINDING,
   RecordIndexService,
   RegistryReader,
   type EkphrasisSettings,
@@ -285,6 +286,42 @@ describe("RecordIndexService", () => {
     vault["missing.schema.yaml"] = RECORD_SCHEMA;
     await index.dependencyChanged("missing.schema.yaml");
     expect((await index.bindingProblems()).map(({ path }) => path)).toEqual(["b.yml"]);
+  });
+
+  it("reports a record whose binding does not resolve, with the cause", async () => {
+    const vault: Record<string, string> = {
+      "schemas.yml": "schema_version: 1\nschemas:\n  'vault:record@1': record.schema.yaml\n",
+      "record.schema.yaml": "type: object\n",
+      "malformed.yml": "_schema: Vault:Record@1\nid: quest.a\n",
+      "major.yml": "_schema: vault:record@2\nid: quest.b\n",
+    };
+    const settings = () => ({ ...DEFAULT_SETTINGS, schemaRegistry: "schemas.yml" });
+    const index = service(vault, settings);
+    await index.rebuild(["malformed.yml", "major.yml"]);
+
+    expect(index.identifierOf("malformed.yml")).toBe("quest.a");
+    const problems = await index.bindingProblems();
+    expect(problems.map(({ kind, path, schema }) => ({ kind, path, schema }))).toEqual([
+      { kind: INVALID_BINDING, path: "major.yml", schema: null },
+      { kind: INVALID_BINDING, path: "malformed.yml", schema: null },
+    ]);
+    expect(problems[0]?.message).toBe(
+      "The index reads the record `major.yml` as unbound, and takes its identifier from the " +
+        "default key `id`, since its binding `vault:record@2` does not resolve: the schema " +
+        "identifier is absent from the registry, which holds another major of `vault:record`.",
+    );
+    expect(problems[1]?.message).toMatch(
+      /^The index reads the record `malformed\.yml` as unbound, .+ since its binding `Vault:Record@1` does not resolve: .+\.$/u,
+    );
+
+    vault["schemas.yml"] = "schemas: [\n";
+    await index.dependencyChanged("schemas.yml");
+    const unreadable = await index.bindingProblems();
+    expect(unreadable.map(({ path }) => path)).toEqual(["major.yml", "malformed.yml"]);
+    expect(unreadable[0]?.message).toContain(
+      "since its binding `vault:record@2` does not resolve: ",
+    );
+    expect(unreadable[0]?.message).toContain("schemas.yml");
   });
 
   it("records only the latest indexing of a file that changes while it is read", async () => {

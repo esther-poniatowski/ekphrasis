@@ -21,7 +21,8 @@
  * The service also lists the records that the index reads without the schema that their binding
  * names, so that the host reports each to the user instead of reading its default identifier
  * silently: a record bound by its binding key whose schema declares another constant under that
- * key, and a record whose schema the index records as unreadable.
+ * key, a record whose binding does not resolve, and a record whose schema the index records as
+ * unreadable.
  */
 import {
   IDENTIFIER_KEY,
@@ -49,6 +50,7 @@ import {
   RecordBindingAdapter,
   SchemaLoadingAdapter,
   type ContractMismatch,
+  type InvalidBinding,
 } from "./anagraphe-adapters";
 import { BindingService } from "./binding-service";
 import type {
@@ -79,16 +81,23 @@ interface QueriedTarget {
 /** Kind of the problem of a record bound by its binding key whose schema declares another constant. */
 export const CONTRACT_MISMATCH = "contract-mismatch";
 
+/** Kind of the problem of a record whose binding does not resolve. */
+export const INVALID_BINDING = "invalid-binding";
+
 /**
  * A record that the index reads without the schema that its binding names, so that it takes its
  * identifier from the default key: its vault path, the schema, and the message for the user.
  */
 export interface BindingProblem {
-  /** `contract-mismatch`, or `unreadable-schema` as the index of the read package records it. */
-  readonly kind: typeof CONTRACT_MISMATCH | typeof UNREADABLE_SCHEMA;
+  /**
+   * `contract-mismatch`, `invalid-binding`, or `unreadable-schema` as the index of the read
+   * package records it.
+   */
+  readonly kind: typeof CONTRACT_MISMATCH | typeof INVALID_BINDING | typeof UNREADABLE_SCHEMA;
   readonly path: string;
-  readonly schema: string;
-  /** Message naming the record and the schema, with the reason. */
+  /** Vault path of the schema; `null` for an invalid binding, which resolves to no schema. */
+  readonly schema: string | null;
+  /** Message naming the record and the schema or the binding, with the reason. */
   readonly message: string;
 }
 
@@ -195,6 +204,10 @@ export class RecordIndexService implements RecordIdentifiers {
       .mismatches()
       .filter(({ path }) => indexed(path))
       .map((mismatch) => mismatchProblem(mismatch, bindingKey));
+    const invalid = this.binding
+      .invalidBindings()
+      .filter(({ path }) => indexed(path))
+      .map(invalidProblem);
     const unreadable = (await this.index.schemaProblems())
       .filter((problem) => problem.kind === UNREADABLE_SCHEMA)
       .flatMap((problem) =>
@@ -203,7 +216,7 @@ export class RecordIndexService implements RecordIdentifiers {
           .filter(indexed)
           .map((path) => unreadableProblem(path, problem)),
       );
-    return byPath([...mismatches, ...unreadable]);
+    return byPath([...mismatches, ...invalid, ...unreadable]);
   }
 
   /**
@@ -419,6 +432,20 @@ function mismatchProblem(mismatch: ContractMismatch, bindingKey: string): Bindin
       `The index reads the record \`${path}\` as unbound, and takes its identifier from the ` +
       `default key \`${IDENTIFIER_KEY}\`, since the record names the contract \`${contract}\` ` +
       `under \`${bindingKey}\`, while its schema \`${schema}\` declares ${written} there.`,
+  };
+}
+
+/** Problem of a record left unbound by its binding `invalid`, which does not resolve. */
+function invalidProblem(invalid: InvalidBinding): BindingProblem {
+  const { path, reference, reason } = invalid;
+  return {
+    kind: INVALID_BINDING,
+    path,
+    schema: null,
+    message:
+      `The index reads the record \`${path}\` as unbound, and takes its identifier from the ` +
+      `default key \`${IDENTIFIER_KEY}\`, since its binding \`${reference}\` does not resolve: ` +
+      `${reason.replace(/\.$/u, "")}.`,
   };
 }
 

@@ -55,7 +55,12 @@ export {
 } from "./instance-session";
 export { ValidationService, type ValidationReport } from "./validation-service";
 export { CustomCheckerService } from "./custom-checker-service";
-export { CONTRACT_MISMATCH, RecordIndexService, type BindingProblem } from "./record-index-service";
+export {
+  CONTRACT_MISMATCH,
+  INVALID_BINDING,
+  RecordIndexService,
+  type BindingProblem,
+} from "./record-index-service";
 export { BindingService } from "./binding-service";
 export { RegistryReader, type RegistryState, type RegistryStateDefect } from "./registry-reader";
 export {
