@@ -7,30 +7,37 @@
  * measured in two independent contexts:
  *
  * - small synthetic schemas exercise the detection of each guidance class;
- * - the optional Gnomon corpus test loads Gnomon's generated contract through its version 2
- *   registry, so Ekphrasis never copies Gnomon's field guidance into its fixtures.
+ * - the optional corpus test loads the contracts of a consumer through the registry that its
+ *   configuration names (`tests/support/consumer.ts`), and reads its templates from the folder
+ *   that `EKPHRASIS_TEMPLATES` names, so Ekphrasis never copies the field guidance of a consumer
+ *   into its fixtures.
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import { DEFAULT_SETTINGS, RegistryReader } from "../../src/application";
+import { RegistryReader, type EkphrasisSettings } from "../../src/application";
 import { FileSchemaLoader, YamlDocumentParser } from "../../src/infrastructure";
+import {
+  CONFIGURATION_VARIABLE,
+  CORPUS_VARIABLE,
+  consumerSettings,
+  corpusRoot,
+} from "../support/consumer";
 import { DirectoryFileSource } from "../support/fixture-vault";
 import { schemaSet } from "../support/schemas";
 import { guidanceGaps, listedValues } from "../support/template-guidance";
-import { CORPUS_VARIABLE } from "../support/yaml-files";
 
-const TEMPLATES = "src/gnomon/data/templates";
-const REGISTRY = "specs/schema-registry.yml";
-const corpusRoot = process.env[CORPUS_VARIABLE];
-const templatesPath = corpusRoot === undefined ? null : join(corpusRoot, TEMPLATES);
-const registryPath = corpusRoot === undefined ? null : join(corpusRoot, REGISTRY);
-const hasGnomonContracts =
+/** Environment variable naming the folder of the templates of the consumer. */
+const TEMPLATES_VARIABLE = "EKPHRASIS_TEMPLATES";
+const templatesPath = process.env[TEMPLATES_VARIABLE] || null;
+const settings = corpusRoot === null ? null : consumerSettings();
+const hasTemplates =
+  corpusRoot !== null &&
+  settings !== null &&
+  settings.schemaRegistry !== "" &&
   templatesPath !== null &&
-  registryPath !== null &&
-  existsSync(templatesPath) &&
-  existsSync(registryPath);
+  existsSync(templatesPath);
 
 const GUIDANCE_SCHEMA = schemaSet({
   "guidance.schema.json": {
@@ -115,32 +122,36 @@ describe("guidance of a form", () => {
   });
 });
 
-describe.skipIf(!hasGnomonContracts)(`gnomon contracts named by ${CORPUS_VARIABLE}`, () => {
-  it("carries every instruction, admitted value, and example of every editable template", async () => {
-    const root = corpusRoot ?? "";
-    const files = new DirectoryFileSource(root);
-    const settings = () => ({ ...DEFAULT_SETTINGS, schemaRegistry: REGISTRY });
-    const registry = new RegistryReader(new YamlDocumentParser(), files, settings);
-    const state = await registry.read();
-    expect(state.status).toBe("read");
-    if (state.status !== "read" || templatesPath === null) return;
-    const failures: string[] = [];
-    for (const name of readdirSync(templatesPath).filter((entry) => entry.endsWith(".yml"))) {
-      const text = readFileSync(join(templatesPath, name), "utf8");
-      const identifier = (parse(text) as { _schema?: unknown })._schema;
-      if (typeof identifier !== "string") {
-        failures.push(`${name}: template names no contract`);
-        continue;
+describe.skipIf(!hasTemplates)(
+  `templates of ${TEMPLATES_VARIABLE}, by ${CONFIGURATION_VARIABLE} on ${CORPUS_VARIABLE}`,
+  () => {
+    it("carries every instruction, admitted value, and example of every editable template", async () => {
+      if (corpusRoot === null || settings === null || templatesPath === null) return;
+      const files = new DirectoryFileSource(corpusRoot);
+      const current = (): EkphrasisSettings => settings;
+      const registry = new RegistryReader(new YamlDocumentParser(), files, current);
+      const state = await registry.read();
+      expect(state.status).toBe("read");
+      if (state.status !== "read") return;
+      const key = settings.bindingKey;
+      const failures: string[] = [];
+      for (const name of readdirSync(templatesPath).filter((entry) => entry.endsWith(".yml"))) {
+        const text = readFileSync(join(templatesPath, name), "utf8");
+        const identifier = (parse(text) as Record<string, unknown> | null)?.[key];
+        if (typeof identifier !== "string") {
+          failures.push(`${name}: template names no contract`);
+          continue;
+        }
+        const schemaPath = state.registry.schemas.get(identifier);
+        if (schemaPath === undefined) {
+          failures.push(`${name}: registry does not resolve ${identifier}`);
+          continue;
+        }
+        const schemas = await new FileSchemaLoader(files, registry).load(schemaPath);
+        const gaps = guidanceGaps(schemas, text).filter((gap) => gap.path !== key);
+        failures.push(...gaps.map((gap) => `${name}:${gap.path}: ${gap.missing} (${gap.detail})`));
       }
-      const schemaPath = state.registry.schemas.get(identifier);
-      if (schemaPath === undefined) {
-        failures.push(`${name}: registry does not resolve ${identifier}`);
-        continue;
-      }
-      const schemas = await new FileSchemaLoader(files, registry).load(schemaPath);
-      const gaps = guidanceGaps(schemas, text).filter((gap) => gap.path !== "_schema");
-      failures.push(...gaps.map((gap) => `${name}:${gap.path}: ${gap.missing} (${gap.detail})`));
-    }
-    expect(failures, failures.join("\n")).toEqual([]);
-  });
-});
+      expect(failures, failures.join("\n")).toEqual([]);
+    });
+  },
+);

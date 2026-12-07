@@ -1,20 +1,17 @@
 /**
- * Optional corpus test of the setup diagnostic, on the Gnomon checkout named by the environment
- * variable `EKPHRASIS_CORPUS`, with the interpreter named by `EKPHRASIS_CHECKER_PYTHON`. Gnomon is
- * configured here, as a researcher configures it in the settings; the runtime source names no
- * consumer project.
+ * Optional corpus test of the setup diagnostic, on the records of a consumer, with the values
+ * that the consumer supplies (`tests/support/consumer.ts`): its corpus, its configuration of
+ * Ekphrasis, whose registrations hold the commands of its checkers, and the interpreter of those
+ * checkers. The runtime source names no consumer project.
  *
- * The opened record is the first model record of the corpus. The folder of that record is copied
- * into a temporary folder, on which the configured command runs, so that the checkout is never
- * written. The diagnostic must pass the schema and record checks, run the Gnomon command once,
- * read a valid findings log, and report the measured duration against the timeout.
+ * The opened record is the first record of the corpus that an instance checker of the
+ * configuration checks. The diagnostic must pass the checks of the registry and of the record,
+ * run each checker that selects the record once, read a valid findings log, and report the
+ * measured duration against the timeout. The command runs on the corpus as the plugin runs it.
  */
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_SETTINGS,
   FormService,
   RegistryReader,
   reportText,
@@ -27,76 +24,88 @@ import {
   PythonSetupProbe,
   YamlDocumentParser,
 } from "../../src/infrastructure";
-import { diskVault } from "../support/disk-vault";
 import {
   CHECKER_PYTHON_VARIABLE,
-  GNOMON_CHECKER,
-  GNOMON_REGISTRY,
-} from "../support/gnomon-checker";
+  CONFIGURATION_VARIABLE,
+  CORPUS_VARIABLE,
+  boundRecords,
+  checkerPython,
+  consumerSettings,
+  corpusRoot,
+  selects,
+} from "../support/consumer";
+import { diskVault } from "../support/disk-vault";
 import { createValidation } from "../support/validation";
-import { CORPUS_VARIABLE, readYamlFiles } from "../support/yaml-files";
 
-const corpusRoot = process.env[CORPUS_VARIABLE];
-const interpreter = process.env[CHECKER_PYTHON_VARIABLE];
-const ready = corpusRoot !== undefined && interpreter !== undefined;
-const copy = mkdtempSync(join(tmpdir(), "ekphrasis-gnomon-diagnostic-"));
+const settings = corpusRoot === null ? null : consumerSettings();
+const instanceCheckers = (settings?.customCheckers ?? []).filter(
+  (registration) => (registration.schemas ?? []).length > 0,
+);
+const ready =
+  corpusRoot !== null && settings !== null && checkerPython !== null && instanceCheckers.length > 0;
 
-afterAll(() => rmSync(copy, { recursive: true, force: true }));
+describe.skipIf(!ready)(
+  `Setup diagnostic with ${CONFIGURATION_VARIABLE} on ${CORPUS_VARIABLE}, run by ${CHECKER_PYTHON_VARIABLE}`,
+  () => {
+    it("passes the checks of the registry, and measures each checker of the record once", async () => {
+      const root = corpusRoot;
+      if (root === null || settings === null) return;
+      const [record] = await boundRecords(
+        root,
+        settings,
+        ({ reference }) => instanceCheckers.some((checker) => selects(checker, reference)),
+        1,
+      );
+      expect(record, "the corpus holds a record that an instance checker checks").toBeDefined();
+      if (record === undefined) return;
+      const selected = instanceCheckers.filter((checker) => selects(checker, record.reference));
 
-describe.skipIf(!ready)(`Setup diagnostic on the corpus named by ${CORPUS_VARIABLE}`, () => {
-  it("passes the schema checks of the Gnomon registry, and measures the Gnomon checker once", async () => {
-    if (corpusRoot === undefined || interpreter === undefined) return;
-    const record = readYamlFiles(corpusRoot).find((file) =>
-      /^_schema:\s*["']?gnomon:model@/m.test(file.text),
-    );
-    expect(record, "the corpus holds a model record").toBeDefined();
-    if (record === undefined) return;
-    const folder = join(copy, "inquiry");
-    cpSync(join(corpusRoot, dirname(record.name)), folder, { recursive: true });
+      const current = (): EkphrasisSettings => settings;
+      const parser = new YamlDocumentParser();
+      const { files, inspector } = diskVault(root, current);
+      const registry = new RegistryReader(parser, files, current);
+      const loader = new FileSchemaLoader(files, registry);
+      const state = await new FormService(parser, loader, createValidation(), current, files).open(
+        record.name,
+        record.text,
+      );
+      const report = await runSetupDiagnostic({
+        settings,
+        desktop: true,
+        record: { path: record.name, text: record.text, state },
+        registry,
+        files,
+        parser,
+        loader,
+        validator: new AjvSchemaValidator(),
+        vault: inspector,
+        probe: new PythonSetupProbe(),
+        loadedAt: Date.now() + 60_000,
+        resolveFile: (path) => join(root, path),
+        now: () => Date.now(),
+      });
+      console.info(reportText(report));
 
-    const settings: EkphrasisSettings = {
-      ...DEFAULT_SETTINGS,
-      schemaRegistry: GNOMON_REGISTRY,
-      pythonInterpreter: interpreter,
-      customCheckers: [GNOMON_CHECKER],
-    };
-    const current = (): EkphrasisSettings => settings;
-    const parser = new YamlDocumentParser();
-    const { files, inspector } = diskVault(corpusRoot, current);
-    const registry = new RegistryReader(parser, files, current);
-    const loader = new FileSchemaLoader(files, registry);
-    const state = await new FormService(parser, loader, createValidation(), current, files).open(
-      record.name,
-      record.text,
-    );
-    const report = await runSetupDiagnostic({
-      settings,
-      desktop: true,
-      record: { path: record.name, text: record.text, state },
-      registry,
-      files,
-      parser,
-      loader,
-      validator: new AjvSchemaValidator(),
-      vault: inspector,
-      probe: new PythonSetupProbe(),
-      loadedAt: Date.now() + 60_000,
-      resolveFile: (path) =>
-        path === record.name ? join(folder, path.split("/").at(-1) ?? "") : join(corpusRoot, path),
-      now: () => Date.now(),
-    });
-    console.info(reportText(report));
-
-    const failing = report.checks.filter(({ status }) => status === "fail");
-    expect(failing.map(({ id, observed }) => `${id}: ${observed}`)).toEqual(
-      report.checks
-        .filter(({ id, status }) => status === "fail" && id.startsWith("checker.duration:"))
-        .map(({ id, observed }) => `${id}: ${observed}`),
-    );
-    for (const id of ["registry.read", "registry.contracts", "registry.resources", "record.form"]) {
-      expect(report.checks.find((check) => check.id === id)?.status, id).toBe("pass");
-    }
-    expect(report.checks.find(({ id }) => id === "checker.report:gnomon")?.status).toBe("pass");
-    expect(report.checks.find(({ id }) => id === "checker.duration:gnomon")).toBeDefined();
-  }, 180_000);
-});
+      const failing = report.checks.filter(({ status }) => status === "fail");
+      expect(failing.map(({ id, observed }) => `${id}: ${observed}`)).toEqual(
+        report.checks
+          .filter(({ id, status }) => status === "fail" && id.startsWith("checker.duration:"))
+          .map(({ id, observed }) => `${id}: ${observed}`),
+      );
+      for (const id of [
+        "registry.read",
+        "registry.contracts",
+        "registry.resources",
+        "record.form",
+      ]) {
+        expect(report.checks.find((check) => check.id === id)?.status, id).toBe("pass");
+      }
+      for (const { name } of selected) {
+        expect(report.checks.find(({ id }) => id === `checker.report:${name}`)?.status).toBe(
+          "pass",
+        );
+        expect(report.checks.find(({ id }) => id === `checker.duration:${name}`)).toBeDefined();
+      }
+    }, 180_000);
+  },
+);
