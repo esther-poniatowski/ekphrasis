@@ -105,7 +105,6 @@ def source_state(
             "label": "Source state",
             "value": "current",
             "description": "The stored source state matches the current source records.",
-            "result_class": "generated-artifact freshness",
         }]
     return [{
         "message": (
@@ -114,8 +113,6 @@ def source_state(
         ),
         "pointer": pointer,
         "severity": "warning",
-        "result_class": "generated-artifact freshness",
-        "repair_condition": "Regenerate the file from the current source records.",
     }]
 
 
@@ -151,7 +148,9 @@ def _pointer_value(instance, pointer):
 
 def _log_issues(log, base, file):
     """Located issues of the results of log on file, with one warning per notification of a
-    run declared unsuccessful; a relative artifact URI resolves against base."""
+    run declared unsuccessful; a relative artifact URI resolves against base. Each issue keeps
+    the name of its logical location, its discriminator and its properties as the log wrote them:
+    the host reads the name through the findings profile of Elenchos."""
     target = os.path.realpath(file)
     issues = []
     for run in log.get("runs") or []:
@@ -172,25 +171,15 @@ def _log_issues(log, base, file):
             artifact = (location.get("physicalLocation") or {}).get("artifactLocation") or {}
             if _artifact_path(artifact, base, bases) != target:
                 continue
-            logical = (location.get("logicalLocations") or [{}])[0].get("name") or ""
-            locus = logical.partition("#")[2]
             issue = {
                 "message": (result.get("message") or {}).get("text") or "",
                 "severity": "error" if result.get("level", "warning") == "error" else "warning",
+                "location": (location.get("logicalLocations") or [{}])[0].get("name") or "",
+                "properties": _statements(result.get("properties") or {}),
             }
-            issue["pointer" if locus == "" or locus.startswith("/") else "locus"] = locus
-            properties = result.get("properties") or {}
-
-            def bag(name):
-                return properties.get(driver + "/" + name, properties.get(name))
-
             optional = {
                 "rule": result.get("ruleId"),
                 "discriminator": (result.get("partialFingerprints") or {}).get("discriminator/v1"),
-                "controlled_by": bag("controllingDecision"),
-                "result_class": bag("resultClass"),
-                "repair_condition": bag("repairCondition"),
-                "documentation_target": bag("documentationTarget"),
                 "source_file": artifact.get("uri"),
             }
             issue.update({key: item for key, item in optional.items() if isinstance(item, str)})
@@ -219,15 +208,28 @@ def _log_contexts(log, property_name):
                 "kind": "context",
                 "label": entry.get("label"),
                 "value": entry.get("value"),
+                "properties": _statements(
+                    {key: item for key, item in entry.items() if key not in _CONTEXT_KEYS}
+                ),
             }
-            optional = {
-                "description": entry.get("description"),
-                "result_class": entry.get("resultClass"),
-                "documentation_target": entry.get("documentationTarget"),
-            }
-            context.update({key: item for key, item in optional.items() if isinstance(item, str)})
+            if isinstance(entry.get("description"), str):
+                context["description"] = entry["description"]
             contexts.append(context)
     return contexts
+
+
+_CONTEXT_KEYS = ("label", "value", "description")
+
+
+def _statements(properties):
+    """Each property as the host displays it: its name, and its value as written when a string,
+    else as JSON text. The names and the values belong to the tool, so none is interpreted."""
+    if not isinstance(properties, dict):
+        return {}
+    return {
+        str(name): value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+        for name, value in properties.items()
+    }
 
 
 _FINDINGS = types.ModuleType("${FINDINGS_LOG_CHECKER.module}")

@@ -132,13 +132,15 @@
   color: var(--text-muted);
 }
 
+/* Statements of the checker about one context: one line each, its name then its value. */
 .ekphrasis-checker-context-origin {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--size-4-2);
   margin-top: var(--size-2-1);
   color: var(--text-faint);
   font-size: var(--font-ui-smaller);
+}
+
+.ekphrasis-checker-context-property {
+  display: block;
 }
 
 /* Warnings about the schema, framed like a warning callout of the theme. */
@@ -174,8 +176,8 @@
   margin-right: var(--size-4-2);
 }
 
-/* Classification and guidance of an issue reported by an external tool: one line each, below its
-   message, in the colour of secondary text, so the message stays the first thing read. */
+/* Rule and statements of an issue reported by an external tool: one line each, below its message,
+   in the colour of secondary text, so the message stays the first thing read. */
 .ekphrasis-issue-origin {
   display: block;
   color: var(--text-muted);

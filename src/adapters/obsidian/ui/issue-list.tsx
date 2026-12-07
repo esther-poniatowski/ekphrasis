@@ -33,9 +33,9 @@ export function countPhrase(counts: Readonly<Record<IssueMark, number>>): string
 /**
  * Issues of one field or key, below its control. With `withPaths`, each issue is preceded by its
  * field path, for the issues displayed away from their field, and the messages start in one
- * column, after the longest path. An issue reported by an external tool is followed by the
- * classification and the guidance of that tool, and, away from its field, by its location as the
- * tool wrote it.
+ * column, after the longest path. An issue reported by an external tool is followed by its rule
+ * and the statements of that tool, and, away from its field, by its location as the tool wrote
+ * it.
  */
 export function IssueList({
   issues,
@@ -64,7 +64,7 @@ export function IssueList({
   );
 }
 
-/** Classification, guidance and, when `withLocus` holds, location of an external issue. */
+/** Rule, statements and, when `withLocus` holds, location of an external issue. */
 function IssueOriginLines({
   origin,
   withLocus,
@@ -72,27 +72,16 @@ function IssueOriginLines({
   readonly origin: IssueOrigin;
   readonly withLocus: boolean;
 }): JSX.Element {
-  const { rule, resultClass, repairCondition, documentationTarget, locus, discriminator } = origin;
+  const { rule, properties, locus, discriminator } = origin;
   return (
     <span class="ekphrasis-issue-origin">
-      {(rule !== undefined || resultClass !== undefined) && (
+      {rule !== undefined && (
         <span class="ekphrasis-issue-origin-line ekphrasis-issue-rule">
-          {rule !== undefined && <code>{rule}</code>}
-          {rule !== undefined && resultClass !== undefined && " · "}
-          {resultClass}
+          <code>{rule}</code>
         </span>
       )}
-      {repairCondition !== undefined && (
-        <span class="ekphrasis-issue-origin-line ekphrasis-issue-repair">
-          {"Repair: "}
-          <InlineText text={repairCondition} />
-        </span>
-      )}
-      {documentationTarget !== undefined && (
-        <span class="ekphrasis-issue-origin-line ekphrasis-issue-documentation">
-          {"Documentation: "}
-          <code>{documentationTarget}</code>
-        </span>
+      {properties !== undefined && (
+        <PropertyLines properties={properties} lineClass="ekphrasis-issue-origin-line" />
       )}
       {withLocus && locus !== undefined && (
         <span class="ekphrasis-issue-origin-line ekphrasis-issue-locus">
@@ -107,6 +96,30 @@ function IssueOriginLines({
         </span>
       )}
     </span>
+  );
+}
+
+/**
+ * Statements of an external tool, one line each: the name under which the tool wrote the
+ * statement, then its value. The form interprets neither, whatever tool wrote them.
+ */
+export function PropertyLines({
+  properties,
+  lineClass,
+}: {
+  readonly properties: Readonly<Record<string, string>>;
+  readonly lineClass: string;
+}): JSX.Element {
+  return (
+    <>
+      {Object.entries(properties).map(([name, value]) => (
+        <span key={name} class={`${lineClass} ekphrasis-tool-property`} data-property={name}>
+          <code class="ekphrasis-tool-property-name">{name}</code>
+          {": "}
+          <InlineText text={value} />
+        </span>
+      ))}
+    </>
   );
 }
 

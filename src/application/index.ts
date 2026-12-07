@@ -10,6 +10,7 @@ export type {
   DocumentParser,
   FileSource,
   CheckerContext,
+  CheckerProperties,
   CustomCheckerCall,
   CustomCheckerContext,
   CustomCheckerIssue,

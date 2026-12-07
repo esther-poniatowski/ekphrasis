@@ -114,7 +114,7 @@ async function expectStopped(pids: readonly number[]): Promise<void> {
 /** Asserts that a later call starts a fresh runner and returns the issue of the log. */
 async function expectRecovery(runner: PythonCheckerProcess): Promise<void> {
   await expect(findings(runner, "ok")).resolves.toEqual([
-    expect.objectContaining({ message: "The title is wrong.", pointer: "/title" }),
+    expect.objectContaining({ message: "The title is wrong.", location: "record#/title" }),
   ]);
 }
 

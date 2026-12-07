@@ -136,7 +136,7 @@ describe("the Python probe of the setup diagnostic", () => {
           {
             message: "The title is wrong.",
             severity: "error",
-            pointer: "/title",
+            location: "record#/title",
             rule: "fake.rule",
           },
         ],

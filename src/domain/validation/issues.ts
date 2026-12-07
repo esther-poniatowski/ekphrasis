@@ -33,24 +33,20 @@ export interface Issue {
 
 /**
  * What an external tool states about one of its findings, beyond its message and its severity.
- * Each value is kept as the tool wrote it, so the form presents the tool's own classification
- * and guidance, and holds no copy of its rules.
+ * Each value is kept as the tool wrote it, so the form presents the statements of the tool and
+ * holds no copy of its rules or of the names of its properties.
  */
 export interface IssueOrigin {
   /** Identifier of the rule of the tool, such as `vocabulary/unresolved`. */
   readonly rule?: string;
-  /** Class of result named by the tool, such as `method-conformance finding`. */
-  readonly resultClass?: string;
-  /** State of the record that resolves the finding. */
-  readonly repairCondition?: string;
-  /** Documentation that states the requirement, as the tool names it. */
-  readonly documentationTarget?: string;
   /** File named by the tool, as it wrote the path. */
   readonly sourceFile?: string;
   /** Location as the tool wrote it, such as a JSON Pointer. */
   readonly locus?: string;
-  /** Content separating two findings of one rule at one locus. */
+  /** Offending content separating two findings of one rule at one locus. */
   readonly discriminator?: string;
+  /** Further statements of the tool, by the names under which it wrote them. */
+  readonly properties?: Readonly<Record<string, string>>;
 }
 
 /**

@@ -2,6 +2,7 @@
 import type { JSX } from "preact";
 import type { CheckerContext } from "../../../application";
 import { InlineText } from "./inline-text";
+import { PropertyLines } from "./issue-list";
 
 export function CheckerContexts({
   contexts,
@@ -26,12 +27,12 @@ export function CheckerContexts({
               <InlineText text={context.description} />
             </div>
           )}
-          {(context.resultClass !== undefined || context.documentationTarget !== undefined) && (
+          {context.properties !== undefined && (
             <div class="ekphrasis-checker-context-origin">
-              {context.resultClass !== undefined && <span>{context.resultClass}</span>}
-              {context.documentationTarget !== undefined && (
-                <code>{context.documentationTarget}</code>
-              )}
+              <PropertyLines
+                properties={context.properties}
+                lineClass="ekphrasis-checker-context-property"
+              />
             </div>
           )}
         </div>

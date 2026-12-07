@@ -82,7 +82,6 @@ export {
   type IssuePlace,
   type Severity,
 } from "./validation/issues";
-export { isJsonPointer, locateFinding } from "./validation/finding-location";
 export {
   issuesFromValidatorErrors,
   pathOfPointer,

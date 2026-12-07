@@ -5,16 +5,14 @@
  * the current runner, the reason it is missing, and the instance path for the local machine.
  */
 import { FieldPathError, parseFieldPath } from "@anagraphe/read";
+import { ProfileError, resolveLocus, splitLocationName } from "@elenchos/profile";
 import {
   fieldChain,
   GlobPattern,
   InstanceData,
   UnfilledValues,
   isJsonObject,
-  isJsonPointer,
   issue,
-  locateFinding,
-  pathOfPointer,
   parseDeclaration,
   type Field,
   type FormModel,
@@ -208,10 +206,9 @@ function contextOf(item: CustomCheckerContext, checker: string): CheckerContext 
     label: item.label,
     value: item.value,
     ...(item.description === undefined ? {} : { description: item.description }),
-    ...(item.result_class === undefined ? {} : { resultClass: item.result_class }),
-    ...(item.documentation_target === undefined
+    ...(item.properties === undefined || Object.keys(item.properties).length === 0
       ? {}
-      : { documentationTarget: item.documentation_target }),
+      : { properties: item.properties }),
   };
 }
 
@@ -223,10 +220,11 @@ function selects(registration: CustomCheckerRegistration, schema: string): boole
 
 /**
  * Issue of one returned item. A string stays at the declaring field. A located item takes its own
- * place: a field path, or a JSON Pointer refined by its discriminator; an item whose location is
- * no JSON Pointer stays at the root, with that location kept in its origin. An error at a field of
- * the form left unfilled reports a missing field, as for the built-in checks; at a path designating
- * no field, it reports an invalid value.
+ * place: a field path, a JSON Pointer, or the locus of the name of a logical location, which the
+ * findings profile of Elenchos reads and resolves, keyed entries included. An item whose locus
+ * names no node of a document, such as a typed locus, stays at the root, with its locus kept in
+ * its origin. An error at a field of the form left unfilled reports a missing field, as for the
+ * built-in checks; at a path designating no field, it reports an invalid value.
  */
 function convert(
   returned: CustomCheckerIssue,
@@ -240,17 +238,19 @@ function convert(
     });
   }
   let path: YamlPath;
+  let locus: string | undefined;
   try {
-    path = locationOf(returned, root, data.value);
+    locus = locusOf(returned);
+    path = returned.path !== undefined ? parseFieldPath(returned.path) : placeOf(locus, data.value);
   } catch (error) {
-    if (!(error instanceof FieldPathError)) throw error;
+    if (!(error instanceof FieldPathError || error instanceof ProfileError)) throw error;
     return issue(placement.declaringPath, placement.checker, error.message, {
       severity: placement.severity,
     });
   }
   const severity = placement.severityFixed ? placement.severity : returned.severity;
-  const origin = originOf(returned);
-  const controlledBy = controllingDecisionOf(returned, root, data.value);
+  const origin = originOf(returned, locus);
+  const controlledBy = controllingFieldOf(returned, root, data.value);
   const unfilledField = path.length > 0 && fieldChain(root, path) !== null && !data.isFilled(path);
   return issue(path, placement.checker, placement.message ?? returned.message, {
     severity,
@@ -260,44 +260,68 @@ function convert(
   });
 }
 
+/**
+ * Locus of a located item: the locus of its logical location, else its pointer, else its locus of
+ * another form; `undefined` for an item located by a field path.
+ *
+ * @throws ProfileError When the name of the logical location is one that no producer writes.
+ */
+function locusOf(returned: LocatedCheckerIssue): string | undefined {
+  if (returned.path !== undefined) return undefined;
+  if (returned.location !== undefined) return splitLocationName(returned.location).locus;
+  return returned.pointer ?? returned.locus;
+}
+
+/**
+ * Field path of the node that `locus` names in `instance`, or the root when the locus names no
+ * node of a document. Below the deepest node reached, the tokens left name fields absent from the
+ * instance, such as a required field left unfilled, so they extend the path; under a list, a
+ * token left names no entry, so the path stops at the list.
+ */
+function placeOf(locus: string | undefined, instance: JsonValue): YamlPath {
+  if (locus === undefined) return [];
+  let resolution;
+  try {
+    resolution = resolveLocus(instance, locus);
+  } catch (error) {
+    if (error instanceof TypeError) return [];
+    throw error;
+  }
+  if (resolution === null) return [];
+  const reached = valueAt(instance, resolution.path);
+  return Array.isArray(reached) ? resolution.path : [...resolution.path, ...resolution.unresolved];
+}
+
+/** Node of `instance` at the positional path `path`, which designates an existing node. */
+function valueAt(instance: JsonValue, path: YamlPath): JsonValue | undefined {
+  let current: JsonValue | undefined = instance;
+  for (const segment of path) {
+    current = (current as Record<string | number, JsonValue> | undefined)?.[segment];
+  }
+  return current;
+}
+
 /** Existing form field whose value or presence activates `returned`, when the checker names one. */
-function controllingDecisionOf(
+function controllingFieldOf(
   returned: LocatedCheckerIssue,
   root: Field,
   instance: JsonValue,
 ): YamlPath | undefined {
-  if (returned.controlled_by === undefined || !isJsonPointer(returned.controlled_by)) {
-    return undefined;
-  }
-  const path = pathOfPointer(returned.controlled_by, instance);
+  if (returned.controlled_by === undefined) return undefined;
+  const path = placeOf(returned.controlled_by, instance);
   return path.length > 0 && fieldChain(root, path) !== null ? path : undefined;
 }
 
-/** Field path at which a located item displays. */
-function locationOf(returned: LocatedCheckerIssue, root: Field, instance: JsonValue): YamlPath {
-  if (returned.path !== undefined) return parseFieldPath(returned.path);
-  if (returned.pointer !== undefined && isJsonPointer(returned.pointer)) {
-    return locateFinding(root, instance, returned.pointer, returned.discriminator ?? "");
-  }
-  return [];
-}
-
-/** Classification, guidance and original location of a located item, or `null` without any. */
-function originOf(returned: LocatedCheckerIssue): IssueOrigin | null {
+/** Statements of a located item beside its message, or `null` without any. */
+function originOf(returned: LocatedCheckerIssue, locus: string | undefined): IssueOrigin | null {
   const origin: IssueOrigin = {
     ...(returned.rule === undefined ? {} : { rule: returned.rule }),
-    ...(returned.result_class === undefined ? {} : { resultClass: returned.result_class }),
-    ...(returned.repair_condition === undefined
-      ? {}
-      : { repairCondition: returned.repair_condition }),
-    ...(returned.documentation_target === undefined
-      ? {}
-      : { documentationTarget: returned.documentation_target }),
     ...(returned.source_file === undefined ? {} : { sourceFile: returned.source_file }),
-    ...((returned.locus ?? returned.pointer) === undefined
-      ? {}
-      : { locus: returned.locus ?? returned.pointer }),
+    ...(locus === undefined ? {} : { locus }),
     ...(returned.discriminator === undefined ? {} : { discriminator: returned.discriminator }),
+    ...(returned.properties === undefined || Object.keys(returned.properties).length === 0
+      ? {}
+      : { properties: returned.properties }),
   };
   return Object.keys(origin).length === 0 ? null : origin;
 }

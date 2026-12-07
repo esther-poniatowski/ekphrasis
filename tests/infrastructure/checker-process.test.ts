@@ -237,23 +237,19 @@ describe("built-in findings log checker", () => {
       "    'properties': {'tool/validationContext': [{",
       "        'label': 'Completion target', 'value': 'question-typed',",
       "        'description': 'Checks completion through the typed question.',",
-      "        'resultClass': 'computed inquiry diagnosis',",
-      "        'documentationTarget': 'docs/scopes.md#question-typed'}, {",
+      "        'class': 'diagnosis', 'documentation': 'docs/scopes.md'}, {",
       "        'label': 'Clean result',",
       "        'value': 'structural and method conformance only',",
-      "        'description': 'The check establishes no truth, warrant or acceptance.',",
-      "        'documentationTarget': 'docs/results.md'}]},",
+      "        'description': 'The check establishes no truth, warrant or acceptance.'}]},",
       "    'invocations': [{'executionSuccessful': False, 'toolExecutionNotifications': [",
       "        {'level': 'error', 'message': {'text': 'a record could not be read'}}]}],",
       "    'results': [",
       "        {'ruleId': 'area/unresolved', 'level': 'error',",
       "         'message': {'text': 'laws.expression -> zz'},",
-      "         'locations': located('record.yml', 'id:rec.a#/laws'),",
-      "         'partialFingerprints': {'discriminator/v1': 'f/expression/zz'},",
-      "         'properties': {'tool/resultClass': 'method-conformance finding',",
-      "                        'tool/controllingDecision': '/title',",
-      "                        'repairCondition': 'Every identifier resolves.',",
-      "                        'documentationTarget': 'docs/rules.md'}},",
+      "         'locations': located('record.yml', 'id:rec%23a#/laws/symbol=f/expression'),",
+      "         'partialFingerprints': {'discriminator/v1': 'zz'},",
+      "         'properties': {'tool/class': 'conformance',",
+      "                        'tool/related': ['/title', 2]}},",
       "        {'ruleId': 'area/term', 'level': 'note', 'message': {'text': 'Typed'},",
       "         'locations': located('record.yml', 'id:rec.a#term:glossary')},",
       "        {'ruleId': 'area/other', 'level': 'error', 'message': {'text': 'Elsewhere'},",
@@ -297,7 +293,7 @@ describe("built-in findings log checker", () => {
     });
   }
 
-  it("returns the results on the checked file with their location and guidance", async () => {
+  it("returns the results on the checked file with their location name and properties as written", async () => {
     await expect(run([toolPath, "{folder}"])).resolves.toEqual([
       {
         message: "tool did not complete its run: a record could not be read",
@@ -307,21 +303,19 @@ describe("built-in findings log checker", () => {
       {
         message: "laws.expression -> zz",
         severity: "error",
-        pointer: "/laws",
+        location: "id:rec%23a#/laws/symbol=f/expression",
         rule: "area/unresolved",
-        discriminator: "f/expression/zz",
-        controlled_by: "/title",
-        result_class: "method-conformance finding",
-        repair_condition: "Every identifier resolves.",
-        documentation_target: "docs/rules.md",
+        discriminator: "zz",
         source_file: "record.yml",
+        properties: { "tool/class": "conformance", "tool/related": '["/title", 2]' },
       },
       {
         message: "Typed",
         severity: "warning",
-        locus: "term:glossary",
+        location: "id:rec.a#term:glossary",
         rule: "area/term",
         source_file: "record.yml",
+        properties: {},
       },
     ]);
   });
@@ -333,15 +327,14 @@ describe("built-in findings log checker", () => {
       label: "Completion target",
       value: "question-typed",
       description: "Checks completion through the typed question.",
-      result_class: "computed inquiry diagnosis",
-      documentation_target: "docs/scopes.md#question-typed",
+      properties: { class: "diagnosis", documentation: "docs/scopes.md" },
     });
     expect(returned).toContainEqual({
       kind: "context",
       label: "Clean result",
       value: "structural and method conformance only",
       description: "The check establishes no truth, warrant or acceptance.",
-      documentation_target: "docs/results.md",
+      properties: {},
     });
   });
 
@@ -390,12 +383,11 @@ describe("built-in source-state checker", () => {
         label: "Source state",
         value: "current",
         description: "The stored source state matches the current source records.",
-        result_class: "generated-artifact freshness",
       },
     ]);
   });
 
-  it("locates a stale source state and tells the researcher how to repair it", async () => {
+  it("locates a stale source state and tells the researcher to regenerate the file", async () => {
     await expect(compare("sha256:old", [statePath, "sha256:current"])).resolves.toEqual([
       {
         message:
@@ -403,8 +395,6 @@ describe("built-in source-state checker", () => {
           "source records. Regenerate the file before relying on it.",
         pointer: "/source_state",
         severity: "warning",
-        result_class: "generated-artifact freshness",
-        repair_condition: "Regenerate the file from the current source records.",
       },
     ]);
   });

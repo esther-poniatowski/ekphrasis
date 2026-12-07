@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 /**
  * Findings of an instance checker, returned as a findings log locates them, displayed in the form:
- * each finding at the field that its pointer and its discriminator designate, with the guidance of
- * the tool; a click on the field named by the summary moves the form to that field and focuses its
+ * each finding at the field that the locus of its logical location designates, keyed entries
+ * included, with the statements of the tool; a click on the field named by the summary moves the form to that field and focuses its
  * control; a finding designating no field stays in the summary; and a result computed for a text
  * that a newer text replaced is discarded.
  */
@@ -67,24 +67,22 @@ const REGISTRATION = {
   arguments: { command: ["-m", "tool", "check", "{folder}"] },
 };
 
-/** Finding of the tool on the expression of the law `g`, located as a keyed list locates it. */
+/** Finding of the tool on the expression of the law `g`, located by the keyed token of `g`. */
 const NESTED: CustomCheckerIssue = {
   message: "laws.expression -> zz",
-  pointer: "/laws",
-  discriminator: "g/expression/zz",
+  location: "path:inquiry/record.yml#/laws/symbol=g/expression",
+  discriminator: "zz",
   severity: "error",
   rule: "area/unresolved",
-  result_class: "method-conformance finding",
-  repair_condition: "Every identifier resolves.",
-  documentation_target: "docs/rules.md#^resolution",
   source_file: "inquiry/record.yml",
+  properties: { "tool/class": "conformance", "tool/repair": "Every identifier resolves." },
 };
 
-/** Finding on the citation of the source of `g`, two levels below the entry. */
+/** Finding on the citation of the source of `g`, two levels below the keyed entry. */
 const DEEPER: CustomCheckerIssue = {
   message: "unknown citation notes",
-  pointer: "/laws",
-  discriminator: "g/source/citation/notes",
+  location: "path:inquiry/record.yml#/laws/symbol=g/source/citation",
+  discriminator: "notes",
   severity: "warning",
   rule: "area/citation",
 };
@@ -198,15 +196,14 @@ describe("findings of an instance checker in the form", () => {
           label: "Completion target",
           value: "question-typed",
           description: "Checks completion through the typed question.",
-          result_class: "computed inquiry diagnosis",
-          documentation_target: "docs/scopes.md#question-typed",
+          properties: { "tool/class": "diagnosis", "tool/documentation": "docs/scopes.md" },
         },
         {
           kind: "context",
           label: "Clean result",
           value: "structural and method conformance only",
           description: "The check establishes no truth, warrant or acceptance.",
-          documentation_target: "docs/results.md",
+          properties: { "tool/documentation": "docs/results.md" },
         },
       ]),
     );
@@ -217,8 +214,9 @@ describe("findings of an instance checker in the form", () => {
     );
     expect(element(context, ".ekphrasis-checker-context-value").textContent).toBe("question-typed");
     expect(context.textContent).toContain("Checks completion through the typed question.");
-    expect(context.textContent).toContain("computed inquiry diagnosis");
-    expect(context.textContent).toContain("docs/scopes.md#question-typed");
+    expect(
+      Array.from(context.querySelectorAll(".ekphrasis-tool-property"), (line) => line.textContent),
+    ).toEqual(["tool/class: diagnosis", "tool/documentation: docs/scopes.md"]);
     const contexts = form.container.querySelectorAll(
       '.ekphrasis-checker-context[data-checker="tool"]',
     );
@@ -248,22 +246,17 @@ describe("findings of an instance checker in the form", () => {
     expect(form.session.text).toBe(TEXT);
   });
 
-  it("displays a finding at the field of a collection item, with the guidance of the tool", async () => {
+  it("displays a finding at the keyed entry of a collection, with the statements of the tool", async () => {
     const form = await render(() => Promise.resolve([NESTED, DEEPER]));
 
     const field = element(form.container, '[data-path="laws[1].expression"]');
     const issue = element(field, '.ekphrasis-issue[data-checker="tool"]');
     expect(issue.classList.contains("mod-invalid")).toBe(true);
     expect(issue.textContent).toContain("laws.expression -> zz");
-    expect(element(issue, ".ekphrasis-issue-rule").textContent).toBe(
-      "area/unresolved · method-conformance finding",
-    );
-    expect(element(issue, ".ekphrasis-issue-repair").textContent).toBe(
-      "Repair: Every identifier resolves.",
-    );
-    expect(element(issue, ".ekphrasis-issue-documentation").textContent).toBe(
-      "Documentation: docs/rules.md#^resolution",
-    );
+    expect(element(issue, ".ekphrasis-issue-rule").textContent).toBe("area/unresolved");
+    expect(
+      Array.from(issue.querySelectorAll(".ekphrasis-tool-property"), (line) => line.textContent),
+    ).toEqual(["tool/class: conformance", "tool/repair: Every identifier resolves."]);
     const deeper = element(form.container, '[data-path="laws[1].source.citation"]');
     expect(element(deeper, ".ekphrasis-issue").classList.contains("mod-warning")).toBe(true);
     expect(form.container.querySelector('[data-path="laws[0].expression"] .ekphrasis-issue')).toBe(

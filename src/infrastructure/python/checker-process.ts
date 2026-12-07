@@ -244,7 +244,7 @@ export function checkerIssues(value: unknown): readonly CustomCheckerIssue[] {
 }
 
 /** Keys of a located issue that hold a location: at least one must be present. */
-const LOCATION_KEYS = ["path", "pointer", "locus"] as const;
+const LOCATION_KEYS = ["path", "pointer", "location", "locus"] as const;
 
 /** Optional keys of a located issue, each a string when present. */
 const OPTIONAL_KEYS = [
@@ -252,11 +252,15 @@ const OPTIONAL_KEYS = [
   "discriminator",
   "controlled_by",
   "rule",
-  "result_class",
-  "repair_condition",
-  "documentation_target",
   "source_file",
 ] as const;
+
+/** Whether `value` is absent, or a mapping of names to strings, as the key `properties` holds. */
+function isProperties(value: unknown): boolean {
+  if (value === undefined) return true;
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  return Object.values(value).every((item) => typeof item === "string");
+}
 
 function isCheckerIssue(value: unknown): value is CustomCheckerIssue {
   if (typeof value === "string") return true;
@@ -266,7 +270,8 @@ function isCheckerIssue(value: unknown): value is CustomCheckerIssue {
     typeof issue["message"] === "string" &&
     (issue["severity"] === "error" || issue["severity"] === "warning") &&
     LOCATION_KEYS.some((key) => issue[key] !== undefined) &&
-    OPTIONAL_KEYS.every((key) => issue[key] === undefined || typeof issue[key] === "string")
+    OPTIONAL_KEYS.every((key) => issue[key] === undefined || typeof issue[key] === "string") &&
+    isProperties(issue["properties"])
   );
 }
 
@@ -281,8 +286,7 @@ function isCheckerContext(value: unknown): value is CustomCheckerContext {
     context["kind"] === "context" &&
     typeof context["label"] === "string" &&
     typeof context["value"] === "string" &&
-    ["description", "result_class", "documentation_target"].every(
-      (key) => context[key] === undefined || typeof context[key] === "string",
-    )
+    (context["description"] === undefined || typeof context["description"] === "string") &&
+    isProperties(context["properties"])
   );
 }

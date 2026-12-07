@@ -77,7 +77,7 @@ describe("generated-file freshness", () => {
     );
     expect(issue.classList.contains("mod-warning")).toBe(true);
     expect(issue.textContent).toContain("This generated file is stale");
-    expect(issue.textContent).toContain("Regenerate the file from the current source records.");
+    expect(issue.textContent).toContain("Regenerate the file before relying on it.");
     expect(form.container.querySelector(".ekphrasis-checker-context")).toBeNull();
   });
 });

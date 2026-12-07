@@ -155,8 +155,8 @@ export interface CustomCheckerContext {
   readonly label: string;
   readonly value: string;
   readonly description?: string;
-  readonly result_class?: string;
-  readonly documentation_target?: string;
+  /** Further statements of the checker, each displayed under its name as written. */
+  readonly properties?: CheckerProperties;
 }
 
 /** One item returned by a custom checker. */
@@ -168,32 +168,38 @@ export interface CheckerContext {
   readonly label: string;
   readonly value: string;
   readonly description?: string;
-  readonly resultClass?: string;
-  readonly documentationTarget?: string;
+  readonly properties?: CheckerProperties;
 }
 
 /**
- * Issue located by its checker: by a field path, or by the JSON Pointer of a findings log, which
- * a discriminator may refine. The optional keys carry the classification and the guidance of the
- * tool, which the form displays unchanged.
+ * Statements of a checker about one issue or one context, by name. The names and the values are
+ * those of the checker, so the form displays each one as written and interprets none.
+ */
+export type CheckerProperties = Readonly<Record<string, string>>;
+
+/**
+ * Issue located by its checker: by a field path, by a JSON Pointer, or by the name of the logical
+ * location of a findings log. The optional keys carry what the checker states about the issue,
+ * which the form displays unchanged.
  */
 export interface LocatedCheckerIssue {
   readonly message: string;
-  /** Field path from the root of the instance; one of `path` and `pointer` is present. */
+  /** Field path from the root of the instance; one of the four location keys is present. */
   readonly path?: string;
   /** JSON Pointer (RFC 6901) from the root of the instance. */
   readonly pointer?: string;
+  /** Name of a logical location of a findings log, `<resource>` or `<resource>#<locus>`. */
+  readonly location?: string;
+  /** Location of another form, such as a typed locus, which designates no field. */
+  readonly locus?: string;
   /** JSON Pointer of the field whose value or presence activates this issue. */
   readonly controlled_by?: string;
   readonly severity: Severity;
+  /** Offending content that separates two issues of one rule at one place. */
   readonly discriminator?: string;
-  /** Location as the tool wrote it, when it is no JSON Pointer, such as a typed locus. */
-  readonly locus?: string;
   readonly rule?: string;
-  readonly result_class?: string;
-  readonly repair_condition?: string;
-  readonly documentation_target?: string;
   readonly source_file?: string;
+  readonly properties?: CheckerProperties;
 }
 
 /** Persistent process that invokes only the Python functions registered at construction. */

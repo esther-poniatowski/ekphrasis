@@ -172,10 +172,11 @@ describe("instance checkers", () => {
     runner: CustomCheckerRunner | null,
     reference: string,
     reason?: () => string,
+    record = text,
   ) {
     const schemas = schemaSet({ "record.schema.json": schema });
-    const tree = parser.parse(text);
-    const model = buildFormModel(schemas, tree, text);
+    const tree = parser.parse(record);
+    const model = buildFormModel(schemas, tree, record);
     const service = new CustomCheckerService(
       () => [instanceRegistration],
       () => runner,
@@ -268,18 +269,21 @@ describe("instance checkers", () => {
       Promise.resolve([
         {
           message: "laws.expression -> zz",
-          pointer: "/laws",
-          discriminator: "f/expression/zz",
+          location: "path:inquiry/record.yml#/laws/0/expression",
+          discriminator: "zz",
           severity: "error",
           rule: "area/unresolved",
-          result_class: "method-conformance finding",
-          repair_condition: "Every identifier resolves.",
-          documentation_target: "docs/rules.md#^resolution",
           source_file: "inquiry/record.yml",
+          properties: { "tool/class": "conformance", "tool/repair": "Every identifier resolves." },
         },
-        { message: "No reading", pointer: "/reading", severity: "error" },
+        { message: "No reading", location: "path:inquiry/record.yml#/reading", severity: "error" },
         { message: "Elsewhere", pointer: "/nothing", severity: "error" },
-        { message: "Typed", locus: "term:glossary", severity: "warning" },
+        {
+          message: "Typed",
+          location: "path:inquiry/record.yml#term:glossary",
+          severity: "warning",
+        },
+        { message: "Whole", location: "path:inquiry/record.yml", severity: "warning" },
       ]),
     );
 
@@ -295,12 +299,10 @@ describe("instance checkers", () => {
         message: "laws.expression -> zz",
         origin: {
           rule: "area/unresolved",
-          resultClass: "method-conformance finding",
-          repairCondition: "Every identifier resolves.",
-          documentationTarget: "docs/rules.md#^resolution",
           sourceFile: "inquiry/record.yml",
-          locus: "/laws",
-          discriminator: "f/expression/zz",
+          locus: "/laws/0/expression",
+          discriminator: "zz",
+          properties: { "tool/class": "conformance", "tool/repair": "Every identifier resolves." },
         },
       },
       {
@@ -330,7 +332,87 @@ describe("instance checkers", () => {
         message: "Typed",
         origin: { locus: "term:glossary" },
       },
+      {
+        path: [],
+        id: "",
+        checker: "tool",
+        severity: "warning",
+        missing: false,
+        message: "Whole",
+        origin: { locus: "" },
+      },
     ]);
+  });
+
+  describe("keyed entries and discriminators", () => {
+    const keyed = [
+      "title: Relaxation",
+      "laws:",
+      "  - symbol: f",
+      "    expression: x = y",
+      "  - symbol: g",
+      "    expression: u = zz",
+      "",
+    ].join("\n");
+
+    async function placed(item: CustomCheckerItem): Promise<readonly (string | number)[]> {
+      const runner = new RecordingRunner(() => Promise.resolve([item]));
+      const issues = await check(runner, "tool:record@2", undefined, keyed);
+      return issues[0]?.path ?? [];
+    }
+
+    it("enters the entry that a keyed token names, wherever it lies in the list", async () => {
+      const location = "path:record.yml#/laws/symbol=g/expression";
+      await expect(placed({ message: "m", location, severity: "error" })).resolves.toEqual([
+        "laws",
+        1,
+        "expression",
+      ]);
+    });
+
+    it("keeps the list when no single entry holds the keyed token", async () => {
+      const location = "path:record.yml#/laws/symbol=h/expression";
+      await expect(placed({ message: "m", location, severity: "error" })).resolves.toEqual([
+        "laws",
+      ]);
+    });
+
+    it("reads a discriminator as content, never as the rest of a path", async () => {
+      for (const discriminator of ["g/expression", "symbol=g/expression", "1/expression"]) {
+        const item = {
+          message: "m",
+          location: "path:record.yml#/laws",
+          discriminator,
+          severity: "error" as const,
+        };
+        await expect(placed(item)).resolves.toEqual(["laws"]);
+      }
+    });
+
+    it("groups an issue under a controlling field named by a keyed token", async () => {
+      const runner = new RecordingRunner(() =>
+        Promise.resolve([
+          {
+            message: "m",
+            path: "title",
+            controlled_by: "/laws/symbol=g/expression",
+            severity: "error" as const,
+          },
+        ]),
+      );
+      const issues = await check(runner, "tool:record@2", undefined, keyed);
+      expect(issues[0]?.controlledBy).toEqual(["laws", 1, "expression"]);
+    });
+
+    it("reports a location name that no producer writes at the declaring field", async () => {
+      const runner = new RecordingRunner(() =>
+        Promise.resolve([{ message: "m", location: "path:record.yml#", severity: "error" }]),
+      );
+      const issues = await check(runner, "tool:record@2", undefined, keyed);
+      expect(issues.map(({ path, message }) => [path, message.includes("ends with #")])).toEqual([
+        [[], true],
+      ]);
+    });
   });
 
   it("keeps a checker context outside the issue list", async () => {
@@ -341,9 +423,9 @@ describe("instance checkers", () => {
           label: "Completion target",
           value: "question-typed",
           description: "Checks completion through the typed question.",
-          result_class: "computed inquiry diagnosis",
-          documentation_target: "docs/scopes.md#question-typed",
+          properties: { "tool/class": "diagnosis", "tool/documentation": "docs/scopes.md" },
         },
+        { kind: "context", label: "Scope", value: "all", properties: {} },
       ]),
     );
     const schemas = schemaSet({ "record.schema.json": schema });
@@ -365,9 +447,9 @@ describe("instance checkers", () => {
           label: "Completion target",
           value: "question-typed",
           description: "Checks completion through the typed question.",
-          resultClass: "computed inquiry diagnosis",
-          documentationTarget: "docs/scopes.md#question-typed",
+          properties: { "tool/class": "diagnosis", "tool/documentation": "docs/scopes.md" },
         },
+        { checker: "tool", label: "Scope", value: "all" },
       ],
     });
   });

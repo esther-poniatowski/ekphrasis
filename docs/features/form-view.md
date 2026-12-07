@@ -17,7 +17,7 @@ An optional property present in the file carries the action *Remove*, beside its
 
 Three contexts modify this initial display. First, a read-only form offers no optional-property selector. Second, moving from the outline or the issue summary reveals the selected field and its hidden ancestors. Third, a table retains every declared column. All rows share the same column structure.
 
-The form header states the schema binding first. When an external checker supplies run context, the header then states its label and value, followed by its explanation, result class and documentation target when present. For example, a scoped research checker can state the completion target applied to a partial record. This context appears even when the checker reports no issue, and it remains visually separate from the validation summary.
+The form header states the schema binding first. When an external checker supplies run context, the header then states its label and value, followed by its explanation and the properties that the checker states, each under its name, when present. For example, a scoped research checker can state the completion target applied to a partial record. This context appears even when the checker reports no issue, and it remains visually separate from the validation summary.
 
 Each displayed field occupies one concise row, as Obsidian displays the properties of a note, with three parts:
 
