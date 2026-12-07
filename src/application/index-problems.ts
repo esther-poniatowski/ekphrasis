@@ -38,6 +38,9 @@ export const MISSING_IDENTIFIER = "missing-identifier";
  */
 export const INVALID_IDENTIFIER = "invalid-identifier";
 
+/** Kind of the finding of Anagraphe on an identifier that several records of the vault hold. */
+export const DUPLICATE_IDENTIFIER = "duplicate-identifier";
+
 /** Kind of the finding of Anagraphe on a record whose document or frontmatter cannot be parsed. */
 export const UNREADABLE_RECORD = "unreadable-record";
 
@@ -88,6 +91,10 @@ const GROUPS: Readonly<Record<string, GroupLabel>> = {
   [INVALID_IDENTIFIER_DECLARATION]: SCHEMA_DEFECTS,
   [INVALID_TARGET_CONTRACT]: SCHEMA_DEFECTS,
   [INVALID_UNITS_DECLARATION]: SCHEMA_DEFECTS,
+  [DUPLICATE_IDENTIFIER]: {
+    one: "record holding an identifier that another record holds",
+    many: "records holding an identifier that another record holds",
+  },
   [UNREADABLE_RECORD]: {
     one: "record that cannot be read",
     many: "records that cannot be read",
@@ -275,6 +282,29 @@ export function schemaProblem(problem: SchemaProblem, followers: readonly string
     schema: document,
     pointer,
     message: `The schema \`${document}\` holds a defect${at}: ${withoutFinalMark(detail)}. ${follow}`,
+  };
+}
+
+/**
+ * Problem of `record` when its valid identifier is also held by other records, among `holders`,
+ * the paths of every record holding it as the index records them; `null` otherwise.
+ */
+export function duplicateProblem(
+  record: RecordReading,
+  holders: readonly string[],
+): IndexProblem | null {
+  const { path, identifier } = record;
+  const others = holders.filter((holder) => holder !== path);
+  if (identifier.status !== "valid" || others.length === 0) return null;
+  return {
+    kind: DUPLICATE_IDENTIFIER,
+    path,
+    schema: null,
+    pointer: identifier.pointer,
+    message:
+      `The identifier ${shown(identifier.value)} of the record \`${path}\`, at ` +
+      `\`${identifier.pointer}\`, is also held by ${listed(others)}, so a link by identifier ` +
+      "opens none of these records.",
   };
 }
 

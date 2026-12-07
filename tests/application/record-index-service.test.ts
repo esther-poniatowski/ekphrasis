@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CONTRACT_MISMATCH,
   DEFAULT_SETTINGS,
+  DUPLICATE_IDENTIFIER,
   INVALID_BINDING,
   INVALID_IDENTIFIER,
   INVALID_RECORD_REGISTRY,
@@ -143,6 +144,30 @@ describe("RecordIndexService", () => {
       identifier: "core",
       paths: ["a.yml", "b.yml"],
     });
+    expect(await index.indexProblems()).toEqual([
+      {
+        kind: DUPLICATE_IDENTIFIER,
+        path: "a.yml",
+        schema: null,
+        pointer: "/id",
+        message:
+          "The identifier `core` of the record `a.yml`, at `/id`, is also held by `b.yml`, so a " +
+          "link by identifier opens none of these records.",
+      },
+      {
+        kind: DUPLICATE_IDENTIFIER,
+        path: "b.yml",
+        schema: null,
+        pointer: "/identity/id",
+        message:
+          "The identifier `core` of the record `b.yml`, at `/identity/id`, is also held by " +
+          "`a.yml`, so a link by identifier opens none of these records.",
+      },
+    ]);
+
+    vault["b.yml"] = `${MODELINE("project.schema.yaml")}identity: { id: core-b }\n`;
+    await index.indexFile("b.yml");
+    expect(await index.indexProblems()).toEqual([]);
   });
 
   it("follows the creation, change, rename and deletion of a file", async () => {

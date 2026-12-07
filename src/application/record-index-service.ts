@@ -23,7 +23,8 @@
  * their binding names: a record bound by its binding key whose schema declares another constant
  * under that key, a record whose binding does not resolve, and a record whose schema the index
  * records as unreadable. The defects that the index records: an invalid record registry, a
- * record that cannot be parsed, the defects of the identifiers and the units of a record, and the other defects of a schema, each
+ * record that cannot be parsed, the defects of the identifiers and the units of a record, an
+ * identifier that several records hold, and the other defects of a schema, each
  * with the records that follow the schema.
  */
 import {
@@ -58,6 +59,7 @@ import { BindingService } from "./binding-service";
 import {
   byPath,
   CONTRACT_MISMATCH,
+  duplicateProblem,
   INVALID_BINDING,
   problemKey,
   recordProblems,
@@ -216,7 +218,7 @@ export class RecordIndexService implements RecordIdentifiers {
    * Problems of the index, sorted by the path of their file. Each problem names its file and the
    * defect: a record read without the schema that its binding names, with the reason why the index
    * reads its default identifier, an invalid record registry, a record that cannot be parsed, a
-   * defect of the identifiers or the units of a record, or another defect of a schema, with the records that follow it.
+   * defect of the identifiers or the units of a record, an identifier that several records hold, or another defect of a schema, with the records that follow it.
    */
   async indexProblems(): Promise<IndexProblem[]> {
     const { bindingKey } = this.settings();
@@ -240,7 +242,10 @@ export class RecordIndexService implements RecordIdentifiers {
       );
     const records = [...this.indexed].flatMap((path) => {
       const record = this.index.record(path);
-      return record === undefined ? [] : recordProblems(record);
+      if (record === undefined) return [];
+      const holders = this.index.pathsOf(this.index.identifierOf(path) ?? "");
+      const duplicate = duplicateProblem(record, holders);
+      return duplicate === null ? recordProblems(record) : [...recordProblems(record), duplicate];
     });
     const schemas = await this.schemaDefects(
       schemaProblems.filter((problem) => problem.kind !== UNREADABLE_SCHEMA),

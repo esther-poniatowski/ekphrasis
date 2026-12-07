@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { UNKNOWN_UNIT_REFERENCE, UNREADABLE_SCHEMA } from "@anagraphe/read";
 import {
   CONTRACT_MISMATCH,
+  DUPLICATE_IDENTIFIER,
   IndexFailures,
   INVALID_BINDING,
   INVALID_IDENTIFIER,
@@ -45,19 +46,21 @@ describe("problemsNotice", () => {
     );
   });
 
-  it("groups the defects of identifiers, the values naming no unit and the unread records", () => {
+  it("groups the defects of identifiers, the values naming no unit, the unread records and the duplicates", () => {
     const problems = [
       problem(MISSING_IDENTIFIER, "a.yml", "/id"),
       problem(INVALID_IDENTIFIER, "b.md", "/id"),
       problem(UNKNOWN_UNIT_REFERENCE, "c.yml", "/start"),
       problem(UNREADABLE_RECORD, "d.yml"),
+      problem(DUPLICATE_IDENTIFIER, "e.yml", "/id"),
     ];
     expect(problemsNotice(problems)).toBe(
       [
-        "Ekphrasis: the index of records holds 4 new problems.",
+        "Ekphrasis: the index of records holds 5 new problems.",
         "- 2 identifier defects of records: `a.yml`, `b.md`",
         "- 1 value naming no unit of its record: `c.yml`",
         "- 1 record that cannot be read: `d.yml`",
+        "- 1 record holding an identifier that another record holds: `e.yml`",
         "The developer console lists every problem.",
       ].join("\n"),
     );
