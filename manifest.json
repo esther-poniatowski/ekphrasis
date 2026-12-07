@@ -6,5 +6,9 @@
   "description": "Fills YAML files through forms generated from JSON Schemas, with instructions, validity checks and continuous saving.",
   "author": "Esther Poniatowski",
   "authorUrl": "https://github.com/esther-poniatowski",
-  "isDesktopOnly": false
+  "isDesktopOnly": false,
+  "anagrapheRead": {
+    "addressing": "https://github.com/esther-poniatowski/anagraphe/schemas/addressing.v1.schema.yml",
+    "registry": "anagraphe:record-registry@1"
+  }
 }

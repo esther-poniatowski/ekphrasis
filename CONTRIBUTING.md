@@ -103,7 +103,7 @@ A commit message must follow seven rules:
 
 ### Releasing
 
-To release a version, its number is set by the command `npm version <patch|minor|major>`. This command updates the package manifest `package.json`, the plugin manifest `manifest.json` and the version map `versions.json` consistently, through the [version-bump script](scripts/version-bump.mjs). Then, the version in the citation metadata `CITATION.cff` must be updated manually.
+To release a version, its number is set by the command `npm version <patch|minor|major>`. This command updates the package manifest `package.json`, the plugin manifest `manifest.json` and the version map `versions.json` consistently, through the [version-bump script](scripts/version-bump.mjs). Each build writes the declaration `anagrapheRead` of the plugin manifest: the specification versions that the bundled read package `@anagraphe/read` implements. A build after an update of that package therefore changes `manifest.json`, which is committed with the update. Then, the version in the citation metadata `CITATION.cff` must be updated manually.
 
 ## Configuration files
 

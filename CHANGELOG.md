@@ -13,6 +13,7 @@ Every notable change to the project is recorded in this changelog. The format fo
 - The setting *Binding key*, and the key `binding_key` of `ekphrasis:configuration@1`, name the root property through which a record names its contract, `_schema` by default. The binding, the form, the creation of a record, the checks of a schema and the diagnostic follow that key.
 - The field of role `node-link` of a graph admits a logical target `{repository, id, unit}` of Anagraphe. Ekphrasis resolves its identifier to the file of the record through the index of identifiers, and the label of the node links that file. A target naming no record of the vault leaves the label as plain text after a marker. A link written as a string keeps its behaviour.
 - The setting *Anagraphe configuration* names the file `anagraphe.yml` of the vault. Its section `records` names the record registry, and its section `repository` the identity of the vault, which logical targets name.
+- The plugin manifest declares, under the key `anagrapheRead`, the specification versions that the bundled read package of Anagraphe implements. Each build writes the declaration, which Anagraphe compares with its own read side.
 
 ### Changed
 

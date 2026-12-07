@@ -17,8 +17,15 @@
 // The list is explicit rather than a wildcard over `@codemirror/*` and `@lezer/*`, because the
 // YAML language mode (`@codemirror/lang-yaml`, `@lezer/yaml`) is absent from the runtime and must
 // be bundled. JSX settings are read from `tsconfig.json`.
+//
+// Each build writes the specification versions that the bundled read package of Anagraphe
+// implements, its `IMPLEMENTED_SPECIFICATION`, under the key `anagrapheRead` of the `manifest.json`
+// of the target folder. Anagraphe compares that declaration with its own read side.
 // =================================================================================================
+import { readFileSync, writeFileSync } from "node:fs";
 import { builtinModules } from "node:module";
+import { dirname, join } from "node:path";
+import { IMPLEMENTED_SPECIFICATION } from "@anagraphe/read";
 import esbuild from "esbuild";
 
 /** Packages that Obsidian supplies at run time. */
@@ -53,6 +60,19 @@ const target = TARGETS[targetName ?? "plugin"];
 if (!target) {
   throw new Error(`Unknown build target "${targetName}"; known: ${Object.keys(TARGETS).join(", ")}.`);
 }
+
+/**
+ * Writes the specification versions of the bundled read package of Anagraphe into the manifest
+ * of the target folder, under the key `anagrapheRead`, keeping every other key.
+ */
+function declareAnagrapheRead(outfile) {
+  const path = join(dirname(outfile), "manifest.json");
+  const manifest = JSON.parse(readFileSync(path, "utf8"));
+  manifest.anagrapheRead = IMPLEMENTED_SPECIFICATION;
+  writeFileSync(path, `${JSON.stringify(manifest, null, 2)}\n`);
+}
+
+declareAnagrapheRead(target.outfile);
 
 const context = await esbuild.context({
   ...target,
