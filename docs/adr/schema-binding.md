@@ -10,6 +10,8 @@ status: accepted
 
 > [!QUESTION] Goal: how does ekphrasis find the schema of an instance?
 
+**Amended** on 2026-12-07: Ekphrasis reads the registry through `@kleisis/registry`, the TypeScript reader of Kleisis, which owns the keys, the versions and the markers of the format. The statements below on the markers and the versions of the registry describe that format as Kleisis defined it on the date of this decision; the reader of Kleisis now decides them.
+
 The schema determines the form, the skeleton and the checks. Therefore, Ekphrasis must select the schema before opening a record as a form. Each served project chooses one of three sources. The record can declare a logical identifier or a modeline. Otherwise, the vault can impose a path pattern.
 
 ## Decision

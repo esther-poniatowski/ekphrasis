@@ -15,7 +15,6 @@ import {
   ROOT_PATH,
 } from "../../support/composed-vault";
 import { DEFAULT_SETTINGS, RegistryReader, type FileSource } from "../../../src/application";
-import { YamlDocumentParser } from "../../../src/infrastructure";
 
 class GuardedHiddenSource implements FileSource {
   constructor(private readonly files: Readonly<Record<string, string>>) {}
@@ -43,7 +42,7 @@ describe("FileSchemaLoader", () => {
         [root]: "$ref: child.schema.yaml\n",
         [child]: "title: Child\n",
       });
-      const reader = new RegistryReader(new YamlDocumentParser(), files, () => ({
+      const reader = new RegistryReader(files, () => ({
         ...DEFAULT_SETTINGS,
         schemaRegistry: registry,
       }));
@@ -63,7 +62,7 @@ describe("FileSchemaLoader", () => {
       [root]: "$ref: child.schema.yaml\n",
       [child]: "title: Child\n",
     });
-    const reader = new RegistryReader(new YamlDocumentParser(), files, () => ({
+    const reader = new RegistryReader(files, () => ({
       ...DEFAULT_SETTINGS,
       schemaRegistry: registry,
     }));
@@ -187,15 +186,16 @@ describe("FileSchemaLoader", () => {
     });
 
     it("rejects a mapped path that leaves the vault or names a web address", async () => {
-      for (const target of ["../outside.yaml", "https://example.org/copy.yaml"]) {
+      for (const [target, reason] of [
+        ["../outside.yaml", /cannot be resolved, since .* must stay inside the repository/],
+        ["https://example.org/copy.yaml", /to a web address/],
+      ] as const) {
         const files = new MemoryFileSource({
           [REGISTRY_PATH]: registry(`  '${BASE_URI}': '${target}'\n`),
           "root.yaml": referring,
         });
 
-        await expect(composedLoader(files).load("root.yaml")).rejects.toThrow(
-          /to a path outside the vault|to a web address/,
-        );
+        await expect(composedLoader(files).load("root.yaml")).rejects.toThrow(reason);
         expect(files.reads).not.toContain(target);
       }
     });

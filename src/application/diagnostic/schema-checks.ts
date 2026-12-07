@@ -1,6 +1,6 @@
 /**
  * Checks of the route from the configured schema registry to the schemas of the forms: the
- * registry file and its version, the schema file of each contract with its references and its
+ * registry file, the schema file of each contract with its references and its
  * composition, each resource mapped to an absolute `$id`, and the changes of generated schemas
  * that Obsidian does not report.
  *
@@ -17,7 +17,6 @@ import {
   resolveVaultPath,
   declaredContract,
   SchemaView,
-  SUPPORTED_REGISTRY_VERSIONS,
   type JsonValue,
   type SchemaSet,
 } from "../../domain";
@@ -66,12 +65,6 @@ const SUBJECTS = {
     id: "registry.read",
     consequence: "forms",
     dependency: "Schema registry file",
-    affects: FORMS_OF_SCHEMA_FIELD,
-  },
-  version: {
-    id: "registry.version",
-    consequence: "forms",
-    dependency: "Schema registry version",
     affects: FORMS_OF_SCHEMA_FIELD,
   },
   contracts: {
@@ -147,7 +140,7 @@ export async function schemaChecks(
             "If your project publishes a schema registry, enter its vault path under *Schema registry* in the settings of Ekphrasis.",
           ),
     );
-    for (const subject of [SUBJECTS.read, SUBJECTS.version, SUBJECTS.contracts]) {
+    for (const subject of [SUBJECTS.read, SUBJECTS.contracts]) {
       checks.push(notApplicable(subject));
     }
     return { checks, facts: facts([]) };
@@ -156,17 +149,6 @@ export async function schemaChecks(
 
   if (state.status === "invalid") {
     checks.push(registryFailure(state));
-    checks.push(
-      state.defect === "version"
-        ? notPassed(
-            "fail",
-            SUBJECTS.version,
-            `The registry ${state.reason.replace(/^the registry `[^`]*` /, "")}.`,
-            `Regenerate the registry with a version that Ekphrasis reads (${supportedVersions()}), or update Ekphrasis.`,
-            [state.reason],
-          )
-        : blocked(SUBJECTS.version, "the schema registry file"),
-    );
     for (const subject of [SUBJECTS.contracts, SUBJECTS.resources, SUBJECTS.references]) {
       checks.push(blocked(subject, "the schema registry file"));
     }
@@ -174,22 +156,17 @@ export async function schemaChecks(
     return { checks, facts: facts([]) };
   }
 
-  const { registry } = state;
-  checks.push(passed(SUBJECTS.read, `The registry \`${state.path}\` parses.`));
-  checks.push(
-    passed(
-      SUBJECTS.version,
-      `The registry declares version ${registry.version}; Ekphrasis reads ${supportedVersions()}.`,
-    ),
-  );
-  for (const target of [...registry.schemas.values(), ...registry.resources.values()]) {
+  const schemas = new Map(Object.entries(state.registry.schemas));
+  const resourceMap = new Map(Object.entries(state.registry.resources));
+  checks.push(passed(SUBJECTS.read, `The registry \`${state.path}\` reads.`));
+  for (const target of [...schemas.values(), ...resourceMap.values()]) {
     const path = isUri(target) ? null : resolveVaultPath("", target);
     if (path !== null && path !== "") generated.add(path);
   }
 
   const locate = locator(dependencies.files, vault);
-  const contracts = await contractChecks(dependencies, registry.schemas, locate);
-  const resources = await resourceChecks(dependencies, registry.resources, locate);
+  const contracts = await contractChecks(dependencies, schemas, locate);
+  const resources = await resourceChecks(dependencies, resourceMap, locate);
   for (const loaded of contracts.loaded) {
     for (const path of loaded.schemas.paths) generated.add(path);
   }
@@ -198,21 +175,13 @@ export async function schemaChecks(
   }
   checks.push(contracts.check, resources.check);
   checks.push(
-    referenceCheck(
-      [...contracts.documents, ...resources.documents],
-      registry.resources,
-      state.path,
-    ),
+    referenceCheck([...contracts.documents, ...resources.documents], resourceMap, state.path),
   );
   checks.push(
     compositionCheck(dependencies.validator, contracts.loaded, dependencies.settings.bindingKey),
   );
   checks.push(await reloadCheck(vault, [...generated], dependencies.loadedAt));
-  return { checks, facts: facts([...registry.schemas.keys()]) };
-}
-
-function supportedVersions(): string {
-  return SUPPORTED_REGISTRY_VERSIONS.map(String).join(" and ");
+  return { checks, facts: facts([...schemas.keys()]) };
 }
 
 function notApplicable(subject: CheckSubject): DiagnosticCheck {
@@ -237,21 +206,12 @@ function registryFailure(state: Extract<RegistryState, { status: "invalid" }>): 
         observed,
         "Generate the registry with the provisioning tool of your project, or correct the path under *Schema registry*.",
       );
-    case "yaml":
+    case "format":
       return notPassed(
         "fail",
         SUBJECTS.read,
         observed,
-        "Open the registry in the source view, correct its YAML syntax, or generate it again.",
-      );
-    case "version":
-      return passed(SUBJECTS.read, `The registry \`${state.path ?? ""}\` parses.`);
-    case "structure":
-      return notPassed(
-        "fail",
-        SUBJECTS.read,
-        observed,
-        "Generate the registry again with the provisioning tool of your project; a registry holds a mapping `schemas`, and from version 2 a mapping `resources` of absolute URIs.",
+        "Correct the defect that the message names, or generate the registry again with the provisioning tool of your project. A registry in a format that the installed Ekphrasis does not read requires an update of Ekphrasis.",
       );
   }
 }

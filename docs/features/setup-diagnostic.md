@@ -56,11 +56,10 @@ Within a group, the checks that fail come first. When the checks of one group st
 
 ## Schema checks
 
-The schema checks read every file through the file boundary of the forms. Therefore, a file that the diagnostic cannot read is also a file that the forms cannot read. The checks examine eight dependencies:
+The schema checks read every file through the file boundary of the forms. Therefore, a file that the diagnostic cannot read is also a file that the forms cannot read. The checks examine seven dependencies:
 
 - the setting *Schema registry*: present when Ekphrasis serves the owner of the contract that a file names under its binding key;
-- the registry file: present, valid YAML, and structured as the [binding sources](instance-files.md#^binding-sources) define;
-- the version of the registry: 1 or 2;
+- the registry file: present, and read by the reader of Kleisis, as the [binding sources](instance-files.md#^binding-sources) state;
 - the schema of each contract: present, loadable with the closure of its references, and declaring the contract as the constant of the property of the binding key;
 - the file of each resource: present, and declaring as its root `$id` the URI mapped to it;
 - each absolute `$ref` written in a file of the registry: resolved through the key `resources` or a loaded `$id`, as the [absolute references](schemas.md#^absolute-references) require;

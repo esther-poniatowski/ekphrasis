@@ -186,13 +186,13 @@ describe.skipIf(SUITE === null)(
         });
         const files = new MemoryFileSource(vault);
         const parser = new YamlDocumentParser();
-        const registry = new RegistryReader(parser, files, settings);
+        const registry = new RegistryReader(files, settings);
         const loader = new FileSchemaLoader(files, registry);
         const index = new RecordIndexService(parser, files, loader, settings, () => null);
         await index.rebuild(Object.keys(vault));
         expect(index.configurationProblem).toBeNull();
 
-        const bindings = new BindingService(parser, files, settings);
+        const bindings = new BindingService(files, settings);
         const findings: Finding[] = [];
         for (const [path, text] of Object.entries(vault).sort()) {
           if (!/\.ya?ml$/.test(path) || path === CONFIGURATION) continue;

@@ -6,7 +6,7 @@ import {
   resolveBinding,
   type BindingResult,
 } from "../domain";
-import type { BindingResolver, DocumentParser, FileSource } from "./protocols";
+import type { BindingResolver, FileSource } from "./protocols";
 import { RegistryReader } from "./registry-reader";
 import type { EkphrasisSettings } from "./settings";
 
@@ -14,11 +14,10 @@ export class BindingService implements BindingResolver {
   private readonly registry: RegistryReader;
 
   constructor(
-    parser: DocumentParser,
     files: FileSource,
     private readonly settings: () => EkphrasisSettings,
   ) {
-    this.registry = new RegistryReader(parser, files, settings);
+    this.registry = new RegistryReader(files, settings);
   }
 
   async resolve(path: string, text: string): Promise<BindingResult> {
@@ -44,6 +43,7 @@ export class BindingService implements BindingResolver {
         ...(state.path === undefined ? {} : { registryPath: state.path }),
       };
     }
-    return resolveBinding(path, text, rules, state.registry.schemas, state.path, bindingKey);
+    const schemas = new Map(Object.entries(state.registry.schemas));
+    return resolveBinding(path, text, rules, schemas, state.path, bindingKey);
   }
 }

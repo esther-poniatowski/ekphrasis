@@ -57,7 +57,7 @@ export class InstanceCreationService {
       throw new InstanceCreationError(`The registry is invalid: ${state.reason}.`);
 
     const available: CreatableSchema[] = [];
-    for (const [identifier, target] of state.registry.schemas) {
+    for (const [identifier, target] of Object.entries(state.registry.schemas)) {
       const schemaPath = resolveVaultPath("", target);
       if (schemaPath === null || schemaPath === "") {
         throw new InstanceCreationError(

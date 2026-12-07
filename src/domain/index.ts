@@ -17,13 +17,6 @@ export {
   type SchemaIdentifier,
   type SchemaFieldDeclaration,
 } from "./binding/schema-field";
-export {
-  readSchemaRegistry,
-  SUPPORTED_REGISTRY_VERSIONS,
-  type RegistryDefect,
-  type RegistryReading,
-  type SchemaRegistry,
-} from "./binding/registry";
 export * from "./schema/json";
 export { collectReferences, parseReference } from "./schema/reference";
 export * from "./schema/schema-set";

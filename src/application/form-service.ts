@@ -83,7 +83,7 @@ export class FormService {
     files: FileSource = { read: () => Promise.resolve(null) },
     private readonly customCheckers: CustomCheckerService | null = null,
   ) {
-    this.bindings = new BindingService(parser, files, settings);
+    this.bindings = new BindingService(files, settings);
   }
 
   /**

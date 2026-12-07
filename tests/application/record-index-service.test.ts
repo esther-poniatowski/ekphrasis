@@ -53,7 +53,7 @@ function service(
   files: FileSource = new MemoryFileSource(vault),
 ): RecordIndexService {
   const parser = new YamlDocumentParser();
-  const loader = new FileSchemaLoader(files, new RegistryReader(parser, files, settings));
+  const loader = new FileSchemaLoader(files, new RegistryReader(files, settings));
   return new RecordIndexService(parser, files, loader, settings, () => "lab");
 }
 

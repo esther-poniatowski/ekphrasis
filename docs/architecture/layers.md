@@ -12,7 +12,7 @@ Four layers divide the source code of ekphrasis, and each layer depends only on 
 | Layer | Folder | Responsibility | Admitted dependencies |
 | --- | --- | --- | --- |
 | Domain | `src/domain/` | Form model built from a schema and an instance, field kinds, matching of field paths against an instance, field links, unfilled values, predefined checkers, issues, scalar styles and text of an edited node | `@anagraphe/read` |
-| Application | `src/application/` | Ports, use cases (opening a form, committing an edit, creating an instance, validating), model of the settings | Domain |
+| Application | `src/application/` | Ports, use cases (opening a form, committing an edit, creating an instance, validating), model of the settings | Domain, `@anagraphe/read`, `@elenchos/profile`, `@kleisis/registry` |
 | Infrastructure | `src/infrastructure/` | Port implementations that call third-party libraries or Node (e.g. the YAML parser, the JSON Schema validator, the Python process) | Domain, application |
 | Adapters | `src/adapters/` | Composition root, and every module that calls the API of Obsidian (e.g. views, commands, settings tab) | All layers |
 
@@ -29,7 +29,7 @@ The code of each feature is divided according to whether it calls the API of Obs
 
 | Feature | Domain | Application | Infrastructure | Adapters |
 | --- | --- | --- | --- | --- |
-| [YAML instances](../features/instance-files.md) | Reading of the modeline and of the registry value, matching of path rules, resolution of the schema | Model of the settings, reader of the configured registry | — | Registration of the extensions, path rules in the settings tab |
+| [YAML instances](../features/instance-files.md) | Reading of the modeline, matching of path rules, resolution of the schema | Model of the settings, reader of the configured registry through `@kleisis/registry` | — | Registration of the extensions, path rules in the settings tab |
 | [Schemas](../features/schemas.md) | Interpretation of a schema with its references and its compositions resolved: kind, rules, unfilled values, conflicts of composed constraints | Ports for loading schemas and for the resources of the registry | Loader of the JSON and YAML schema files reached by `$ref`, through the registry for an absolute URI | — |
 | [Field kinds](../features/field-kinds.md) | Derivation of the kind of each field, declaration of a reference and reading of the entries that it names, index of the records bound to a contract | Entries of the records kept by the use case that keeps the index of records, port for reading the entries of a reference | — | One control per kind, refresh of the open forms when the entries of a reference change |
 | [Field paths](../features/field-paths.md) | Matching of paths against the instance; the parser and the printer are those of `@anagraphe/read` | — | — | — |
@@ -41,5 +41,5 @@ The code of each feature is divided according to whether it calls the API of Obs
 | [Links](../features/links.md) | Parser and printer of field links, completion of field paths in links | Use case that keeps the index of records through `RepositoryIndex` of `@anagraphe/read`, adapters of the ports of that package, reading of the configuration of Anagraphe, port for resolving the records named by a link, text of a link to a field, port for the link format | — | Events of the vault feeding the index, command *Copy link to field*, opening of an instance at a field, suggestions of field paths, handler of the URIs of ekphrasis |
 | [Images](../features/images.md) | Kind of a field holding an image | — | — | Display of the image held by a field, control choosing an image file |
 | [Custom checkers](../features/custom-checkers.md) | Recognition of externally implemented rule names | Invocation and conversion of registered checker results, port for the checker runner | Python process and its message protocol | Interpreter and modules in the settings tab, local path resolution and process lifecycle |
-| [Setup diagnostic](../features/setup-diagnostic.md) | Defects of the registry and of glob patterns | Checks of the schemas, of the opened record and of the checkers, model of the report, ports for the vault inspector and the Python probe | Python probe running the library of the checker runner, write permission of a file | Vault inspector, command *Diagnose setup*, report panel and its modal, button of the settings tab |
+| [Setup diagnostic](../features/setup-diagnostic.md) | Defects of glob patterns | Checks of the schemas, of the opened record and of the checkers, model of the report, ports for the vault inspector and the Python probe | Python probe running the library of the checker runner, write permission of a file | Vault inspector, command *Diagnose setup*, report panel and its modal, button of the settings tab |
 | [Schema editor](../features/schema-editor.md) | — | Meta-schema of the schema dialect | — | Preview panel, command *Create schema* |

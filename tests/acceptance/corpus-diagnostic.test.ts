@@ -63,7 +63,7 @@ describe.skipIf(!ready)(
       const current = (): EkphrasisSettings => settings;
       const parser = new YamlDocumentParser();
       const { files, inspector } = diskVault(root, current);
-      const registry = new RegistryReader(parser, files, current);
+      const registry = new RegistryReader(files, current);
       const loader = new FileSchemaLoader(files, registry);
       const state = await new FormService(parser, loader, createValidation(), current, files).open(
         record.name,

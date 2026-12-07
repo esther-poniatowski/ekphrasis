@@ -10,6 +10,8 @@ status: accepted
 
 > [!QUESTION] Goal: how does ekphrasis find the schema file designated by a `$ref` written as an absolute URI?
 
+**Amended** on 2026-12-07: Ekphrasis reads the registry through `@kleisis/registry`, the TypeScript reader of Kleisis, which owns the keys, the versions and the markers of the format. The statements below on the markers and the versions of the registry describe that format as Kleisis defined it on the date of this decision; the reader of Kleisis now decides them.
+
 A schema can compose the base schema published by another project through an absolute `$ref`, such as `https://example.org/tool/note@1/base.schema.yaml`. The registry records the exact vault path of that schema; the URI does not name a vault path. Previously, an absolute `$ref` resolved only if the target schema was already loaded.
 
 ## Decision
@@ -52,4 +54,4 @@ The fallback on a loaded `$id` follows JSON Schema, in which a validator resolve
 
 ## Verification
 
-The [loader tests](../../tests/infrastructure/schema/schema-loader.test.ts) plant each rule and each failure. A base schema of another folder loads with its closure. An unmapped URI, a registry of version 1, and an absent or unconfigured registry each fail with their reason. A mapped path outside the vault or naming a web address, and a mapped file declaring another `$id`, fail as well. The [registry tests](../../tests/domain/binding/registry.test.ts) cover the two versions and each malformed registry. The [form service tests](../../tests/application/form-service.test.ts) open a record whose root schema composes such a base, and validate it with Ajv.
+The [loader tests](../../tests/infrastructure/schema/schema-loader.test.ts) plant each rule and each failure. A base schema of another folder loads with its closure. An unmapped URI, a registry of version 1, and an absent or unconfigured registry each fail with their reason. A mapped path outside the vault or naming a web address, and a mapped file declaring another `$id`, fail as well. The [registry tests](../../tests/application/registry-reader.test.ts) cover the mappings that each registry hands to the loader, and the reason of each malformed registry. The [form service tests](../../tests/application/form-service.test.ts) open a record whose root schema composes such a base, and validate it with Ajv.

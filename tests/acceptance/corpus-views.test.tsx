@@ -187,7 +187,7 @@ describe.skipIf(!hasViews)(`views of ${CORPUS_VARIABLE} under ${CONFIGURATION_VA
   const root = corpusRoot ?? "";
   const files = new DirectoryFileSource(root);
   const parser = new YamlDocumentParser();
-  const registry = new RegistryReader(parser, files, () => settings);
+  const registry = new RegistryReader(files, () => settings);
   const forms = new FormService(
     parser,
     new FileSchemaLoader(files, registry),
@@ -211,7 +211,10 @@ describe.skipIf(!hasViews)(`views of ${CORPUS_VARIABLE} under ${CONFIGURATION_VA
     const state = await registry.read();
     expect(state.status).toBe("read");
     if (state.status !== "read") return;
-    expect(state.registry.schemas.get(id), `${id}: the registry maps no schema`).toBeDefined();
+    expect(
+      new Map(Object.entries(state.registry.schemas)).get(id),
+      `${id}: the registry maps no schema`,
+    ).toBeDefined();
     const opened = await forms.open(`${id}.yml`, `${settings.bindingKey}: ${id}\n`);
     const failures = formFailures(id, opened, false);
     expect(failures, failures.join("\n")).toEqual([]);

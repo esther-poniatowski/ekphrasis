@@ -223,7 +223,7 @@ async function diagnose(scenario: Scenario = {}): Promise<DiagnosticReport> {
   const current = (): EkphrasisSettings => settings;
   const parser = new YamlDocumentParser();
   const { source, inspector } = memoryVault(scenario.vault ?? {}, current);
-  const registry = new RegistryReader(parser, source, current);
+  const registry = new RegistryReader(source, current);
   const loader = new FileSchemaLoader(source, registry);
   const recordPath = scenario.record === undefined ? RECORD : scenario.record;
   let record: OpenedRecord | null = null;
@@ -314,15 +314,18 @@ describe("the setup diagnostic", () => {
       expect(check(report, "record.form").status).toBe("fail");
     });
 
-    it("fails on a registry that is no valid YAML", async () => {
+    it("fails on a registry that is no valid YAML, naming the registry", async () => {
       const report = await diagnose({
         vault: { files: withFiles({ [REGISTRY]: "schemas: [\n" }) },
       });
-      expect(check(report, "registry.read").observed).toContain("invalid YAML");
-      expect(check(report, "registry.read").action).toContain("correct its YAML syntax");
+      expect(check(report, "registry.read")).toMatchObject({ status: "fail" });
+      expect(check(report, "registry.read").observed).toContain(
+        `Cannot read the registry \`${REGISTRY}\`: `,
+      );
+      expect(check(report, "registry.read").action).toContain("Correct the defect");
     });
 
-    it("separates an unsupported version from a malformed registry", async () => {
+    it("fails on an unsupported version, naming the registry and the version", async () => {
       const report = await diagnose({
         vault: {
           files: withFiles({
@@ -330,11 +333,11 @@ describe("the setup diagnostic", () => {
           }),
         },
       });
-      expect(check(report, "registry.read").status).toBe("pass");
-      expect(check(report, "registry.version")).toMatchObject({
-        status: "fail",
-      });
-      expect(check(report, "registry.version").action).toContain("1 and 2");
+      expect(check(report, "registry.read")).toMatchObject({ status: "fail" });
+      expect(check(report, "registry.read").observed).toContain(
+        `The registry \`${REGISTRY}\` declares an unsupported schema_version 3`,
+      );
+      expect(check(report, "registry.contracts").status).toBe("unavailable");
     });
 
     it("treats an explicit schema as foreign when no registry is configured", async () => {

@@ -102,7 +102,7 @@ export class RecordIndexService implements RecordIdentifiers {
   ) {
     this.schemaLoading = new SchemaLoadingAdapter(schemas);
     this.binding = new RecordBindingAdapter(
-      new BindingService(parser, files, settings),
+      new BindingService(files, settings),
       this.schemaLoading,
       settings,
     );

@@ -36,7 +36,7 @@ The setting *Binding key* names the root property of the first source, `_schema`
 
 The setting *Excluded paths* removes files from binding before any source is read. A file whose path matches one of its glob patterns binds to no schema, whatever its binding key, its modeline or the path rules state. The file then opens in the source view without an error, and the form view names the matching pattern. Such a file also enters no index of identifiers, so a placeholder identifier collides with no record. The patterns follow the [glob syntax](#^glob-syntax) of the path rules. For example, `templates/**` excludes the skeletons of notes, whose placeholders would fail their schemas.
 
-The first key of a registry declares its format. The registry key `schemas` relates opaque identifiers to schema paths from the vault root:
+Kleisis owns the format of the registry: its keys, its versions and its markers. Ekphrasis reads the registry file through the TypeScript reader of Kleisis, `@kleisis/registry`, and uses two of its mappings. The registry key `schemas` relates opaque identifiers to schema paths from the vault root:
 
 ```yaml
 _schema: kleisis:schema-registry@2
@@ -44,7 +44,7 @@ schemas:
   'geonexus:project@1': 'utils/schemas/project.schema.yaml'
 ```
 
-A version 2 registry may add the key `resources`. Each entry relates an absolute `$id` to a vault path. The schema file at that path must declare the same `$id`. A `$ref` by absolute URI resolves through the corresponding entry, as described under [schemas](schemas.md#^absolute-references):
+A registry may add the key `resources`. Each entry relates an absolute `$id` to a vault path. The schema file at that path must declare the same `$id`. A `$ref` by absolute URI resolves through the corresponding entry, as described under [schemas](schemas.md#^absolute-references):
 
 ```yaml
 _schema: kleisis:schema-registry@2
@@ -56,14 +56,7 @@ resources:
 
 Obsidian may omit generated schemas below hidden directories from its indexed file model. Ekphrasis uses a low-level read only for an exact path named under `schemas` or `resources`, or for a relative `$ref` reached from such a file. All other hidden paths remain inaccessible. In particular, Ekphrasis never reads `.git/` or `.obsidian/` through this route, and no resolved path may leave the vault.
 
-The current form accepts these keys:
-
-- `_schema`, as the first key;
-- `schemas`;
-- `exports`;
-- `resources`.
-
-Ekphrasis also reads the markers `schema_version: 1` and `schema_version: 2`. The reader rejects a missing marker, duplicate markers and every other marker value. A registry marked `schema_version: 1` cannot declare `resources`, and each key under `resources` must be an absolute URI.
+The reader of Kleisis decides whether a file is a registry. When the reader rejects the file, Ekphrasis reads no mapping of it, and reports the message of the reader, which names the registry path and the defect.
 
 A record declares the logical identifier rather than the local path:
 

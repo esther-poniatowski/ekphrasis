@@ -5,7 +5,7 @@ import {
   RegistryReader,
   type InstanceStore,
 } from "../../src/application";
-import { FileSchemaLoader, YamlDocumentParser } from "../../src/infrastructure";
+import { FileSchemaLoader } from "../../src/infrastructure";
 import type { JsonObject } from "../../src/domain";
 import { MemoryFileSource } from "../support/fixture-vault";
 
@@ -15,7 +15,7 @@ const files = new MemoryFileSource({
     "schemas:",
     "  project:record@1: record.schema.yaml",
     "  project:view@1: view.schema.yaml",
-    "exports: {}",
+    "exports: []",
     "resources: {}",
     "",
   ].join("\n"),
@@ -56,8 +56,7 @@ function service(
   afterCreate: ((created: { path: string; identifier: string }) => Promise<void>) | null = null,
 ): [InstanceCreationService, MemoryInstanceStore] {
   const settings = { ...DEFAULT_SETTINGS, schemaRegistry: "schemas.yml" };
-  const parser = new YamlDocumentParser();
-  const registry = new RegistryReader(parser, files, () => settings);
+  const registry = new RegistryReader(files, () => settings);
   return [
     new InstanceCreationService(
       registry,

@@ -114,7 +114,7 @@ async function diagnose(settings: EkphrasisSettings): Promise<DiagnosticReport> 
   const current = (): EkphrasisSettings => settings;
   const parser = new YamlDocumentParser();
   const { files, inspector } = diskVault(vault, current);
-  const registry = new RegistryReader(parser, files, current);
+  const registry = new RegistryReader(files, current);
   const loader = new FileSchemaLoader(files, registry);
   const text = readFileSync(join(vault, RECORD), "utf8");
   const state = await new FormService(parser, loader, createValidation(), current, files).open(

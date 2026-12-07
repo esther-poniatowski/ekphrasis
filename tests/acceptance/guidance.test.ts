@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { RegistryReader, type EkphrasisSettings } from "../../src/application";
-import { FileSchemaLoader, YamlDocumentParser } from "../../src/infrastructure";
+import { FileSchemaLoader } from "../../src/infrastructure";
 import {
   CONFIGURATION_VARIABLE,
   CORPUS_VARIABLE,
@@ -129,7 +129,7 @@ describe.skipIf(!hasTemplates)(
       if (corpusRoot === null || settings === null || templatesPath === null) return;
       const files = new DirectoryFileSource(corpusRoot);
       const current = (): EkphrasisSettings => settings;
-      const registry = new RegistryReader(new YamlDocumentParser(), files, current);
+      const registry = new RegistryReader(files, current);
       const state = await registry.read();
       expect(state.status).toBe("read");
       if (state.status !== "read") return;
@@ -142,7 +142,7 @@ describe.skipIf(!hasTemplates)(
           failures.push(`${name}: template names no contract`);
           continue;
         }
-        const schemaPath = state.registry.schemas.get(identifier);
+        const schemaPath = new Map(Object.entries(state.registry.schemas)).get(identifier);
         if (schemaPath === undefined) {
           failures.push(`${name}: registry does not resolve ${identifier}`);
           continue;

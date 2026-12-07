@@ -5,7 +5,7 @@
  * version 2 maps the contract of the root and the absolute `$id` of the base.
  */
 import { DEFAULT_SETTINGS, RegistryReader, type EkphrasisSettings } from "../../src/application";
-import { FileSchemaLoader, YamlDocumentParser } from "../../src/infrastructure";
+import { FileSchemaLoader } from "../../src/infrastructure";
 import type { MemoryFileSource } from "./fixture-vault";
 
 export const BASE_URI = "https://example.org/tool/note@1/base.schema.yaml";
@@ -65,8 +65,5 @@ export function composedLoader(
   files: MemoryFileSource,
   settings: EkphrasisSettings = COMPOSED_SETTINGS,
 ): FileSchemaLoader {
-  return new FileSchemaLoader(
-    files,
-    new RegistryReader(new YamlDocumentParser(), files, () => settings),
-  );
+  return new FileSchemaLoader(files, new RegistryReader(files, () => settings));
 }

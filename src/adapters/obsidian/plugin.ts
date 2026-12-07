@@ -130,7 +130,7 @@ export default class EkphrasisPlugin extends Plugin implements SettingsHost {
           : "Python checkers run only in the desktop app of Obsidian: open this file on a desktop computer to see their findings",
     );
     const files = new VaultFileSource(this.app.vault);
-    const resources = new RegistryReader(parser, files, settings);
+    const resources = new RegistryReader(files, settings);
     const schemaLoader = new FileSchemaLoader(files, resources);
     const identifiers = new RecordIndexService(parser, files, schemaLoader, settings, () =>
       this.app.vault.getName(),

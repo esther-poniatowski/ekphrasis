@@ -69,7 +69,7 @@ export async function renderForm(
 ): Promise<RenderedForm> {
   const parser = new YamlDocumentParser();
   const current = (): EkphrasisSettings => ({ ...DEFAULT_SETTINGS, pathRules: rules, ...settings });
-  const loader = new FileSchemaLoader(files, new RegistryReader(parser, files, current));
+  const loader = new FileSchemaLoader(files, new RegistryReader(files, current));
   const environment = { referenceEntries: references };
   const forms = new FormService(
     parser,

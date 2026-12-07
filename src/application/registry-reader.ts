@@ -2,25 +2,20 @@
  * Reader of the schema registry named by the settings. The binding reads its logical contract
  * identifiers, and the schema loader reads its absolute resources through the port
  * `SchemaResources`.
+ *
+ * Ekphrasis locates the registry and reads its file; the reader of Kleisis, `@kleisis/registry`,
+ * reads its content, since Kleisis owns the format of the registry.
  */
-import {
-  instanceValue,
-  isUri,
-  readSchemaRegistry,
-  resolveVaultPath,
-  type RegistryDefect,
-  type RegistryReading,
-  type SchemaRegistry,
-} from "../domain";
-import { YamlParseError } from "../errors";
-import type { DocumentParser, FileSource, ResourceMapping, SchemaResources } from "./protocols";
+import { readRegistry, RegistryError, type Registry } from "@kleisis/registry";
+import { isUri, resolveVaultPath } from "../domain";
+import type { FileSource, ResourceMapping, SchemaResources } from "./protocols";
 import type { EkphrasisSettings } from "./settings";
 
 /** Outcome of reading the configured registry. */
 export type RegistryState =
   /** The settings name no registry. */
   | { readonly status: "unconfigured" }
-  | { readonly status: "read"; readonly path: string; readonly registry: SchemaRegistry }
+  | { readonly status: "read"; readonly path: string; readonly registry: Registry }
   /** The registry cannot be read; `path` is absent when the setting names no vault file. */
   | {
       readonly status: "invalid";
@@ -31,13 +26,12 @@ export type RegistryState =
 
 /**
  * Why the configured registry cannot be read: the setting names no vault file, the file is
- * absent, its text is no YAML, or its value declares an unsupported version or another structure.
+ * absent, or the reader of Kleisis rejects its content, whose defect the reason names.
  */
-export type RegistryStateDefect = "location" | "absent" | "yaml" | RegistryDefect;
+export type RegistryStateDefect = "location" | "absent" | "format";
 
 export class RegistryReader implements SchemaResources {
   constructor(
-    private readonly parser: DocumentParser,
     private readonly files: FileSource,
     private readonly settings: () => EkphrasisSettings,
   ) {}
@@ -70,36 +64,24 @@ export class RegistryReader implements SchemaResources {
         path,
       };
     }
-    let reading: RegistryReading;
     try {
-      reading = readSchemaRegistry(instanceValue(this.parser.parse(source)));
+      // The messages of the reader open on this name, so each reason names the registry path.
+      return { status: "read", path, registry: readRegistry(source, `the registry \`${path}\``) };
     } catch (error) {
-      if (!(error instanceof YamlParseError)) throw error;
-      return {
-        status: "invalid",
-        reason: `the registry \`${path}\` is invalid YAML`,
-        defect: "yaml",
-        path,
-      };
+      if (!(error instanceof RegistryError)) throw error;
+      return { status: "invalid", reason: error.message, defect: "format", path };
     }
-    return reading.status === "read"
-      ? { status: "read", path, registry: reading.registry }
-      : {
-          status: "invalid",
-          reason: `the registry \`${path}\` ${reading.reason}`,
-          defect: reading.defect,
-          path,
-        };
   }
 
   async resources(): Promise<ResourceMapping> {
     const state = await this.read();
     if (state.status === "read") {
+      const { schemas, resources } = state.registry;
       return {
         status: "available",
         registryPath: state.path,
-        resources: state.registry.resources,
-        schemaPaths: [...state.registry.schemas.values(), ...state.registry.resources.values()]
+        resources: new Map(Object.entries(resources)),
+        schemaPaths: [...Object.values(schemas), ...Object.values(resources)]
           .map((target) => (isUri(target) ? null : resolveVaultPath("", target)))
           .filter((path): path is string => path !== null && path !== ""),
       };

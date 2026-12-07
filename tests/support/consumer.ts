@@ -70,7 +70,7 @@ export function consumerVault(root: string, settings: EkphrasisSettings): Consum
   const files = new DirectoryFileSource(root);
   const parser = new YamlDocumentParser();
   const current = (): EkphrasisSettings => settings;
-  const registry = new RegistryReader(parser, files, current);
+  const registry = new RegistryReader(files, current);
   const loader = new FileSchemaLoader(files, registry);
   return {
     files,
@@ -110,11 +110,7 @@ export async function boundRecords(
   keep: (record: BoundRecord) => boolean = () => true,
   limit = Infinity,
 ): Promise<BoundRecord[]> {
-  const bindings = new BindingService(
-    new YamlDocumentParser(),
-    new DirectoryFileSource(root),
-    () => settings,
-  );
+  const bindings = new BindingService(new DirectoryFileSource(root), () => settings);
   const records: BoundRecord[] = [];
   for (const file of readYamlFiles(root)) {
     if (records.length >= limit) break;
