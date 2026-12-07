@@ -382,7 +382,9 @@ describe("the setup diagnostic", () => {
         vault: { files: withFiles({ [RECORD]: "_schema: malformed\n" }) },
       });
       expect(check(report, "record.form")).toMatchObject({ status: "fail" });
-      expect(check(report, "record.form").observed).toContain("<owner>:<type>@<major>");
+      expect(check(report, "record.form").observed).toContain(
+        '"malformed" is no contract identifier',
+      );
     });
   });
 

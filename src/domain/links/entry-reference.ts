@@ -14,7 +14,7 @@
  * ```
  */
 import { FieldPathError, parseFieldPath, printFieldPath } from "@anagraphe/read";
-import { parseSchemaIdentifier } from "../binding/schema-field";
+import { contractIdentifierDefect } from "../binding/schema-field";
 import type { SchemaIssue } from "../form/model";
 import type { YamlPath } from "../model";
 import { walkFieldSchemas } from "../schema/field-walk";
@@ -70,9 +70,10 @@ export function referenceDeclaration(schema: SchemaView): ReferenceDeclaration {
     return defect(`holds the unknown keys ${unknown.map((name) => `\`${name}\``).join(", ")}`);
   }
   const contract = written["schema"];
-  if (typeof contract !== "string" || parseSchemaIdentifier(contract) === null) {
+  const malformed = contractIdentifierDefect(contract);
+  if (malformed !== null || typeof contract !== "string") {
     return defect(
-      "must name under `schema` the logical contract of the records, written `<owner>:<type>@<major>`",
+      `must name under \`schema\` the logical contract of the records: ${malformed ?? "no text"}`,
     );
   }
   const collection = pathOf(written["collection"], "collection");

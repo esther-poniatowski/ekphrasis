@@ -60,3 +60,17 @@ export function readSchemaDeclaration(
 export function parseSchemaIdentifier(value: string): ContractIdentifier | null {
   return isContractIdentifier(value) ? parseContractIdentifier(value) : null;
 }
+
+/**
+ * Why `value` is no contract identifier, in the message of `@kleisis/registry`, which names the
+ * grammar; `null` when `value` is a contract identifier.
+ */
+export function contractIdentifierDefect(value: unknown): string | null {
+  try {
+    parseContractIdentifier(value);
+    return null;
+  } catch (error) {
+    if (error instanceof Error) return error.message;
+    throw error;
+  }
+}

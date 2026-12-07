@@ -11,6 +11,7 @@ export * from "./binding/binding";
 export { GlobPattern, globDefect, type GlobDefect } from "./binding/glob";
 export { readModeline } from "./binding/modeline";
 export {
+  contractIdentifierDefect,
   parseSchemaIdentifier,
   readSchemaDeclaration,
   readSchemaField,

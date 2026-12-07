@@ -35,7 +35,7 @@ describe("declaration of a reference", () => {
     [
       "a path in place of the contract",
       { schema: "a.schema.yaml", collection: "s" },
-      "`<owner>:<type>@<major>`",
+      '"a.schema.yaml" is no contract identifier',
     ],
     ["no collection", { schema: "ex:a@1" }, "under `collection` a field path"],
     ["the root as collection", { schema: "ex:a@1", collection: "" }, "not their root"],

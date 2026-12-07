@@ -72,7 +72,7 @@ Ekphrasis classifies an explicit identifier before reading any modeline or path 
 | --- | --- | --- |
 | Outside the grammar of a contract identifier | Any | Invalid binding |
 | Well formed | No registry configured | Unbound file |
-| Well formed | No registered identifier names that format `<owner>:<type>` | Unbound file |
+| Well formed | No registered identifier names that format, the namespace and the name of the identifier | Unbound file |
 | Well formed | The registry holds another major of that format | Invalid binding |
 | Well formed | The identifier maps to a schema | Bound form |
 

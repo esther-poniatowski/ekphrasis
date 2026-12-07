@@ -1,3 +1,4 @@
+import { parseContractIdentifier } from "@kleisis/registry";
 import { describe, expect, it } from "vitest";
 import {
   exclusionOf,
@@ -5,6 +6,16 @@ import {
   resolveBinding,
   type PathRule,
 } from "../../../src/domain";
+
+/** Message of the reader of Kleisis on `text`, which is no contract identifier. */
+function grammarMessage(text: string): string {
+  try {
+    parseContractIdentifier(text);
+  } catch (error) {
+    if (error instanceof Error) return error.message;
+  }
+  throw new Error(`${text} is a contract identifier`);
+}
 
 const RULES: readonly PathRule[] = [
   { pattern: "", schema: "ignored.schema.yaml" },
@@ -70,17 +81,21 @@ describe("schema binding", () => {
       status: "invalid",
       source: "schema-field",
       reference: "malformed",
-      reason: "the schema identifier must have the form <owner>:<type>@<major>",
+      reason: grammarMessage("malformed"),
     });
   });
 
-  it.each(["_schema:\n", '_schema: ""\n', "_schema: wrong value\n"])(
+  it.each([
+    ["_schema:\n", ""],
+    ['_schema: ""\n', '""'],
+    ["_schema: wrong value\n", "wrong value"],
+  ])(
     "rejects the present malformed field %j without applying a path rule",
-    (declaration) => {
+    (declaration, written) => {
       expect(resolveBinding("records/q.yml", declaration, RULES)).toMatchObject({
         status: "invalid",
         source: "schema-field",
-        reason: "the schema identifier must have the form <owner>:<type>@<major>",
+        reason: grammarMessage(written),
       });
     },
   );
@@ -108,7 +123,7 @@ describe("schema binding", () => {
       status: "invalid",
       source: "schema-field",
       reference: identifier,
-      reason: "the schema identifier must have the form <owner>:<type>@<major>",
+      reason: grammarMessage(identifier),
     });
   });
 

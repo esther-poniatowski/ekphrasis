@@ -123,6 +123,7 @@ The roadmap of ekphrasis lists the steps of each milestone of the [implementatio
 - [x] **Schema registry**: make the directory admitted for low-level reads of generated schema resources configurable per vault, with `.schema-resources` as the compatibility default. (2026-11-10)
 - [x] **Form view**: honor `readOnly: true` in any applicable composed schema layer, inherit the lock through descendants, refuse commits below it and test generated Gnomon views without copying them into Ekphrasis. (2026-11-10)
 - [x] **Schema registry**: read each contract identifier through `isContractIdentifier` and `parseContractIdentifier` of `@kleisis/registry`, and delete the grammar of Ekphrasis. (2026-12-07)
+- [x] **Schema registry**: report a malformed contract identifier by the message of `parseContractIdentifier`, and point the documentation to the grammar of Kleisis. (2026-12-07)
 - [x] **Schema registry**: resolve a `$ref` by absolute URI through the key `resources` of the registry, as the [decision on absolute references](docs/adr/absolute-references.md) proposes. (2026-12-07)
 - [ ] **Schema registry**: confirm inside Obsidian that a `$ref` by absolute URI resolves through the key `resources` of the registry, on a base schema held in the configured schema resource directory.
 - [ ] **Schema registry**: merge the subschemas composed by `allOf` into the form and read the root keywords through them, as the [decision on schema composition](docs/adr/schema-composition.md) proposes, and confirm it inside Obsidian on a consumer root schema.

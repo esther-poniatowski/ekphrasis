@@ -6,7 +6,11 @@ import { folderOf, isUri, resolveVaultPath } from "../files/vault-paths";
 import { GlobPattern } from "./glob";
 import { DEFAULT_BINDING_KEY } from "../schema/binding-key";
 import { readModeline } from "./modeline";
-import { parseSchemaIdentifier, readSchemaDeclaration } from "./schema-field";
+import {
+  contractIdentifierDefect,
+  parseSchemaIdentifier,
+  readSchemaDeclaration,
+} from "./schema-field";
 
 /** Rule of the settings assigning a schema to every file whose path matches a glob pattern. */
 export interface PathRule {
@@ -60,22 +64,16 @@ export function resolveBinding(
   const declaration = readSchemaDeclaration(text, bindingKey);
   if (declaration.status === "declared") {
     const identifier = declaration.value;
-    if (identifier === null) {
+    const declared = identifier === null ? null : parseSchemaIdentifier(identifier);
+    if (identifier === null || declared === null) {
+      // The written text when no readable scalar holds the identifier, such as an empty value.
+      const written = identifier ?? declaration.raw;
       return {
         status: "invalid",
         source: "schema-field",
-        reference: declaration.raw,
-        reason: "the schema identifier must have the form <owner>:<type>@<major>",
-        ...(registryPath === undefined ? {} : { registryPath }),
-      };
-    }
-    const declared = parseSchemaIdentifier(identifier);
-    if (declared === null) {
-      return {
-        status: "invalid",
-        source: "schema-field",
-        reference: identifier,
-        reason: "the schema identifier must have the form <owner>:<type>@<major>",
+        reference: written,
+        reason:
+          contractIdentifierDefect(written) ?? `the value \`${written}\` is no readable scalar`,
         ...(registryPath === undefined ? {} : { registryPath }),
       };
     }

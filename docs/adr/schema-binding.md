@@ -12,6 +12,8 @@ status: accepted
 
 **Amended** on 2026-12-07: Ekphrasis reads the registry through `@kleisis/registry`, the TypeScript reader of Kleisis, which owns the keys, the versions and the markers of the format. The statements below on the markers and the versions of the registry describe that format as Kleisis defined it on the date of this decision; the reader of Kleisis now decides them.
 
+**Amended** on 2026-12-07: Ekphrasis reads a contract identifier through `isContractIdentifier` and `parseContractIdentifier` of `@kleisis/registry`, and reports a malformed identifier by the message of Kleisis. The consequences below name the grammar of Kleisis instead of a form of their own.
+
 The schema determines the form, the skeleton and the checks. Therefore, Ekphrasis must select the schema before opening a record as a form. Each served project chooses one of three sources. The record can declare a logical identifier or a modeline. Otherwise, the vault can impose a path pattern.
 
 ## Decision
@@ -46,8 +48,8 @@ The binding key itself admits two options:
 
 ## Consequences
 
-- An explicit `_schema` value must have the form `<owner>:<type>@<major>`. A malformed value is invalid.
-- When no registry identifier names the declared format `<owner>:<type>`, Ekphrasis leaves the file unbound. When the registry holds another major of that format, Ekphrasis reports an error. A tool may thus register some of its formats only: its other files stay unbound, and the tool reports a wrong identifier when it reads the file.
+- An explicit `_schema` value must follow the [grammar of a contract identifier](https://github.com/esther-poniatowski/kleisis/blob/main/specs/schemas/contract-identifier.schema.json), which Kleisis owns and Ekphrasis reads through `@kleisis/registry`. A malformed value is invalid, and its reason is the message of Kleisis.
+- When no registry identifier names the declared format, the namespace and the name of the identifier, Ekphrasis leaves the file unbound. When the registry holds another major of that format, Ekphrasis reports an error. A tool may thus register some of its formats only: its other files stay unbound, and the tool reports a wrong identifier when it reads the file.
 - If Ekphrasis cannot read a configured registry, it reports an error. If no registry is configured, Ekphrasis leaves every well-formed `_schema` file unbound.
 - Ekphrasis does not fall back to a modeline or path rule after reading `_schema`.
 - Ekphrasis verifies that the mapped schema declares the same value as the constant of its root `_schema` property.
