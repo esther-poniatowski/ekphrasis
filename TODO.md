@@ -249,6 +249,11 @@ The roadmap of ekphrasis lists the steps of each milestone of the [implementatio
 - [x] **Tooling**: lower lazy imports of Node built-ins to lazy CommonJS loads, so desktop checker and diagnostic processes start inside Obsidian while each load remains inside its desktop-only path. (2026-11-10)
 - [ ] **Custom checkers**: run the forced-stop integration on Linux; handle a non-zero Windows `taskkill` exit through a tested fallback that lets the runner's close finish, then run the integration on Windows.
 - [ ] **Tooling**: stop every process tree started by `runCommand` or `callChecker` across the outer TypeScript timeout and the embedded Python command timeout of the setup diagnostic; await termination and test descendants.
+- [x] **Custom checkers**: read the name and the locus of a finding through `@elenchos/profile`, keyed tokens included, read a discriminator as content only, and display the properties of a finding generically. (2026-12-07)
+- [x] **Tooling**: take every value of the optional corpus tests from the consumer: its corpus, its configuration, its templates and the interpreter of its checkers. (2026-12-07)
+- [x] **Tooling**: make the timeout test of the Python checker independent of the speed of the runner. (2026-12-07)
+- [ ] **Validation**: run the [controlled-findings protocol](tests/manual/protocols/controlled-findings.md) and the changed items of the [validation-context protocol](tests/manual/protocols/validation-context.md) in Obsidian, since their setup changed.
+- [ ] **Tooling**: read a current registry of Gnomon, which declares the key `keywords` that the registry reader rejects, so that the optional corpus tests can run on Gnomon again.
 - [ ] **Custom checkers**: discard a queued checker call before it starts when newer source text supersedes its request.
 - [ ] **Validation**: verify on mobile that the applicable checker message remains visible; the desktop protocol now covers the controller and repair-target summary links.
 - [ ] **Custom kinds**: deferred on 2026-11-10. Gnomon already uses the existing controls and renderings, and project-specific rules run through custom checkers. Reconsider this extension after the integrated Gnomon workflow is usable by a new researcher.
