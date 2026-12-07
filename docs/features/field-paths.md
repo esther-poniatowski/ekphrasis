@@ -46,3 +46,5 @@ A position counts the items before it, so the path of an item changes when an it
 ## Wildcards
 
 A rule may hold the wildcards `[*]` and `*`, so that one declaration applies to every item of a collection. An issue designates one node, so its path never holds a wildcard. For example, the rule path `subject.foils[*].symbol` yields the issue paths `subject.foils[0].symbol` and `subject.foils[1].symbol`.
+
+The wildcards expand through the expansion of patterns of `@anagraphe/read`, over the items and the keys that the record holds. The literal segments after the last wildcard designate their field even when the record lacks it, so that a rule reports an absent field. For example, a second foil without a symbol still yields the issue path `subject.foils[1].symbol`. A rule path without a wildcard designates its field in the same way.

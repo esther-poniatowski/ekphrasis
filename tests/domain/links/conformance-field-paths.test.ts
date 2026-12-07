@@ -4,9 +4,11 @@
  * declaration `x-identifier` of a schema. The parsers that Ekphrasis bundles from
  * `@anagraphe/read` give each rejection its reason and its offset.
  *
- * The cases of the conversions to and from a JSON Pointer, and of the expansion of patterns, read
- * no function of Ekphrasis: the conversion of a pointer belongs to the location of a finding, and
- * a rule of Ekphrasis designates the absent fields that an expansion omits.
+ * The cases of the expansion of patterns run through the expansion of the paths of a rule,
+ * `InstanceData.expand`. It names the nodes of each case, and designates beside them the absent
+ * fields of the literal tail after the last wildcard, since a rule names an absent field to report
+ * it. The cases of the conversions to and from a JSON Pointer read no function of Ekphrasis: the
+ * conversion of a pointer belongs to the location of a finding.
  */
 import {
   ANY_ITEM,
@@ -19,7 +21,14 @@ import {
 } from "@anagraphe/read";
 import { describe, expect, it } from "vitest";
 import { identifierDefects } from "../../../src/application/anagraphe-adapters";
-import { FieldLinkError, fieldOfSubpath, printSubpath, type JsonValue } from "../../../src/domain";
+import {
+  FieldLinkError,
+  InstanceData,
+  UnfilledValues,
+  fieldOfSubpath,
+  printSubpath,
+  type JsonValue,
+} from "../../../src/domain";
 import { CONFORMANCE_VARIABLE, casesOf, suite } from "../../support/anagraphe-conformance";
 import { schemaSet } from "../../support/schemas";
 
@@ -44,6 +53,15 @@ const INVALID_PATHS = casesOf<Rejection>(SUITE, "invalid-paths");
 const PATTERNS = casesOf<ParseCase>(SUITE, "patterns");
 const INVALID_PATTERNS = casesOf<Rejection>(SUITE, "invalid-patterns");
 const PROPERTY_PATHS = casesOf<string>(SUITE, "property-paths");
+
+interface ExpansionCase {
+  readonly id: string;
+  readonly pattern: string;
+  readonly document: JsonValue;
+  readonly paths: string[];
+}
+
+const EXPANSIONS = casesOf<ExpansionCase>(SUITE, "expansions");
 
 /** Segments of a case, each wildcard written as `{any: item}` or `{any: key}`. */
 function segments(written: unknown[]): PatternSegment[] {
@@ -109,6 +127,22 @@ describe.skipIf(SUITE === null)(`the field paths of Anagraphe (${CONFORMANCE_VAR
       expect(error).toBeInstanceOf(FieldPathError);
       const { reason, offset } = error as FieldPathError;
       expect({ reason, offset }).toEqual({ reason: rejection.reason, offset: rejection.offset });
+    });
+  });
+
+  describe.each(EXPANSIONS)("the expansion $id", (expansion) => {
+    it("names its nodes through the paths of a rule, and absent fields only in the last tail", () => {
+      const pattern = parseFieldPathPattern(expansion.pattern);
+      const data = new InstanceData(expansion.document, new UnfilledValues([]));
+      const paths = data.expand([], pattern);
+      const present = paths.filter((path) => data.at(path) !== undefined);
+      expect(present.map(printFieldPath)).toEqual(expansion.paths);
+      const last = pattern.findLastIndex((segment) => segment === ANY_ITEM || segment === ANY_KEY);
+      const tail = pattern.slice(last + 1);
+      for (const absent of paths.filter((path) => data.at(path) === undefined)) {
+        expect(tail.length).toBeGreaterThan(0);
+        expect(absent.slice(absent.length - tail.length)).toEqual(tail);
+      }
     });
   });
 

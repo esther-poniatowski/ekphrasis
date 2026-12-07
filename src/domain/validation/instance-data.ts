@@ -3,13 +3,16 @@
  * and merge keys expanded, together with the unfilled values of its schema.
  *
  * The data also resolves the field paths of rules. A rule path starts from the field that
- * declares the rule, and its wildcards expand over the items and keys present in the instance.
+ * declares the rule, and its wildcards expand over the items and keys present in the instance,
+ * through the expansion of patterns of `@anagraphe/read`. The literal segments after the last
+ * wildcard designate their field whether the instance holds it or not, so that a rule names an
+ * absent field to report it.
  */
 import type { JsonValue } from "../schema/json";
 import { isJsonObject } from "../schema/json";
 import type { YamlNode, YamlPath } from "../model";
 import { effectiveEntries, resolveAliases } from "../form/entries";
-import { ANY_ITEM, ANY_KEY, type PatternSegment } from "@anagraphe/read";
+import { ANY_ITEM, ANY_KEY, expand, type PatternSegment } from "@anagraphe/read";
 import type { UnfilledValues } from "./unfilled";
 
 /** JSON value of `tree`; an alias without target reads as the null value. */
@@ -85,16 +88,20 @@ export class InstanceData {
   }
 
   /**
-   * Concrete paths designated by `pattern` from `base`. A key or a position designates its node
-   * even when the instance lacks it, so a rule can name an absent field; a wildcard expands over
-   * the items or the keys present, and over no node when the node has another shape.
+   * Concrete paths designated by `pattern` from `base`. The expansion of `@anagraphe/read` names
+   * the nodes of the instance up to the last wildcard of the pattern: a wildcard expands over the
+   * items or the keys present, and over no node when the node has another shape. The literal tail
+   * after the last wildcard designates its node even when the instance lacks it, so a rule can name
+   * an absent field; a pattern without a wildcard designates `base` followed by the pattern.
    */
   expand(base: YamlPath, pattern: readonly PatternSegment[]): YamlPath[] {
-    let paths: YamlPath[] = [base];
-    for (const segment of pattern) {
-      paths = paths.flatMap((path) => this.step(path, segment));
-    }
-    return paths;
+    const last = lastWildcard(pattern);
+    const tail = pattern.slice(last + 1) as YamlPath;
+    if (last === -1) return [[...base, ...tail]];
+    return expand([...base, ...pattern.slice(0, last + 1)], this.value).map((path) => [
+      ...path,
+      ...tail,
+    ]);
   }
 
   /**
@@ -117,18 +124,20 @@ export class InstanceData {
       }));
     });
   }
+}
 
-  private step(path: YamlPath, segment: PatternSegment): YamlPath[] {
-    if (segment === ANY_ITEM) {
-      const value = this.at(path);
-      return Array.isArray(value) ? value.map((_, index) => [...path, index]) : [];
-    }
-    if (segment === ANY_KEY) {
-      const value = this.at(path);
-      return isJsonObject(value) ? Object.keys(value).map((key) => [...path, key]) : [];
-    }
-    return [[...path, segment]];
+/** Position of the last wildcard of `pattern`, or `-1` when it holds none. */
+function lastWildcard(pattern: readonly PatternSegment[]): number {
+  for (let position = pattern.length - 1; position >= 0; position -= 1) {
+    const segment = pattern[position];
+    if (segment !== undefined && isWildcard(segment)) return position;
   }
+  return -1;
+}
+
+/** Whether `segment` is a wildcard over the items or the keys of a node. */
+function isWildcard(segment: PatternSegment): boolean {
+  return segment === ANY_ITEM || segment === ANY_KEY;
 }
 
 /** Number of segments that two paths share from their start. */
@@ -143,5 +152,5 @@ export function commonPrefixLength(
 
 /** Whether `pattern` holds a wildcard. */
 export function hasWildcard(pattern: readonly PatternSegment[]): boolean {
-  return pattern.some((segment) => segment === ANY_ITEM || segment === ANY_KEY);
+  return pattern.some(isWildcard);
 }
