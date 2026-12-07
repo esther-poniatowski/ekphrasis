@@ -3,13 +3,15 @@ import {
   CONTRACT_MISMATCH,
   DEFAULT_SETTINGS,
   INVALID_BINDING,
+  INVALID_IDENTIFIER,
   INVALID_RECORD_REGISTRY,
+  MISSING_IDENTIFIER,
   RecordIndexService,
   RegistryReader,
   type EkphrasisSettings,
   type FileSource,
 } from "../../src/application";
-import { UNREADABLE_SCHEMA } from "@anagraphe/read";
+import { UNKNOWN_UNIT_REFERENCE, UNREADABLE_SCHEMA } from "@anagraphe/read";
 import { FileSchemaLoader, YamlDocumentParser } from "../../src/infrastructure";
 import { MemoryFileSource } from "../support/fixture-vault";
 
@@ -324,6 +326,52 @@ describe("RecordIndexService", () => {
       "since its binding `vault:record@2` does not resolve: ",
     );
     expect(unreadable[0]?.message).toContain("schemas.yml");
+  });
+
+  it("reports the defects of the identifiers and the units of a record that the index records", async () => {
+    const schema = [
+      STEPS_SCHEMA.trimEnd(),
+      "  start:",
+      "    type: string",
+      "    x-units: [steps]",
+      "",
+    ].join("\n");
+    const vault: Record<string, string> = {
+      "steps.schema.yaml": schema,
+      "missing.yml": `${MODELINE("steps.schema.yaml")}steps: []\n`,
+      "invalid.yml": "id: Not An Id\n",
+      "conflict.yml": "id: quest.c\nmetadata:\n  id: quest.d\n",
+      "units.yml": `${MODELINE("steps.schema.yaml")}id: quest.u\nsteps:\n  - id: Bad Step\nstart: step-9\n`,
+      "plain.yml": "title: no identifier\n",
+    };
+    const index = service(vault);
+    await index.rebuild(Object.keys(vault));
+    const problems = await index.indexProblems();
+    expect(problems.map(({ kind, path, pointer }) => [kind, path, pointer])).toEqual([
+      [INVALID_IDENTIFIER, "conflict.yml", "/metadata/id"],
+      [INVALID_IDENTIFIER, "invalid.yml", "/id"],
+      [MISSING_IDENTIFIER, "missing.yml", "/id"],
+      [INVALID_IDENTIFIER, "units.yml", "/steps/0/id"],
+      [UNKNOWN_UNIT_REFERENCE, "units.yml", "/start"],
+    ]);
+    expect(problems.map(({ message }) => message)).toEqual([
+      "The record `conflict.yml` holds the identifier `quest.d` at `/metadata/id`, and the " +
+        "identifier `quest.c` at `/id`, its first key path holding `id`.",
+      "The identifier `Not An Id` of the record `invalid.yml`, at `/id`, lies outside the " +
+        "pattern of record-id, so no link by identifier reaches it.",
+      "The record `missing.yml` leaves empty its identifier at `/id`, which its schema " +
+        "declares, so no link by identifier reaches it.",
+      "The unit identifier `Bad Step` of the record `units.yml`, at `/steps/0/id`, lies " +
+        "outside the pattern of unit-id.",
+      "The value `step-9` of the record `units.yml`, at `/start`, names no unit that its field " +
+        "admits.",
+    ]);
+
+    vault["invalid.yml"] = "id: quest.valid\n";
+    await index.indexFile("invalid.yml");
+    expect((await index.indexProblems()).map(({ path }) => path)).not.toContain("invalid.yml");
+    index.removeFile("units.yml");
+    expect((await index.indexProblems()).map(({ path }) => path)).not.toContain("units.yml");
   });
 
   it("records only the latest indexing of a file that changes while it is read", async () => {

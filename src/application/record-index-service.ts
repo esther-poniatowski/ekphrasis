@@ -22,7 +22,8 @@
  * instead of reading past it silently. The records that the index reads without the schema that
  * their binding names: a record bound by its binding key whose schema declares another constant
  * under that key, a record whose binding does not resolve, and a record whose schema the index
- * records as unreadable. The defects that the index records: an invalid record registry.
+ * records as unreadable. The defects that the index records: an invalid record registry, and the
+ * defects of the identifiers and the units of a record.
  */
 import {
   IDENTIFIER_KEY,
@@ -58,6 +59,7 @@ import {
   CONTRACT_MISMATCH,
   INVALID_BINDING,
   problemKey,
+  recordProblems,
   registryCause,
   registryProblem,
   withoutFinalMark,
@@ -112,6 +114,8 @@ export class RecordIndexService implements RecordIdentifiers {
   private readonly queried = new Map<string, QueriedReference>();
   private readonly queriedTargets = new Map<string, QueriedTarget>();
   private readonly listeners = new Set<() => void>();
+  /** Vault paths of the files given to the index, outside the excluded paths. */
+  private readonly indexed = new Set<string>();
   /** Keys of the problems of the index last answered as new. */
   private reported = new Set<string>();
   /** Configuration problem of the last answer of `newConfigurationProblem`. */
@@ -209,7 +213,8 @@ export class RecordIndexService implements RecordIdentifiers {
   /**
    * Problems of the index, sorted by the path of their file. Each problem names its file and the
    * defect: a record read without the schema that its binding names, with the reason why the index
-   * reads its default identifier, or an invalid record registry.
+   * reads its default identifier, an invalid record registry, or a defect of the identifiers or the
+   * units of a record.
    */
   async indexProblems(): Promise<IndexProblem[]> {
     const { bindingKey } = this.settings();
@@ -230,7 +235,17 @@ export class RecordIndexService implements RecordIdentifiers {
           .filter(indexed)
           .map((path) => unreadableProblem(path, problem)),
       );
-    return byPath([...mismatches, ...invalid, ...unreadable, ...this.registryProblems()]);
+    const records = [...this.indexed].flatMap((path) => {
+      const record = this.index.record(path);
+      return record === undefined ? [] : recordProblems(record);
+    });
+    return byPath([
+      ...mismatches,
+      ...invalid,
+      ...unreadable,
+      ...this.registryProblems(),
+      ...records,
+    ]);
   }
 
   /**
@@ -272,6 +287,8 @@ export class RecordIndexService implements RecordIdentifiers {
     );
     this.index = this.createIndex();
     const records = paths.filter((path) => !this.excluded(path));
+    this.indexed.clear();
+    records.forEach((path) => this.indexed.add(path));
     await this.index.rebuild(records);
     await Promise.all(records.map((path) => this.readEntries(path)));
     this.ready = true;
@@ -284,6 +301,7 @@ export class RecordIndexService implements RecordIdentifiers {
       this.removeFile(path);
       return;
     }
+    this.indexed.add(path);
     await this.index.indexFile(path);
     this.changed(await this.readEntries(path));
   }
@@ -291,6 +309,7 @@ export class RecordIndexService implements RecordIdentifiers {
   /** Forgets the file at `path`, deleted. */
   removeFile(path: string): void {
     this.nextGeneration(path);
+    this.indexed.delete(path);
     this.index.removeFile(path);
     this.binding.forget(path);
     const before = this.entries.contractOf(path);

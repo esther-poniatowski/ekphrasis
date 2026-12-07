@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { UNREADABLE_SCHEMA } from "@anagraphe/read";
+import { UNKNOWN_UNIT_REFERENCE, UNREADABLE_SCHEMA } from "@anagraphe/read";
 import {
   CONTRACT_MISMATCH,
   INVALID_BINDING,
+  INVALID_IDENTIFIER,
   INVALID_RECORD_REGISTRY,
+  MISSING_IDENTIFIER,
   problemsNotice,
   type IndexProblem,
 } from "../../src/application";
@@ -36,6 +38,22 @@ describe("problemsNotice", () => {
         "- 5 records read without the schema that their binding names: `a.yml`, `b.yml`, " +
           "`c.yml` and 2 more",
         "- 1 invalid record registry: `record-registry.yml`",
+        "The developer console lists every problem.",
+      ].join("\n"),
+    );
+  });
+
+  it("groups the defects of identifiers apart from the values naming no unit", () => {
+    const problems = [
+      problem(MISSING_IDENTIFIER, "a.yml", "/id"),
+      problem(INVALID_IDENTIFIER, "b.md", "/id"),
+      problem(UNKNOWN_UNIT_REFERENCE, "c.yml", "/start"),
+    ];
+    expect(problemsNotice(problems)).toBe(
+      [
+        "Ekphrasis: the index of records holds 3 new problems.",
+        "- 2 identifier defects of records: `a.yml`, `b.md`",
+        "- 1 value naming no unit of its record: `c.yml`",
         "The developer console lists every problem.",
       ].join("\n"),
     );

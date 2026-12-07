@@ -59,7 +59,9 @@ export { RecordIndexService } from "./record-index-service";
 export {
   CONTRACT_MISMATCH,
   INVALID_BINDING,
+  INVALID_IDENTIFIER,
   INVALID_RECORD_REGISTRY,
+  MISSING_IDENTIFIER,
   problemsNotice,
   type IndexProblem,
 } from "./index-problems";

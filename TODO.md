@@ -103,6 +103,7 @@ The roadmap of ekphrasis lists the steps of each milestone of the [implementatio
   - [x] Report a configuration of Anagraphe that cannot be read whole, and a vault without identity, by a notice and by an index check of the setup diagnostic. (2026-12-07)
   - [x] Refuse the section `records` of the configuration of Anagraphe as its command line does: a value that is no mapping, and a key `path` that is empty, no string or leaves the vault. (2026-12-07)
   - [x] Report an invalid record registry, which the index records, by the notice of the index and by a check of the setup diagnostic, and name it in the notice of a link to an unknown identifier. (2026-12-07)
+  - [x] Report the defects of the identifiers and the units of a record that the index records, under the kinds of the findings of Anagraphe. (2026-12-07)
   - [x] Replace `IdentifierIndexService` by the `RepositoryIndex` of the package, given the path of the record registry from the section `records` of `anagraphe.yml`. Markdown notes and the default field `metadata.id` then enter the index. (2026-12-07)
   - [x] Delete `record-identifier.ts` and `identifier-index.ts` with their tests. (2026-12-07)
   - [x] Resolve the logical target of a graph node link through `RepositoryIndex`, behind `RecordIdentifiers.resolveTarget`, and replace `logical-target.ts` by `readTarget` of the package. A target into another repository then becomes unverified instead of resolving by its identifier alone, and the form opens the record at its unit. (2026-12-07)

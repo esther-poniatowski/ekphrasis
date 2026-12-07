@@ -7,7 +7,13 @@
  * defect that the index of `@anagraphe/read` records, under the kind of the finding of Anagraphe
  * that reports the same defect.
  */
-import { UNREADABLE_SCHEMA, type RegistryProblem } from "@anagraphe/read";
+import {
+  IDENTIFIER_KEY,
+  UNKNOWN_UNIT_REFERENCE,
+  UNREADABLE_SCHEMA,
+  type RecordReading,
+  type RegistryProblem,
+} from "@anagraphe/read";
 
 /** Kind of the problem of a record bound by its binding key whose schema declares another constant. */
 export const CONTRACT_MISMATCH = "contract-mismatch";
@@ -17,6 +23,15 @@ export const INVALID_BINDING = "invalid-binding";
 
 /** Kind of the finding of Anagraphe on a record registry that violates its contract. */
 export const INVALID_RECORD_REGISTRY = "invalid-record-registry";
+
+/** Kind of the finding of Anagraphe on a record that leaves empty the identifier its schema declares. */
+export const MISSING_IDENTIFIER = "missing-identifier";
+
+/**
+ * Kind of the finding of Anagraphe on an identifier outside the pattern `record-id`, on a unit
+ * identifier outside the pattern `unit-id`, and on a later key path holding another identifier.
+ */
+export const INVALID_IDENTIFIER = "invalid-identifier";
 
 /** A problem of the index, reported once while it lasts. */
 export interface IndexProblem {
@@ -43,11 +58,22 @@ const UNBOUND_RECORDS: GroupLabel = {
   many: "records read without the schema that their binding names",
 };
 
+const IDENTIFIER_DEFECTS: GroupLabel = {
+  one: "identifier defect of a record",
+  many: "identifier defects of records",
+};
+
 /** Group of each kind in the notice; a kind absent from the table forms a group of its own. */
 const GROUPS: Readonly<Record<string, GroupLabel>> = {
   [CONTRACT_MISMATCH]: UNBOUND_RECORDS,
   [INVALID_BINDING]: UNBOUND_RECORDS,
   [UNREADABLE_SCHEMA]: UNBOUND_RECORDS,
+  [MISSING_IDENTIFIER]: IDENTIFIER_DEFECTS,
+  [INVALID_IDENTIFIER]: IDENTIFIER_DEFECTS,
+  [UNKNOWN_UNIT_REFERENCE]: {
+    one: "value naming no unit of its record",
+    many: "values naming no unit of their record",
+  },
   [INVALID_RECORD_REGISTRY]: {
     one: "invalid record registry",
     many: "invalid record registries",
@@ -124,6 +150,83 @@ export function registryProblem(path: string, problems: readonly RegistryProblem
     pointer: "",
     message: `${capitalized(cause)}: ${registryDefects(problems).join("; ")}.`,
   };
+}
+
+/**
+ * Problems of the identifiers and the units of `record`, which the index records, under the kinds
+ * of the findings of Anagraphe: an identifier declared by the schema and left empty, an identifier
+ * outside the pattern `record-id`, a later key path holding another identifier, a unit identifier
+ * outside the pattern `unit-id`, and a value of a field declaring `x-units` that names no unit. A
+ * record whose schema declares no identifier, and whose default key holds none, has no problem.
+ */
+export function recordProblems(record: RecordReading): IndexProblem[] {
+  const { path, identifier } = record;
+  const problem = (kind: string, pointer: string, message: string): IndexProblem => ({
+    kind,
+    path,
+    schema: null,
+    pointer,
+    message,
+  });
+  const unreachable = "so no link by identifier reaches it";
+  const problems: IndexProblem[] = [];
+  if (identifier.status === "missing") {
+    const declarer =
+      record.contract === null ? "its schema" : `its contract \`${record.contract}\``;
+    problems.push(
+      problem(
+        MISSING_IDENTIFIER,
+        identifier.pointer,
+        `The record \`${path}\` leaves empty its identifier at \`${identifier.pointer}\`, which ${declarer} declares, ${unreachable}.`,
+      ),
+    );
+  }
+  if (identifier.status === "invalid") {
+    problems.push(
+      problem(
+        INVALID_IDENTIFIER,
+        identifier.pointer,
+        `The identifier ${shown(identifier.value)} of the record \`${path}\`, at \`${identifier.pointer}\`, lies outside the pattern of record-id, ${unreachable}.`,
+      ),
+    );
+  }
+  for (const { pointer, value } of record.conflicts) {
+    const held =
+      identifier.status === "valid" || identifier.status === "invalid"
+        ? `the identifier ${shown(identifier.value)}`
+        : "no identifier";
+    problems.push(
+      problem(
+        INVALID_IDENTIFIER,
+        pointer,
+        `The record \`${path}\` holds the identifier ${shown(value)} at \`${pointer}\`, and ${held} at \`${identifier.pointer}\`, its first key path holding \`${IDENTIFIER_KEY}\`.`,
+      ),
+    );
+  }
+  for (const { pointer, value } of record.invalidUnits) {
+    problems.push(
+      problem(
+        INVALID_IDENTIFIER,
+        pointer,
+        `The unit identifier ${shown(value)} of the record \`${path}\`, at \`${pointer}\`, lies outside the pattern of unit-id.`,
+      ),
+    );
+  }
+  for (const { pointer, value } of record.unknownUnitReferences) {
+    problems.push(
+      problem(
+        UNKNOWN_UNIT_REFERENCE,
+        pointer,
+        `The value ${shown(value)} of the record \`${path}\`, at \`${pointer}\`, names no unit that its field admits.`,
+      ),
+    );
+  }
+  return problems;
+}
+
+/** `value` as a message shows it: a string as written, any other value as JSON. */
+function shown(value: unknown): string {
+  return `\`${typeof value === "string" ? value : JSON.stringify(value)}\``;
 }
 
 /** `text` without its final period or colon, so that a message closes it once. */
