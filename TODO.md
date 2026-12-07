@@ -117,7 +117,8 @@ The roadmap of ekphrasis lists the steps of each milestone of the [implementatio
 - [x] **Schema registry**: bind a record by its top-level field `_schema`, resolved through the registry named by the setting *Schema registry*, before the modeline and the path rules, and omit `_schema` from the form. (2026-10-29)
 - [x] **Schema registry**: make the directory admitted for low-level reads of generated schema resources configurable per vault, with `.schema-resources` as the compatibility default. (2026-11-10)
 - [x] **Form view**: honor `readOnly: true` in any applicable composed schema layer, inherit the lock through descendants, refuse commits below it and test generated Gnomon views without copying them into Ekphrasis. (2026-11-10)
-- [ ] **Schema registry**: resolve a `$ref` by absolute URI through the key `resources` of a registry of version 2, as the [decision on absolute references](docs/adr/absolute-references.md) proposes, and confirm it inside Obsidian on a base schema held in the configured schema resource directory.
+- [x] **Schema registry**: resolve a `$ref` by absolute URI through the key `resources` of the registry, as the [decision on absolute references](docs/adr/absolute-references.md) proposes. (2026-12-07)
+- [ ] **Schema registry**: confirm inside Obsidian that a `$ref` by absolute URI resolves through the key `resources` of the registry, on a base schema held in the configured schema resource directory.
 - [ ] **Schema registry**: merge the subschemas composed by `allOf` into the form and read the root keywords through them, as the [decision on schema composition](docs/adr/schema-composition.md) proposes, and confirm it inside Obsidian on a consumer root schema.
 
 ## Form presentation
@@ -253,7 +254,8 @@ The roadmap of ekphrasis lists the steps of each milestone of the [implementatio
 - [x] **Tooling**: take every value of the optional corpus tests from the consumer: its corpus, its configuration, its templates and the interpreter of its checkers. (2026-12-07)
 - [x] **Tooling**: make the timeout test of the Python checker independent of the speed of the runner. (2026-12-07)
 - [ ] **Validation**: run the [controlled-findings protocol](tests/manual/protocols/controlled-findings.md) and the changed items of the [validation-context protocol](tests/manual/protocols/validation-context.md) in Obsidian, since their setup changed.
-- [ ] **Tooling**: read a current registry of Gnomon, which declares the key `keywords` that the registry reader rejects, so that the optional corpus tests can run on Gnomon again.
+- [x] **Tooling**: read a current registry of Gnomon, which declares the key `keywords` that the registry reader rejects, so that the optional corpus tests can run on Gnomon again. (2026-12-07)
+- [x] **Schema registry**: read the schema registry through `@kleisis/registry`, the reader of Kleisis, and delete the reader of Ekphrasis. (2026-12-07)
 - [ ] **Custom checkers**: discard a queued checker call before it starts when newer source text supersedes its request.
 - [ ] **Validation**: verify on mobile that the applicable checker message remains visible; the desktop protocol now covers the controller and repair-target summary links.
 - [ ] **Custom kinds**: deferred on 2026-11-10. Gnomon already uses the existing controls and renderings, and project-specific rules run through custom checkers. Reconsider this extension after the integrated Gnomon workflow is usable by a new researcher.
