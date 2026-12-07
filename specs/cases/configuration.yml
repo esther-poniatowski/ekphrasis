@@ -68,7 +68,7 @@ cases:
     document: {schema_registry: specs/schema-registry.yml}
     valid: false
   - name: other-format
-    document: {_schema: "kataskeue:obsidian-plugins@1"}
+    document: {_schema: "example:settings@1"}
     valid: false
   - name: unknown-key
     document: {_schema: "ekphrasis:configuration@1", python_interpreter: /usr/bin/python3}
