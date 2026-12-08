@@ -16,6 +16,7 @@ Every notable change to the project is recorded in this changelog. The format fo
 ### Changed
 
 - The notice of the index groups several new problems by kind, with the count of each group and its first files, instead of counting the records read without their schema. The developer console lists every problem of the index again after each build.
+- The tests, their fixtures, the configuration cases `specs/cases/configuration.yml`, the comments of the source and the placeholders of the settings no longer reproduce the data of a tool that depends on Ekphrasis or of a vault that uses it. The fixtures `research/question.yml`, `research/target-system.yml`, `project/glossary.yml` and `project/checks.yaml`, with their schemas, become `research/trial.yml`, `research/apparatus.yml`, `project/lexicon.yml` and `project/bindings.yaml`, with neutral field names and values. The case `registry-and-rules` names a neutral path rule, and the graph profile of the cases is `lab-workflow`. The placeholder of the setting of the graph presentation overrides names the profile `lab-workflow` and the node kind `task`, the placeholder of the primary view target reads `example-target`, and the help of the graph states that Enter or Space focuses the graph on the current node.
 
 ## [0.4.0] - 2026-12-07
 
