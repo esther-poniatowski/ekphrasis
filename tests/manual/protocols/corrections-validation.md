@@ -16,7 +16,7 @@ The record `scenarios/corrections.yml` is bound to the schema `scenarios/correct
 
 - [x] Look at the top of the form. → A box *Schema warnings* lists three entries, in the order of the three items below.
 - [x] Entry `ghost`. → *The property `ghost` is required by the keyword `required`, but absent from the properties of its group, so the form displays no field for it.*
-- [x] Entry `explanans`. → The same message, naming *the keyword `then`*.
+- [x] Entry `inputs`. → The same message, naming *the keyword `then`*.
 - [x] Entry `level`. → *The value `open` is declared unfilled by the keyword `x-unfilled`, but also admitted by this field, so the form displays it as an empty value.*
 - [x] Look at the red box below it. → It reads *Validation: 2 missing fields.*, and lists `ghost` with *This required field is missing.*
 
@@ -25,11 +25,11 @@ The record `scenarios/corrections.yml` is bound to the schema `scenarios/correct
 Each field below holds `open` in the file, the unfilled value of the schema.
 
 - [x] Field *status*. → The dropdown shows `—`, and the field shows *This required field is missing.*
-- [x] Open the dropdown of *status*. → It lists `—`, `posed` and `answered`, each once, and no option `open`.
+- [x] Open the dropdown of *status*. → It lists `—`, `drafted` and `settled`, each once, and no option `open`.
 - [x] Field *summary*. → An empty input, whose grey placeholder reads `— One sentence stating the result.`
 - [x] Field *done*. → A toggle turned off, followed by `—`.
 - [x] Field *count*. → An empty input, whose placeholder reads `—`.
-- [x] Field *status*: choose *posed*, then choose `—`. → The right pane shows `status: posed`, then `status: open`, and the dropdown shows `—` again.
+- [x] Field *status*: choose *drafted*, then choose `—`. → The right pane shows `status: drafted`, then `status: open`, and the dropdown shows `—` again.
 - [x] Field *count*: type `3`, then `Tab`. → The right pane shows `count: 3`.
 - [x] Field *done*: click the toggle. → The right pane shows `done: true`, and the mark `—` disappears.
 
@@ -43,7 +43,7 @@ The schema forbids the fields *tolerance* and *bounds* while the field *aim* hol
 - [x] Field *tolerance*: type `0.1`, then `Tab`. → The right pane shows `tolerance: 0.1`, the message disappears, and the marker `*` stays.
 - [x] Field *aim*: choose *description*. → *tolerance* keeps `0.1`, is not greyed and still accepts typing, and shows *This field must stay unfilled when `aim` equals `description`.*, in orange. The marker `*` disappears.
 - [x] Field *tolerance*: delete its text, then `Tab`. → The line `tolerance: 0.1` disappears from the right pane, and the field is greyed and disabled, with its note.
-- [x] Field *aim*: choose *explanation*. → The red box lists `explanans` with *This required field is missing.*, and the box *Schema warnings* still names `explanans`.
+- [x] Field *aim*: choose *explanation*. → The red box lists `inputs` with *This required field is missing.*, and the box *Schema warnings* still names `inputs`.
 
 ## Single-line values
 
@@ -61,9 +61,9 @@ The schema forbids the fields *tolerance* and *bounds* while the field *aim* hol
 
 The duplicated options observed during the check of *Validation* did not reappear outside Obsidian. Therefore, these items also collect evidence of a duplication inside Obsidian.
 
-- [x] Close every pane but one, and open `research/question.yml` in it. → The field *subject → contrast → foil status* and the field *task → requested relation* show `—`, since both hold `open`.
-- [x] Field *task → epistemic aim*: choose *Exploration*, then *Modal knowledge*, then *Prediction*, then `—`, then *Exploration*, opening the dropdown after each choice. → Each time, the dropdown lists `—` and the six aims, each once.
-- [x] If an aim appears twice, run in the console `[...document.querySelectorAll('[data-path="task.epistemic_aim"] option')].map((option) => option.textContent)`. → Record the printed list under *Observations*, with the sequence of choices that produced the duplication.
+- [x] Close every pane but one, and open `research/trial.yml` in it. → The field *subject → comparison → baseline status* and the field *task → requested link* show `—`, since both hold `open`.
+- [x] Field *task → purpose*: choose *Exploration*, then *Limit study*, then *Prediction*, then `—`, then *Exploration*, opening the dropdown after each choice. → Each time, the dropdown lists `—` and the six aims, each once.
+- [x] If an aim appears twice, run in the console `[...document.querySelectorAll('[data-path="task.purpose"] option')].map((option) => option.textContent)`. → Record the printed list under *Observations*, with the sequence of choices that produced the duplication.
 
 ## Reset
 

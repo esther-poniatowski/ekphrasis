@@ -20,7 +20,7 @@ The record `scenarios/presentation.yml` is the record of the [protocol of form p
 
 ## Options on one column
 
-- [x] Open `scenarios/presentation.yml`, and click the help button of *status*. → Under *Options*, *Posed (posed)* and *Answered (answered)* form a first column, and their descriptions start on one vertical line, as the messages of the box *Schema warnings* start after their paths.
+- [x] Open `scenarios/presentation.yml`, and click the help button of *status*. → Under *Options*, *Drafted (drafted)* and *Settled (settled)* form a first column, and their descriptions start on one vertical line, as the messages of the box *Schema warnings* start after their paths.
 - [x] Click the help button of the column *accuracy* in the header of the table *measures*. → The options *rough* and *fine* form a first column, and their descriptions start on one vertical line.
 
 ## Headings of the sections

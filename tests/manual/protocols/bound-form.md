@@ -45,12 +45,12 @@ Stay on `scenarios/showcase.yml`.
 
 ## Binding
 
-- [x] Open `research/target-system.yml`. → A form whose header names the schema *research/schemas/target-system.schema.yaml, named by the modeline*.
-- [x] Open `research/question.yml`. → A form whose header ends with *named by a path rule*; the rule was written in the settings of this vault beforehand.
-- [x] Open `project/glossary.yml`. → The source view, since no rule binds the file yet.
-- [x] Open *Settings → Ekphrasis*, click *Add a path rule*, and fill the pattern `**/{glossary,*.glossary}.yml` and the schema `project/schemas/glossary.schema.yaml`. Return to the glossary tab. → Within a second, the tab shows the form of the glossary, with the sections `terms` and `forbidden`.
+- [x] Open `research/apparatus.yml`. → A form whose header names the schema *research/schemas/apparatus.schema.yaml, named by the modeline*.
+- [x] Open `research/trial.yml`. → A form whose header ends with *named by a path rule*; the rule was written in the settings of this vault beforehand.
+- [x] Open `project/lexicon.yml`. → The source view, since no rule binds the file yet.
+- [x] Open *Settings → Ekphrasis*, click *Add a path rule*, and fill the pattern `**/{lexicon,*.lexicon}.yml` and the schema `project/schemas/lexicon.schema.yaml`. Return to the lexicon tab. → Within a second, the tab shows the form of the lexicon, with the sections `terms` and `forbidden`.
 - [x] In the settings, click the arrow of rule 2. → The two rules swap places, and both forms still open.
-- [x] Remove the glossary rule with its bin icon, and return to the glossary tab. → The tab returns to the source view.
+- [x] Remove the lexicon rule with its bin icon, and return to the lexicon tab. → The tab returns to the source view.
 - [x] Open `scenarios/unbound.yml`, `research/vocabulary.yml` and `constructs/anchors.yml`. → Each opens in the source view.
 - [x] In `scenarios/unbound.yml`, click the list icon. → The message *No schema*, explaining the modeline and the path rules, with the button *Open the source view*, which switches back.
 

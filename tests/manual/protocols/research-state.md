@@ -11,7 +11,7 @@ This protocol verifies that a schema-declared unresolved value remains valid aut
 
 - [x] Read the summaries above the form. → A box titled *Research state* reports one unresolved state. No box titled *Validation* is created for that verdict.
 - [x] Read the pending verdict field. → Its value remains `pending`, and its field message states that the field records an epistemically unresolved state.
-- [x] Select the field link in *Research state*. → The form moves to *Tests › admissibility › Admissible-explanans › Verdict* and focuses its dropdown.
+- [x] Select the field link in *Research state*. → The form moves to *Tests › admissibility › Admissible-inputs › Verdict* and focuses its dropdown.
 
 ## Observations
 

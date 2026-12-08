@@ -27,7 +27,7 @@ This checklist tests the command *Create instance* inside Obsidian. The command 
 ## Producer-owned follow-up
 
 - [x] In the vault of a producer that registers new records, whose Python module the placeholder `<producer>` names, create an inquiry folder with the initialization command of the producer. Configure the Python interpreter and set *Post-creation command* to `["-m", "<producer>", "register", "{vault}/{path}"]`. → The inquiry holds an index without a question entry.
-- [x] Run *Create instance*, choose the current question contract of the producer, and create `question.yml` in that inquiry. → The YAML record is created, and the existing inquiry index gains one Question entry under stage 2.
+- [x] Run *Create instance*, choose the current question contract of the producer, and create `trial.yml` in that inquiry. → The YAML record is created, and the existing inquiry index gains one Question entry under stage 2.
 - [x] Inspect the Ekphrasis source. → No source file contains a path, schema identifier, stage or Markdown entry rule of the producer.
 
 ## Recover a failed follow-up

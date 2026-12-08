@@ -49,7 +49,7 @@ The record `scenarios/presentation.yml` holds one field of each kind, bound to `
 ## Descriptions of the options
 
 - [x] Look at the row *status*. → No description of an option shows below the dropdown or elsewhere in the row.
-- [x] Click the help button of *status*. → The instructions show below the row: *The state of the record.*, then *Options* listing *Posed (posed): The question awaits an answer.* and *Answered (answered): An answer is recorded.* The option *Dropped*, which has no description, is not listed.
+- [x] Click the help button of *status*. → The instructions show below the row: *The state of the record.*, then *Options* listing *Drafted (drafted): The record awaits a result.* and *Settled (settled): A result is recorded.* The option *Dropped*, which has no description, is not listed.
 - [x] Click the help button of *aspects*. → Its instructions list *Spatial (spatial)* and *Temporal (temporal)* with their descriptions.
 - [x] Look at the cells *accuracy* of the table *measures*. Click the help button of the column *accuracy*. → No description shows in the cells. After the click, the instructions of the column show above the table, with *rough* and *fine* and their descriptions.
 - [x] Hide these instructions, then click the information button in the header of the view. → The instructions of every field show, the options of *status*, *aspects* and *accuracy* included. Click the button again. → They all hide.

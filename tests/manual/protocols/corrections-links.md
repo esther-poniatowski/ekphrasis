@@ -29,7 +29,7 @@ The note `scenarios/corrections-links.md` holds the link of this protocol, and a
 ## Wikilink to an item
 
 - [x] Open `scenarios/corrections-links.md` in the reading view. → Link 1 displays as one link reading *turbulent*, with no bracket left after it.
-- [x] Click link 1. → The form of `links.yml` opens, the row *turbulent* of the table *Foils* is highlighted, and its cell *name* takes the focus.
+- [x] Click link 1. → The form of `links.yml` opens, the row *turbulent* of the table *Baselines* is highlighted, and its cell *name* takes the focus.
 
 ## Place of a control while its instructions show
 
@@ -48,10 +48,10 @@ The note `scenarios/corrections-links.md` holds the link of this protocol, and a
 The terminal reads the characters `?` and `&` of a URI as its own syntax, so the command must write the URI between single quotes, after the command `open`.
 
 - [x] Open `scenarios/links.yml`, and run *Ekphrasis: Toggle form and source view*, so that its tab displays the source view. Keep that tab active.
-- [x] In a terminal, run the command below, copied whole, with `open` and the single quotes. → Obsidian comes to the front, and the same tab displays the form of `scenarios/links.yml`, with the row *turbulent* of the table *Foils* highlighted.
+- [x] In a terminal, run the command below, copied whole, with `open` and the single quotes. → Obsidian comes to the front, and the same tab displays the form of `scenarios/links.yml`, with the row *turbulent* of the table *Baselines* highlighted.
 
 ```sh
-open 'obsidian://ekphrasis?id=scenario.links&field=foils%5B1%5D'
+open 'obsidian://ekphrasis?id=scenario.links&field=baselines%5B1%5D'
 ```
 
 ## Reset

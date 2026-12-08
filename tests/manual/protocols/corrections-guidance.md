@@ -76,14 +76,14 @@ Through the disposable plugin *Ekphrasis spikes*, these items test the premises 
 
 - [x] Clear the console. In *Settings → Community plugins*, disable *Ekphrasis*, then enable *Ekphrasis spikes*. → A notice and the console line `ekphrasis-spike: [subpath] registered .yaml and .yml` appear.
 - [x] Open `scenarios/links.md` in the reading view. Click link 1, `[[guidance.yml#subject.system]]`. → The record `scenarios/guidance.yml` opens, with the line *Opened by the view of ekphrasis-spikes*, and the console holds a line `[subpath] setEphemeralState` whose state holds `#subject.system`. Copy that line under *Observations*.
-- [/] Return to the note with the back arrow of the tab. Click links 2 to 7 in turn, returning to the note after each. → Links 2 to 6 open `scenarios/guidance.yml`, and link 7 opens `research/question.yml`. For each link, write under *Observations* the file opened, or the note created, and the state of its line `[subpath] setEphemeralState`.
+- [/] Return to the note with the back arrow of the tab. Click links 2 to 7 in turn, returning to the note after each. → Links 2 to 6 open `scenarios/guidance.yml`, and link 7 opens `research/trial.yml`. For each link, write under *Observations* the file opened, or the note created, and the state of its line `[subpath] setEphemeralState`.
 - [x] Delete every note created by a click on links 2 to 7, if any. Switch `scenarios/links.md` to the live preview, and click link 1 there. → The same line `[subpath] setEphemeralState` as in the reading view appears in the console.
 - [x] Return to `scenarios/links.md`. Run *Ekphrasis spikes: Resolve the links of the active note*, then *Ekphrasis spikes: Copy the report*, and paste the report under *Observations*. → Each line `[resolution]` of links 1 to 7 names its destination, or `unresolved`, and the lines `resolvedLinks` and `unresolvedLinks` list the files counted by Obsidian.
-- [ ] In the live preview of `scenarios/links.md`, type `[[guidance.yml#` on a new line at the end of the note. → A list of suggestions shows `ekphrasis-spike: title`, `ekphrasis-spike: task.epistemic_aim` and `ekphrasis-spike: rows[0].name`, and the console holds a line `[suggest] triggered`. Write under *Observations* whether the suggestions of headings of Obsidian show instead, or as well.
-- [ ] Select `ekphrasis-spike: task.epistemic_aim` with the arrow keys and `Enter`. → The line reads `[[guidance.yml#task.epistemic_aim`, followed by `]]` when Obsidian closed the brackets.
+- [ ] In the live preview of `scenarios/links.md`, type `[[guidance.yml#` on a new line at the end of the note. → A list of suggestions shows `ekphrasis-spike: title`, `ekphrasis-spike: task.purpose` and `ekphrasis-spike: rows[0].name`, and the console holds a line `[suggest] triggered`. Write under *Observations* whether the suggestions of headings of Obsidian show instead, or as well.
+- [ ] Select `ekphrasis-spike: task.purpose` with the arrow keys and `Enter`. → The line reads `[[guidance.yml#task.purpose`, followed by `]]` when Obsidian closed the brackets.
 - [x] On a new line, type `[system](guidance.yml#`. → The suggestions `ekphrasis-spike: …` show. Write under *Observations* whether they show.
 - [x] On a new line, type `[[guidance#`, without the extension. → Write under *Observations* which suggestions show, if any. Then delete the three lines typed.
-- [x] Switch `scenarios/links.md` to the reading view, and click link 8, the URI without the parameter `vault`. → A notice `[protocol] handler received` shows the action `ekphrasis-spike`, the identifier `quest.pendulum.sustained-oscillation` and the field `task.epistemic_aim`, in the vault `test-vault`, and no other window or application opens.
+- [x] Switch `scenarios/links.md` to the reading view, and click link 8, the URI without the parameter `vault`. → A notice `[protocol] handler received` shows the action `ekphrasis-spike`, the identifier `item.pendulum.sustained-oscillation` and the field `task.purpose`, in the vault `test-vault`, and no other window or application opens.
 - [x] Click link 9, the URI with the parameter `vault`. → The same notice shows, with the key `vault` among the parameters.
 - [x] Switch `scenarios/links.md` to the live preview, and click link 8 there. → The same notice as in the reading view shows.
 - [x] Run *Ekphrasis spikes: Copy the report*, and paste the report under *Observations*. In *Settings → Community plugins*, disable *Ekphrasis spikes*, then enable *Ekphrasis*. Open `scenarios/guidance.yml`. → The form of the guidance record displays.
@@ -165,11 +165,11 @@ ekphrasis-spike: [subpath] setEphemeralState {"subpath":"#subject.system"} on sc
 - When clicking on Link7: 
 
 ```
-ekphrasis-spike: [subpath] setState {"file":"research/question.yml"}
+ekphrasis-spike: [subpath] setState {"file":"research/trial.yml"}
 
-ekphrasis-spike: [subpath] setEphemeralState {"focus":true} on research/question.yml
+ekphrasis-spike: [subpath] setEphemeralState {"focus":true} on research/trial.yml
 
-ekphrasis-spike: [subpath] setEphemeralState {"subpath":"#task.epistemic_aim"} on research/question.yml
+ekphrasis-spike: [subpath] setEphemeralState {"subpath":"#task.purpose"} on research/trial.yml
 ```
 
 - Report of the resolution:
@@ -188,9 +188,9 @@ ekphrasis-spike: [subpath] setEphemeralState {"subpath":"#task.epistemic_aim"} o
 [subpath] setState {"file":"scenarios/guidance.yml"}
 [subpath] setEphemeralState {"focus":true} on scenarios/guidance.yml
 [subpath] setEphemeralState {"subpath":"#subject.system"} on scenarios/guidance.yml
-[subpath] setState {"file":"research/question.yml"}
-[subpath] setEphemeralState {"focus":true} on research/question.yml
-[subpath] setEphemeralState {"subpath":"#task.epistemic_aim"} on research/question.yml
+[subpath] setState {"file":"research/trial.yml"}
+[subpath] setEphemeralState {"focus":true} on research/trial.yml
+[subpath] setEphemeralState {"subpath":"#task.purpose"} on research/trial.yml
 [subpath] setState {"file":"scenarios/guidance.yml"}
 [subpath] setEphemeralState {"focus":true} on scenarios/guidance.yml
 [subpath] setEphemeralState {"subpath":"#subject.system"} on scenarios/guidance.yml
@@ -200,8 +200,8 @@ ekphrasis-spike: [subpath] setEphemeralState {"subpath":"#task.epistemic_aim"} o
 [resolution] [system](guidance.yml#subject.system) -> link "guidance.yml#subject.system" -> scenarios/guidance.yml
 [resolution] [system](./guidance.yml#subject.system) -> link "./guidance.yml#subject.system" -> scenarios/guidance.yml
 [resolution] [system](guidance#subject.system) -> link "guidance#subject.system" -> unresolved
-[resolution] [aim](../research/question.yml#task.epistemic_aim) -> link "../research/question.yml#task.epistemic_aim" -> research/question.yml
-[resolution] resolvedLinks {"scenarios/guidance.yml":4,"research/question.yml":1}
+[resolution] [aim](../research/trial.yml#task.purpose) -> link "../research/trial.yml#task.purpose" -> research/trial.yml
+[resolution] resolvedLinks {"scenarios/guidance.yml":4,"research/trial.yml":1}
 [resolution] unresolvedLinks {"guidance":2}
 ```
 
@@ -210,17 +210,17 @@ ekphrasis-spike: [subpath] setEphemeralState {"subpath":"#task.epistemic_aim"} o
 - When clicking on URI8, the console displays: 
 
 ```
-Received URL action {id: 'quest.pendulum.sustained-oscillation', field: 'task.epistemic_aim', action: 'ekphrasis-spike'}
+Received URL action {id: 'item.pendulum.sustained-oscillation', field: 'task.purpose', action: 'ekphrasis-spike'}
 
-ekphrasis-spike: [protocol] handler received {"id":"quest.pendulum.sustained-oscillation","field":"task.epistemic_aim","action":"ekphrasis-spike"} in vault test-vault
+ekphrasis-spike: [protocol] handler received {"id":"item.pendulum.sustained-oscillation","field":"task.purpose","action":"ekphrasis-spike"} in vault test-vault
 ```
 
 - When clicking on URI9, the console displays the following (no "vault" parameter seems to be included): 
 
 ```
-Received URL action {id: 'quest.pendulum.sustained-oscillation', field: 'task.epistemic_aim', action: 'ekphrasis-spike'}
+Received URL action {id: 'item.pendulum.sustained-oscillation', field: 'task.purpose', action: 'ekphrasis-spike'}
 
-ekphrasis-spike: [protocol] handler received {"id":"quest.pendulum.sustained-oscillation","field":"task.epistemic_aim","action":"ekphrasis-spike"} in vault test-vault
+ekphrasis-spike: [protocol] handler received {"id":"item.pendulum.sustained-oscillation","field":"task.purpose","action":"ekphrasis-spike"} in vault test-vault
 ```
 
 - Report:
@@ -239,9 +239,9 @@ ekphrasis-spike: [protocol] handler received {"id":"quest.pendulum.sustained-osc
 [subpath] setState {"file":"scenarios/guidance.yml"}
 [subpath] setEphemeralState {"focus":true} on scenarios/guidance.yml
 [subpath] setEphemeralState {"subpath":"#subject.system"} on scenarios/guidance.yml
-[subpath] setState {"file":"research/question.yml"}
-[subpath] setEphemeralState {"focus":true} on research/question.yml
-[subpath] setEphemeralState {"subpath":"#task.epistemic_aim"} on research/question.yml
+[subpath] setState {"file":"research/trial.yml"}
+[subpath] setEphemeralState {"focus":true} on research/trial.yml
+[subpath] setEphemeralState {"subpath":"#task.purpose"} on research/trial.yml
 [subpath] setState {"file":"scenarios/guidance.yml"}
 [subpath] setEphemeralState {"focus":true} on scenarios/guidance.yml
 [subpath] setEphemeralState {"subpath":"#subject.system"} on scenarios/guidance.yml
@@ -251,18 +251,18 @@ ekphrasis-spike: [protocol] handler received {"id":"quest.pendulum.sustained-osc
 [resolution] [system](guidance.yml#subject.system) -> link "guidance.yml#subject.system" -> scenarios/guidance.yml
 [resolution] [system](./guidance.yml#subject.system) -> link "./guidance.yml#subject.system" -> scenarios/guidance.yml
 [resolution] [system](guidance#subject.system) -> link "guidance#subject.system" -> unresolved
-[resolution] [aim](../research/question.yml#task.epistemic_aim) -> link "../research/question.yml#task.epistemic_aim" -> research/question.yml
-[resolution] resolvedLinks {"scenarios/guidance.yml":4,"research/question.yml":1}
+[resolution] [aim](../research/trial.yml#task.purpose) -> link "../research/trial.yml#task.purpose" -> research/trial.yml
+[resolution] resolvedLinks {"scenarios/guidance.yml":4,"research/trial.yml":1}
 [resolution] unresolvedLinks {"guidance":2}
 [suggest] triggered on "](guidance.yml#"
 [suggest] triggered on "](guidance.yml#"
 [suggest] triggered on "](guidance.yml#`"
 [suggest] triggered on "](guidance.yml#`."
 [suggest] triggered on "](guidance.yml#"
-[protocol] handler received {"id":"quest.pendulum.sustained-oscillation","field":"task.epistemic_aim","action":"ekphrasis-spike"} in vault test-vault
-[protocol] handler received {"id":"quest.pendulum.sustained-oscillation","field":"task.epistemic_aim","action":"ekphrasis-spike"} in vault test-vault
-[protocol] handler received {"id":"quest.pendulum.sustained-oscillation","field":"task.epistemic_aim","action":"ekphrasis-spike"} in vault test-vault
-[protocol] handler received {"id":"quest.pendulum.sustained-oscillation","field":"task.epistemic_aim","action":"ekphrasis-spike"} in vault test-vault
+[protocol] handler received {"id":"item.pendulum.sustained-oscillation","field":"task.purpose","action":"ekphrasis-spike"} in vault test-vault
+[protocol] handler received {"id":"item.pendulum.sustained-oscillation","field":"task.purpose","action":"ekphrasis-spike"} in vault test-vault
+[protocol] handler received {"id":"item.pendulum.sustained-oscillation","field":"task.purpose","action":"ekphrasis-spike"} in vault test-vault
+[protocol] handler received {"id":"item.pendulum.sustained-oscillation","field":"task.purpose","action":"ekphrasis-spike"} in vault test-vault
 ```
 
 ### Run 2, after corrections

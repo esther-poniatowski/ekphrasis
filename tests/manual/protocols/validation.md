@@ -36,7 +36,7 @@ Each item below concerns the form of the left pane. A missing field takes the ac
 Each commit validates the record again, so each item changes the issues at once, without a reload.
 
 - [x] Field *count*: type `5`, then `Tab`. → The message of *count* disappears, and the summary reads *8 invalid values*.
-- [x] Field *status*: choose *answered*. → The message of *status* disappears, and the summary reads *2 missing fields*.
+- [x] Field *status*: choose *settled*. → The message of *status* disappears, and the summary reads *2 missing fields*.
 - [x] Field *status*: choose the empty option. → The right pane shows `status: open`, and *status* shows *This required field is missing.* again.
 - [x] Field *title*: replace the text by `One title`, then `Tab`. → The message of *title* disappears.
 - [x] Field *formula*: replace the text by `\frac{a}{b}`, then `Tab`. → The message of *formula* disappears.
@@ -45,8 +45,8 @@ Each commit validates the record again, so each item changes the issues at once,
 
 ## Conditions
 
-- [x] Field *aim*: choose *explanation*. → The message of *tolerance* disappears. The red box at the top lists `explanans` with *This required field is missing.*, since the schema requires that field outside its properties.
-- [x] Field *aim*: choose *description*. Field *tolerance*: type `0.1`, then `Tab`. → *tolerance* shows *This field must stay unfilled when `aim` equals `description`.*, in orange, and the top no longer lists `explanans`.
+- [x] Field *aim*: choose *explanation*. → The message of *tolerance* disappears. The red box at the top lists `inputs` with *This required field is missing.*, since the schema requires that field outside its properties.
+- [x] Field *aim*: choose *description*. Field *tolerance*: type `0.1`, then `Tab`. → *tolerance* shows *This field must stay unfilled when `aim` equals `description`.*, in orange, and the top no longer lists `inputs`.
 - [x] Field *tolerance*: delete its text, then `Tab`. → The message of *tolerance* disappears.
 
 ## Command *Validate instance*
@@ -57,12 +57,12 @@ Each commit validates the record again, so each item changes the issues at once,
 
 ## Conditional rule of the research fixture
 
-This section verifies the exit criterion inside Obsidian. The question fixture binds to its schema by a path rule of the test vault, and its schema requires fields according to the epistemic aim.
+This section verifies the exit criterion inside Obsidian. The question fixture binds to its schema by a path rule of the test vault, and its schema requires fields according to the purpose.
 
-- [x] Open `research/question.yml`. → The summary reads *Validation: 1 missing field.* The heading of *task* carries *1 issue*, and the field *task → requested relation* shows *This field is required when `task.epistemic_aim` equals `explanation`.*
-- [x] Field *task → epistemic aim*: choose *Modal knowledge*. → The message of *requested relation* disappears, and the sequence *task → proof obligations* shows *This field is required when `task.epistemic_aim` equals `modal-knowledge`.*
-- [x] Field *task → epistemic aim*: choose *Prediction*. → The summary box disappears, since the record lists one output to match.
-- [x] Field *task → epistemic aim*: choose the empty option. → The right pane, or the source view, shows `epistemic_aim: open`, and the field shows *This required field is missing.*
+- [x] Open `research/trial.yml`. → The summary reads *Validation: 1 missing field.* The heading of *task* carries *1 issue*, and the field *task → requested link* shows *This field is required when `task.purpose` equals `explanation`.*
+- [x] Field *task → purpose*: choose *Limit study*. → The message of *requested link* disappears, and the sequence *task → proof steps* shows *This field is required when `task.purpose` equals `limit-study`.*
+- [x] Field *task → purpose*: choose *Prediction*. → The summary box disappears, since the record lists one output to match.
+- [x] Field *task → purpose*: choose the empty option. → The right pane, or the source view, shows `purpose: open`, and the field shows *This required field is missing.*
 
 ## Reset
 
@@ -75,13 +75,13 @@ All the tests pass. The observations below are remarks for style and user friend
 - Across all these tests, commits were automatic without needing to tab. That is acceptable, but I mention so that it is consistent with the expected behavior given the code.
 - The current warning box reads `Validation: 3 missing fields, 8 invalid values and 1 warning`. It could be a more structured format rather than a sentence. For instance `missing fields: 3`, etc. Also, it could display a dropdown option to reveal the detailed list of fields that carry errors, so that the user can directly jump to them.
 - The `open` option is misleading, it looks like an acceptable value. It would also be problematic if the keyword "open" becomes a real acceptable value in a certain field. It would be preferable to use a distinguished symbol, for instance "—".
-- The options `Exploration (exploration)` and `Modal knowledge (modal-knowledge)` appears twice in the dropdown menu.
-- When *aim*: *explanation*. → The red box at the top lists `explanans` with *This required field is missing.*, since the schema requires that field outside its properties. However it is not clear for the user, who might search for this field within the form and never find it.
+- The options `Exploration (exploration)` and `Limit study (limit-study)` appears twice in the dropdown menu.
+- When *aim*: *explanation*. → The red box at the top lists `inputs` with *This required field is missing.*, since the schema requires that field outside its properties. However it is not clear for the user, who might search for this field within the form and never find it.
 - When *aim*: *description*. → *tolerance* shows *This field must stay unfilled when `aim` equals `description`.* It would be useful to dynamically block or unlock the fields together with a visual convention (e.g. gray) depending on eachother, so that the user does not have to discover the rule by try and error.
-- The field "proof obligations" is not clear. It displays:
+- The field "proof steps" is not clear. It displays:
 	```
-	proof obligations
-	- This field is required when `task.epistemic_aim` equals `modal-knowledge`.
+	proof steps
+	- This field is required when `task.purpose` equals `limit-study`.
 	No items.
 	```
 	There is no visible option to add items. Maybe this was intended or planned in the future, but I mention it.

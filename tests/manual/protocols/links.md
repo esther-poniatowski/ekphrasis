@@ -27,7 +27,7 @@ The records of this protocol lie in the folder `scenarios` of the test vault:
 - `notes with space/spaced note.md` is reached by a path whose spaces are written `%20`;
 - `nested/deep/vault-root-links.md` holds links written from the vault root.
 
-The record `research/question.yml` is bound to its schema by the path rule of the settings, and declares the identifier `quest.pendulum.sustained-oscillation`.
+The record `research/trial.yml` is bound to its schema by the path rule of the settings, and declares the identifier `item.pendulum.sustained-oscillation`.
 
 - [x] Run `npm run build` and `npm run test-vault` from the root of the repository, then restart Obsidian, or disable and enable *Ekphrasis* in *Settings → Community plugins*. → No error notice appears, and the console holds no line starting with `ekphrasis:`.
 - [x] In *Settings → Files and links*, turn *Use [[Wikilinks]]* on, and set *New link format* to *Shortest path when possible*. → The two settings hold these values.
@@ -37,7 +37,7 @@ The record `research/question.yml` is bound to its schema by the path rule of th
 - [x] Open `scenarios/field-links.md` in the reading view. Click link 1, `[[guidance.yml#subject.system]]`. → The form of `scenarios/guidance.yml` opens, the group *subject* unfolds, and the control of *system* takes the focus, highlighted briefly.
 - [x] Return to the note with the back arrow of the tab. Click link 2, `[[guidance.yml#rows[1].name]]`. → The form of `guidance.yml` opens, and the cell *name* of the row *damping* takes the focus.
 - [x] Return to the note. Click link 3, the Markdown link to `guidance.yml#subject.system`. → The form moves to the field *system*, as for link 1.
-- [x] Return to the note. Click link 4, the Markdown link to `../research/question.yml#task.epistemic_aim`. → The form of `research/question.yml` opens, and the control of *epistemic aim* takes the focus.
+- [x] Return to the note. Click link 4, the Markdown link to `../research/trial.yml#task.purpose`. → The form of `research/trial.yml` opens, and the control of *purpose* takes the focus.
 - [x] Return to the note. Click link 5, whose field path `nested[%22a%20key%22]` is percent-encoded. → The form of `scenarios/links.yml` opens, and the control of *a key* takes the focus.
 - [x] Return to the note. Click link 7, to the field `subject.missing`. → The form of `guidance.yml` opens at its top, and the notice *Ekphrasis: the instance holds no field `subject.missing`, so the form opens at its top.* shows.
 - [x] Return to the note. Click link 8, whose field path `subject..system` is malformed. → The form of `guidance.yml` opens at its top. A notice states that the link `#subject..system` holds a malformed field path, and that the form opens at its top.
@@ -45,21 +45,21 @@ The record `research/question.yml` is bound to its schema by the path rule of th
 
 ## Wikilink ending with a bracket
 
-This section settles the first open question: whether Obsidian closes the wikilink `[[links.yml#foils[1]]]` at its final `]]`, as the parser of field links of ekphrasis does.
+This section settles the first open question: whether Obsidian closes the wikilink `[[links.yml#baselines[1]]]` at its final `]]`, as the parser of field links of ekphrasis does.
 
 - [x] Return to `field-links.md`, switch it to the reading view, and look at link 6. → The link displays as one link, with no bracket left after it. Write under *Observations* the text displayed.
-- [ ] Click link 6. → The form of `links.yml` opens, the row *turbulent* of the table *Foils* is highlighted, and its cell *name* takes the focus. Write under *Observations* the notice shown instead, if any.
+- [ ] Click link 6. → The form of `links.yml` opens, the row *turbulent* of the table *Baselines* is highlighted, and its cell *name* takes the focus. Write under *Observations* the notice shown instead, if any.
 
 ## Links by identifier
 
-- [x] Return to `field-links.md`, in the reading view. Click link 9, the URI naming `quest.pendulum.sustained-oscillation` and the field `task.epistemic_aim`. → The form of `research/question.yml` opens, the control of *epistemic aim* takes the focus, and no other window or application opens.
-- [x] Return to the note. Click link 10, whose field `subject.contrast.foil_set%5B1%5D` designates the second foil. → The form of `research/question.yml` opens, the item *#2* of *foil set*, holding *aperiodic motion*, is highlighted, and its fold button takes the focus.
+- [x] Return to `field-links.md`, in the reading view. Click link 9, the URI naming `item.pendulum.sustained-oscillation` and the field `task.purpose`. → The form of `research/trial.yml` opens, the control of *purpose* takes the focus, and no other window or application opens.
+- [x] Return to the note. Click link 10, whose field `subject.comparison.baseline_set%5B1%5D` designates the second baseline. → The form of `research/trial.yml` opens, the item *#2* of *baseline set*, holding *aperiodic motion*, is highlighted, and its fold button takes the focus.
 - [x] Return to the note. Click link 11, to the identifier `scenario.twin`. → No file opens, and a notice states that the identifier `scenario.twin` is declared by several files, then lists `scenarios/twin-a.yml` and `scenarios/twin-b.yml`.
 - [x] Click link 12, to the identifier `scenario.nobody`. → No file opens, and the notice *Ekphrasis: no record of the vault declares the identifier `scenario.nobody`.* shows.
 - [x] Click link 13, a URI without the parameter `id`. → No file opens. A notice states that the parameter `id` of the link `obsidian://ekphrasis` is absent or empty.
-- [x] Switch `field-links.md` to the live preview, and click link 9 there. → The form of `research/question.yml` opens at *epistemic aim*, as in the reading view.
+- [x] Switch `field-links.md` to the live preview, and click link 9 there. → The form of `research/trial.yml` opens at *purpose*, as in the reading view.
 - [x] Open `scenarios/twin-a.yml`, and run *Ekphrasis: Toggle form and source view*. → The source view of `twin-a.yml` displays.
-- [ ] Keep that tab active, and run `open 'obsidian://ekphrasis?id=scenario.links&field=foils%5B1%5D'` in a terminal. → Obsidian comes to the front, and the same tab displays the form of `scenarios/links.yml`, with the row *turbulent* highlighted and its cell *name* focused.
+- [ ] Keep that tab active, and run `open 'obsidian://ekphrasis?id=scenario.links&field=baselines%5B1%5D'` in a terminal. → Obsidian comes to the front, and the same tab displays the form of `scenarios/links.yml`, with the row *turbulent* highlighted and its cell *name* focused.
 
 ## Links in values
 
@@ -68,11 +68,11 @@ These items verify that the links of a value resolve as in a note stored in the 
 - [x] Open `scenarios/links.yml`. → The form titled *Links* displays without a box of issues, and the values *by path*, *by identifier*, *notes* and *external* display rendered, each link underlined as in a note.
 - [x] Field *by path*: click link 1, `[[guidance.yml#subject.system]]`. → The form of `guidance.yml` opens at the field *system*.
 - [x] Return to `links.yml`. Field *by path*: click link 2. → The form of `guidance.yml` opens at the cell *name* of the row *damping*.
-- [x] Return to `links.yml`. Field *by path*: click link 3, to `../research/question.yml#task.epistemic_aim`. → The form of `research/question.yml` opens at *epistemic aim*.
+- [x] Return to `links.yml`. Field *by path*: click link 3, to `../research/trial.yml#task.purpose`. → The form of `research/trial.yml` opens at *purpose*.
 - [x] Return to `links.yml`. Field *by path*: click link 4, to `subject.missing`. → The form of `guidance.yml` opens at its top, with the notice naming `subject.missing`.
 - [x] Return to `links.yml`. Field *by path*: click link 5, whose field path `subject..system` is malformed. → No file opens: `links.yml` stays displayed, and a notice states that the link `#subject..system` holds a malformed field path.
 - [x] Field *by path*: `Cmd`-click link 1. → The form of `guidance.yml` opens in a new tab, at the field *system*.
-- [x] Close the new tab, and return to `links.yml`. Field *by identifier*: click link 6. → The form of `research/question.yml` opens at *epistemic aim*.
+- [x] Close the new tab, and return to `links.yml`. Field *by identifier*: click link 6. → The form of `research/trial.yml` opens at *purpose*.
 - [x] Return to `links.yml`. Field *by identifier*: click link 7. → No file opens, and the notice lists `scenarios/twin-a.yml` and `scenarios/twin-b.yml`.
 - [x] Field *by identifier*: click link 8. → No file opens, and the notice names `scenario.nobody`.
 - [x] Field *notes*: click link 9, `[[link-target]]`. → The note `scenarios/link-target.md` opens.
@@ -104,7 +104,7 @@ Each item compares the clipboard with the expected text, for instance by pasting
 - [x] Open `scenarios/field-links.md` in the source mode, and paste the link on a new line at the end. → The line holds the link copied.
 - [x] Switch `field-links.md` to the reading view, and click the pasted link. → The form of `guidance.yml` opens, the row *damping* is highlighted, and its cell *name* takes the focus.
 - [x] Open `scenarios/links.yml`, click the input of *a key*, and run the command. → The clipboard holds `[a key](obsidian://ekphrasis?id=scenario.links&field=nested%5B%22a%20key%22%5D)`, a link by identifier, since the record declares the identifier `scenario.links`.
-- [x] Table *Foils*: click the cell *name* of the row *turbulent*, press `Tab` until a button of the actions of that row takes the focus, without pressing it, and run the command. → The clipboard holds `[Foils #2](obsidian://ekphrasis?id=scenario.links&field=foils%5B1%5D)`.
+- [x] Table *Baselines*: click the cell *name* of the row *turbulent*, press `Tab` until a button of the actions of that row takes the focus, without pressing it, and run the command. → The clipboard holds `[Baselines #2](obsidian://ekphrasis?id=scenario.links&field=baselines%5B1%5D)`.
 - [x] Open `scenarios/field-links.md` in the source mode, and paste the link on a new line at the end. → The line holds the link copied.
 - [x] Switch `field-links.md` to the reading view, and click the pasted link. → The form of `links.yml` opens, the row *turbulent* is highlighted, and its cell *name* takes the focus.
 - [x] Open `scenarios/twin-a.yml`, click the input of *note*, and run the command. → The clipboard holds `[[twin-a.yml#note|note]]`, a link by path, since the identifier `scenario.twin` designates two files. The notice states that the link is copied by path, since several files declare the identifier `scenario.twin`.
@@ -119,16 +119,16 @@ This section settles the second open question. The question asks whether a link 
 
 - [x] In *Settings → Files and links*, keep *Use [[Wikilinks]]* off, and set *New link format* to *Relative path to file*. Open `scenarios/twin-a.yml`, click the input of *note*, and run the command. → The clipboard holds a Markdown link to `scenarios/twin-a.yml#note`. Write the link copied under *Observations*.
 - [x] Open `scenarios/nested/deep/vault-root-links.md` in the source mode, and paste the link at the end. Switch to the reading view, and click the link. → The form of `scenarios/twin-a.yml` opens at the field *note*. Write under *Observations* the note created instead, if any.
-- [x] Return to `vault-root-links.md`. Click link 1, `[aim](research/question.yml#task.epistemic_aim)`. → The form of `research/question.yml` opens at *epistemic aim*.
-- [x] Return to `vault-root-links.md`. Click link 2, `[[research/question.yml#task.epistemic_aim|aim]]`. → The form of `research/question.yml` opens at *epistemic aim*.
+- [x] Return to `vault-root-links.md`. Click link 1, `[aim](research/trial.yml#task.purpose)`. → The form of `research/trial.yml` opens at *purpose*.
+- [x] Return to `vault-root-links.md`. Click link 2, `[[research/trial.yml#task.purpose|aim]]`. → The form of `research/trial.yml` opens at *purpose*.
 - [x] In *Settings → Files and links*, turn *Use [[Wikilinks]]* on, and set *New link format* to *Shortest path when possible*. Delete every note created during this section, if any. → The settings hold their values of the setup.
 
 ## Upkeep of the index of identifiers
 
 - [x] Open `scenarios/twin-b.yml`, change its field *id* to `scenario.twin-b`, and press `Tab`. Open `scenarios/field-links.md` in the reading view, and click link 11. → The form of `scenarios/twin-a.yml` opens, since `scenario.twin` now designates one file.
 - [x] In the file explorer, rename `scenarios/twin-a.yml` to `twin-c.yml`. Open `field-links.md`, and click link 11. → The form of `scenarios/twin-c.yml` opens.
-- [x] In *Settings → Ekphrasis*, delete the path rule of `research/question.yml`, then wait one second. Open `field-links.md`, and click link 9. → No file opens, and the notice names `quest.pendulum.sustained-oscillation` as declared by no record.
-- [x] In *Settings → Ekphrasis*, add the path rule again, with the pattern `research/question.yml` and the schema `research/schemas/question.schema.yaml`, then wait one second. Click link 9 again. → The form of `research/question.yml` opens at *epistemic aim*.
+- [x] In *Settings → Ekphrasis*, delete the path rule of `research/trial.yml`, then wait one second. Open `field-links.md`, and click link 9. → No file opens, and the notice names `item.pendulum.sustained-oscillation` as declared by no record.
+- [x] In *Settings → Ekphrasis*, add the path rule again, with the pattern `research/trial.yml` and the schema `research/schemas/trial.schema.yaml`, then wait one second. Click link 9 again. → The form of `research/trial.yml` opens at *purpose*.
 - [x] Open `scenarios/links.schema.yaml`: bound to no schema, it displays in the source view. Change its line `x-identifier: id` to `x-identifier: identity.id`, then open `scenarios/links.yml`. → A box of schema warnings displays. The box states that the keyword `x-identifier` names the field `identity.id`, and that the properties of the schema declare no such field.
 - [x] Open `scenarios/links.schema.yaml` again, restore its line `x-identifier: id`, then open `scenarios/links.yml`. → The form displays without the box of schema warnings.
 
@@ -158,11 +158,11 @@ To restore the records, run `npm run test-vault` from the root of the repository
 
 ### Run 1
 
-- For Link 6, the text displayed is `[links.yml > foils[1]`. The form opens at the top and the notice shows: "Ekphrasis: the link `#foils[1` holds a malformed field path. invalid field path  `foils[1` at offset 5: unclosed bracket. The form opens at the top."
+- For Link 6, the text displayed is `[links.yml > baselines[1]`. The form opens at the top and the notice shows: "Ekphrasis: the link `#baselines[1` holds a malformed field path. invalid field path  `baselines[1` at offset 5: unclosed bracket. The form opens at the top."
 - When running the command in a terminal, the output is:
 
 ```sh
-(base) eresther@lpp058 ~ % obsidian://ekphrasis?id=scenario.links&field=foils%5B1%5D
+(base) eresther@lpp058 ~ % obsidian://ekphrasis?id=scenario.links&field=baselines%5B1%5D
 
 [1] 57993
 

@@ -1,40 +1,40 @@
 # Test protocol: Controlled findings
 
-This protocol checks the position and the two routes of a controlled finding. The checker names the authored field that activates the issue. The validation summary presents that dependency before its ordinary issue counts and links to the controlling field and the repair target. The test changes only the disposable copy of `research/question.yml` in the generated test vault.
+This protocol checks the position and the two routes of a controlled finding. The checker names the authored field that activates the issue. The validation summary presents that dependency before its ordinary issue counts and links to the controlling field and the repair target. The test changes only the disposable copy of `research/trial.yml` in the generated test vault.
 
 ## Setup
 
 The setup runs a Python checker of the test vault against an incomplete question. The checker returns the controlling field under the key `controlled_by` of a located issue, since Ekphrasis reads no controlling field from a findings log.
 
 - [ ] Run the production build and prepare the test vault. Reload Obsidian without saving. → The updated plugin loads in the test vault.
-- [ ] Write the file `checkers/controls.py` in the test vault with the function below. → The file holds one function, `requested_relation`.
+- [ ] Write the file `checkers/controls.py` in the test vault with the function below. → The file holds one function, `requested_link`.
 
   ```python
-  def requested_relation(value, **context):
-      """Report the requested relation that an explanatory aim requires."""
+  def requested_link(value, **context):
+      """Report the requested link that an explanatory aim requires."""
       task = value.get("task") or {}
-      if task.get("epistemic_aim") != "explanation" or task.get("requested_relation") not in (None, "", "open"):
+      if task.get("purpose") != "explanation" or task.get("requested_link") not in (None, "", "open"):
           return []
       return [{
-          "message": "An explanatory aim requires the requested relation.",
+          "message": "An explanatory aim requires the requested link.",
           "severity": "error",
-          "pointer": "/task/requested_relation",
-          "controlled_by": "/task/epistemic_aim",
+          "pointer": "/task/requested_link",
+          "controlled_by": "/task/purpose",
       }]
   ```
 
-- [ ] In the plugin settings, select a Python interpreter. Register the checker name `controls` for the module `checkers/controls.py` and the function `requested_relation`, with the instance schema `research/schemas/question.schema.yaml`. → The checker starts for `research/question.yml`.
-- [ ] In the disposable test-vault copy of `research/question.yml`, leave the field `task.requested_relation` empty while the field `task.epistemic_aim` holds `explanation`. Reload Obsidian without saving and wait for the checker. → The form reports that the explanatory aim requires the requested relation.
+- [ ] In the plugin settings, select a Python interpreter. Register the checker name `controls` for the module `checkers/controls.py` and the function `requested_link`, with the instance schema `research/schemas/trial.schema.yaml`. → The checker starts for `research/trial.yml`.
+- [ ] In the disposable test-vault copy of `research/trial.yml`, leave the field `task.requested_link` empty while the field `task.purpose` holds `explanation`. Reload Obsidian without saving and wait for the checker. → The form reports that the explanatory aim requires the requested link.
 
 ## Read and follow the group
 
 The summary must expose the dependency without removing the ordinary issue report.
 
-- [ ] Read the validation summary. → A group labelled *Controlled by task › epistemic aim* contains the finding at *task › requested relation* and its message.
+- [ ] Read the validation summary. → A group labelled *Controlled by task › purpose* contains the finding at *task › requested link* and its message.
 - [ ] Read the summary from top to bottom. → The controlling-field group precedes the line for the missing fields, which precedes the line for the invalid values.
-- [ ] Compare the group with the ordinary issue counts and the field issue. → The missing-field count and the issue at the requested relation remain present; independent findings remain in their ordinary places.
-- [ ] Select the controlling-field link. → The form moves to the field *epistemic aim* and focuses its control.
-- [ ] Return to the summary and select the repair-target link. → The form moves to the field *requested relation* and focuses its control.
+- [ ] Compare the group with the ordinary issue counts and the field issue. → The missing-field count and the issue at the requested link remain present; independent findings remain in their ordinary places.
+- [ ] Select the controlling-field link. → The form moves to the field *purpose* and focuses its control.
+- [ ] Return to the summary and select the repair-target link. → The form moves to the field *requested link* and focuses its control.
 
 ## Observations
 
