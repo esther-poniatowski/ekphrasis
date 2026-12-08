@@ -12,16 +12,16 @@ cases:
       schema_registry: specs/schema-registry.yml
       anagraphe_configuration: config/anagraphe.yml
       path_rules:
-        - {pattern: "**/constraints_*.yml", schema: specs/schemas/constraints.schema.yaml}
-      excluded_paths: ["templates/**"]
+        - {pattern: "**/item_*.yml", schema: specs/schemas/item.schema.yaml}
+      excluded_paths: ["drafts/**"]
       commit_delay: 1000
     valid: true
     settings:
       schemaRegistry: specs/schema-registry.yml
       anagrapheConfiguration: config/anagraphe.yml
       pathRules:
-        - {pattern: "**/constraints_*.yml", schema: specs/schemas/constraints.schema.yaml}
-      excludedPaths: ["templates/**"]
+        - {pattern: "**/item_*.yml", schema: specs/schemas/item.schema.yaml}
+      excludedPaths: ["drafts/**"]
       commitDelay: 1000
   - name: root-in-a-folder-of-the-vault
     document:
@@ -29,14 +29,14 @@ cases:
       schema_registry: specs/schema-registry.yml
       anagraphe_configuration: anagraphe.yml
       path_rules: [{pattern: "records/*.yml", schema: specs/record.schema.json}]
-      excluded_paths: ["templates/**"]
+      excluded_paths: ["drafts/**"]
     root: projects/lab
     valid: true
     settings:
       schemaRegistry: projects/lab/specs/schema-registry.yml
       anagrapheConfiguration: projects/lab/anagraphe.yml
       pathRules: [{pattern: "projects/lab/records/*.yml", schema: projects/lab/specs/record.schema.json}]
-      excludedPaths: ["projects/lab/templates/**"]
+      excludedPaths: ["projects/lab/drafts/**"]
   - name: every-key
     document:
       _schema: "ekphrasis:configuration@1"
@@ -47,11 +47,11 @@ cases:
       primary_view_command: [lab, view, "{target}"]
       post_creation_command: [lab, update]
       graph_presentation_overrides:
-        - profile: inquiry
+        - profile: lab-workflow
           version: 2
           layouts: {recommended: layered, compatible: [layered, force]}
           categories: {claim: {title: Claim, shape: box}}
-          node_kinds: {question: {category: claim, icon: help}}
+          node_kinds: {task: {category: claim, icon: help}}
           edge_kinds: {supports: {arrow: diamond, caption: hide}}
     valid: true
     settings:
@@ -62,11 +62,11 @@ cases:
       primaryViewCommand: [lab, view, "{target}"]
       postCreationCommand: [lab, update]
       graphPresentationOverrides:
-        - profile: inquiry
+        - profile: lab-workflow
           version: 2
           layouts: {recommended: layered, compatible: [layered, force]}
           categories: {claim: {title: Claim, shape: box}}
-          nodeKinds: {question: {category: claim, icon: help}}
+          nodeKinds: {task: {category: claim, icon: help}}
           edgeKinds: {supports: {arrow: diamond, caption: hide}}
   - name: no-format
     document: {schema_registry: specs/schema-registry.yml}
@@ -104,5 +104,5 @@ cases:
     document:
       _schema: "ekphrasis:configuration@1"
       graph_presentation_overrides:
-        - {profile: inquiry, version: 1, edge_kinds: {supports: {arrow: star}}}
+        - {profile: lab-workflow, version: 1, edge_kinds: {supports: {arrow: star}}}
     valid: false
