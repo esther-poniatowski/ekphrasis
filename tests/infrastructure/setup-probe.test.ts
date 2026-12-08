@@ -23,8 +23,8 @@ import { runsAsRoot, writeCheckerPackages } from "../support/checker-package";
 const interpreter = process.env["PYTHON"] ?? "python3";
 const root = mkdtempSync(join(tmpdir(), "ekphrasis-probe-"));
 writeCheckerPackages(root);
-mkdirSync(join(root, "inquiry"));
-const record = join(root, "inquiry", "record.yml");
+mkdirSync(join(root, "notes"));
+const record = join(root, "notes", "record.yml");
 writeFileSync(join(root, "plain.txt"), "not executable\n");
 const probe = new PythonSetupProbe({ ...process.env, PYTHONPATH: root });
 
@@ -146,7 +146,7 @@ describe("the Python probe of the setup diagnostic", () => {
     it("distinguishes an empty, a textual and a non-SARIF output", async () => {
       const empty = answered(await run("empty"));
       expect(empty).toMatchObject({ exitCode: 2, report: { kind: "empty" } });
-      expect(empty.stderr).toContain("the folder holds no inquiry");
+      expect(empty.stderr).toContain("the folder holds no record");
       expect(answered(await run("text")).report).toEqual({
         kind: "invalid-json",
         excerpt: "checked 1 file",

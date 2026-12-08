@@ -19,7 +19,7 @@ terms:
 entries:
   first:
     label: First entry
-    frames:
+    patterns:
       - "~ of x"
 variants:
   - name: small
@@ -36,7 +36,7 @@ source:
 medium:
   pages: 340 pages
   year: 2020
-check: {verdict: pending}
+check: {grade: pending}
 notes:
   text: folded at opening
 nested:

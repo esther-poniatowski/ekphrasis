@@ -4,7 +4,7 @@ import type { VaultInspector } from "../../src/application/diagnostic/ports";
 import { recordChecks } from "../../src/application/diagnostic/record-checks";
 import type { SchemaFacts } from "../../src/application/diagnostic/schema-checks";
 
-const SKELETON = "templates/project.yml";
+const SKELETON = "templates/item.yml";
 
 const FACTS: SchemaFacts = {
   registry: { status: "unconfigured" },

@@ -193,7 +193,7 @@ describe("FormService", () => {
     expect(state.model.root.children.map((field) => [field.key, field.kind])).toEqual([
       ["id", "text"],
       ["role", "choice"],
-      ["gloss", "text"],
+      ["meaning", "text"],
     ]);
     expect(state.report.issues.map((issue) => [issue.id, issue.checker])).toEqual([
       ["id", "pattern"],

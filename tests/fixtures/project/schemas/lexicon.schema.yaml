@@ -1,17 +1,17 @@
-# Synthetic schema reproducing the constructs of the glossary schema of a project.
+# Synthetic schema reproducing the constructs of the lexicon schema of a project.
 # constructs: `$ref` across files, `additionalProperties: false`, `schema_version` fixed by
 # `const`, admitted values as `oneOf` of `{const, description}`, `oneOf` alternatives between
-# `term` and `undeclared`, maps keyed by kebab-case identifiers, the project keyword `x-checks`
+# `term` and `external`, maps keyed by kebab-case identifiers, the project keyword `x-lab-checks`
 
 $schema: https://json-schema.org/draft/2020-12/schema
-$id: glossary.schema.yaml
-title: Glossary
+$id: lexicon.schema.yaml
+title: Lexicon
 description: >-
-  A glossary fixes the vocabulary of one project. It declares the admitted terms with their
-  meanings, and the forbidden terms with their replacements.
+  A lexicon fixes the vocabulary of one project. It declares the admitted terms with their
+  meanings, and the banned terms with their replacements.
 type: object
 additionalProperties: false
-required: [schema_version, id, terms, forbidden]
+required: [schema_version, id, terms, banned]
 properties:
   schema_version:
     const: 1
@@ -21,47 +21,47 @@ properties:
     type: object
     propertyNames: { $ref: "common.schema.yaml#/$defs/id" }
     additionalProperties: { $ref: "#/$defs/term" }
-  forbidden:
+  banned:
     type: object
     propertyNames: { $ref: "common.schema.yaml#/$defs/id" }
-    additionalProperties: { $ref: "#/$defs/forbidden" }
+    additionalProperties: { $ref: "#/$defs/banned" }
 
 $defs:
   term:
     type: object
     additionalProperties: false
-    required: [label, gloss, category]
+    required: [label, meaning, category]
     properties:
       label: { $ref: "common.schema.yaml#/$defs/label" }
-      gloss: { $ref: "common.schema.yaml#/$defs/gloss" }
+      meaning: { $ref: "common.schema.yaml#/$defs/meaning" }
       category:
         oneOf:
           - { const: noun, description: A term naming an object or a quantity }
           - { const: verb, description: A term naming a process or an operation }
           - { const: adjective, description: A term naming a property }
-      frames:
+      patterns:
         type: array
         items: { type: string }
-      confusions:
+      pitfalls:
         type: array
-        items: { $ref: "#/$defs/confusion" }
-  confusion:
+        items: { $ref: "#/$defs/pitfall" }
+  pitfall:
     type: object
-    required: [distinction]
+    required: [difference]
     oneOf:
       - required: [term]
-      - required: [undeclared]
+      - required: [external]
     properties:
       term: { type: string }
-      undeclared: { type: string }
-      distinction: { $ref: "common.schema.yaml#/$defs/gloss" }
-  forbidden:
+      external: { type: string }
+      difference: { $ref: "common.schema.yaml#/$defs/meaning" }
+  banned:
     type: object
     additionalProperties: false
-    required: [label, replace_with, reason]
+    required: [label, substitutes, reason]
     properties:
       label: { $ref: "common.schema.yaml#/$defs/label" }
-      replace_with:
+      substitutes:
         type: array
         minItems: 1
         items:
@@ -69,12 +69,12 @@ $defs:
           properties:
             term: { type: string }
             when: { type: string }
-      reason: { $ref: "common.schema.yaml#/$defs/gloss" }
+      reason: { $ref: "common.schema.yaml#/$defs/meaning" }
 
-x-checks:
-  - kind: unique-across
-    paths: [terms, forbidden]
-    detail: an identifier is unique across the terms and the forbidden terms
-  - kind: sorted-keys
-    paths: [terms, forbidden]
+x-lab-checks:
+  - kind: distinct-across
+    paths: [terms, banned]
+    detail: an identifier is unique across the terms and the banned terms
+  - kind: ordered-keys
+    paths: [terms, banned]
     blocking: false

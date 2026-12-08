@@ -9,7 +9,7 @@ describe("unfilled values admitted by a field", () => {
         type: "object",
         "x-unfilled": ["open", []],
         properties: {
-          status: { enum: ["posed", "open"] },
+          status: { enum: ["drafted", "open"] },
           aim: { oneOf: [{ const: "open", title: "Open" }, { const: "closed" }] },
           fixed: { const: "open" },
           text: { type: "string" },

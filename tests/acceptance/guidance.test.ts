@@ -48,7 +48,7 @@ const GUIDANCE_SCHEMA = schemaSet({
       title: { type: "string", examples: ["A concise title"] },
       tests: {
         type: "object",
-        properties: { verdict: { enum: ["pending", "pass"] } },
+        properties: { grade: { enum: ["pending", "pass"] } },
       },
     },
   },
@@ -58,10 +58,10 @@ const DEFECTIVE_SCHEMA = schemaSet({
   "guidance.schema.json": {
     type: "object",
     properties: {
-      status: { enum: ["posed"] },
+      status: { enum: ["drafted"] },
       title: { type: "string", examples: ["A concise title"] },
-      type: { const: "question" },
-      virtues: {
+      type: { const: "trial" },
+      qualities: {
         type: "array",
         items: {
           type: "object",
@@ -79,14 +79,16 @@ const DEFECTIVE_SCHEMA = schemaSet({
 
 describe("values listed by a comment", () => {
   it("reads each value around the separators, without the explanations in parentheses", () => {
-    expect(listedValues("posed | refined | answered")).toEqual(["posed", "refined", "answered"]);
+    expect(listedValues("drafted | refined | settled")).toEqual(["drafted", "refined", "settled"]);
     expect(
-      listedValues("constitutive (the product test applies it) | preferred (appraisal ranks)"),
-    ).toEqual(["constitutive", "preferred"]);
-    expect(
-      listedValues("one maturity per field: open | provisional | stabilized; the rest"),
-    ).toEqual(["open", "provisional", "stabilized"]);
-    expect(listedValues("restate the fields")).toEqual([]);
+      listedValues("essential (every check applies it) | preferred (the ranking uses it)"),
+    ).toEqual(["essential", "preferred"]);
+    expect(listedValues("one progress per field: open | tentative | fixed; the rest")).toEqual([
+      "open",
+      "tentative",
+      "fixed",
+    ]);
+    expect(listedValues("sums up the fields above")).toEqual([]);
   });
 });
 
@@ -97,7 +99,7 @@ describe("guidance of a form", () => {
       "status: open # open | closed",
       "title: SHORT TITLE",
       "tests: # pending | pass",
-      "  verdict: pending",
+      "  grade: pending",
       "",
     ].join("\n");
     expect(guidanceGaps(GUIDANCE_SCHEMA, text)).toEqual([]);
@@ -105,11 +107,11 @@ describe("guidance of a form", () => {
 
   it("reports a key outside the schema, an unlisted value, a comment without instructions, and a placeholder without example", () => {
     const text = [
-      "status: posed # posed | withdrawn",
+      "status: drafted # drafted | withdrawn",
       "title: SHORT NAME",
-      "type: question # the only type",
+      "type: trial # the only type",
       "extra: 1 # unknown",
-      "virtues:",
+      "qualities:",
       '  - check: { evidence: "EVIDENCE OF THE VERDICT" }',
       "",
     ].join("\n");
@@ -117,7 +119,11 @@ describe("guidance of a form", () => {
       { path: "status", missing: "admitted values", detail: "withdrawn" },
       { path: "type", missing: "instructions", detail: "the only type" },
       { path: "extra", missing: "field", detail: "no field of the form holds this key" },
-      { path: "virtues[0].check.evidence", missing: "example", detail: "EVIDENCE OF THE VERDICT" },
+      {
+        path: "qualities[0].check.evidence",
+        missing: "example",
+        detail: "EVIDENCE OF THE VERDICT",
+      },
     ]);
   });
 });

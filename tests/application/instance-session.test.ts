@@ -29,7 +29,7 @@ const SCHEMA = [
   "  status: { type: string }",
   "  check:",
   "    type: object",
-  "    properties: { verdict: { type: string }, other: { type: string } }",
+  "    properties: { grade: { type: string }, other: { type: string } }",
 ].join("\n");
 
 /** Host recording the texts written and the number of displays. */
@@ -71,7 +71,7 @@ function field(instance: InstanceSession, id: string): Field {
 }
 
 describe("sequence of commits", () => {
-  const text = "title: a\nstatus: x\ncheck: {verdict: v, other: o}\n";
+  const text = "title: a\nstatus: x\ncheck: {grade: v, other: o}\n";
 
   it("writes the text of every commit once, each commit planned on the previous text", async () => {
     const { session: instance, host } = session();
@@ -83,8 +83,8 @@ describe("sequence of commits", () => {
       { kind: "remove-entry", path: ["check", "other"] },
     ]);
     expect(outcome).toBe("written");
-    expect(host.writes).toEqual(["title: a\ncheck: {verdict: v}\n"]);
-    expect(field(instance, "check.verdict")).toMatchObject({ value: "v" });
+    expect(host.writes).toEqual(["title: a\ncheck: {grade: v}\n"]);
+    expect(field(instance, "check.grade")).toMatchObject({ value: "v" });
   });
 
   it("leaves the text unchanged when one commit is refused, with the reason at its path", async () => {
@@ -104,31 +104,31 @@ describe("sequence of commits", () => {
   });
 
   it("leaves a block mapping emptied with `emptyAsNull` null, so its next key is a block line", async () => {
-    const block = "title: a\ncheck:\n  verdict: v # verdict kept here\nstatus: x\n";
+    const block = "title: a\ncheck:\n  grade: v # grade kept here\nstatus: x\n";
     const { session: instance, host } = session();
     instance.setText(block);
     await instance.refresh("r.yml");
 
     const removal = {
       kind: "remove-entry",
-      path: ["check", "verdict"],
+      path: ["check", "grade"],
       emptyAsNull: true,
     } as const;
     expect(instance.commitAll([removal])).toBe("written");
-    expect(host.writes.at(-1)).toBe("title: a\ncheck:\n  # verdict kept here\nstatus: x\n");
+    expect(host.writes.at(-1)).toBe("title: a\ncheck:\n  # grade kept here\nstatus: x\n");
     expect(instance.commit({ path: ["check", "other"], value: "z" })).toBe("written");
     expect(host.writes.at(-1)).toBe(
-      "title: a\ncheck:\n  other: z\n  # verdict kept here\nstatus: x\n",
+      "title: a\ncheck:\n  other: z\n  # grade kept here\nstatus: x\n",
     );
   });
 
   it("writes the empty flow mapping for an emptied block mapping without `emptyAsNull`", async () => {
-    const block = "title: a\ncheck:\n  verdict: v\nstatus: x\n";
+    const block = "title: a\ncheck:\n  grade: v\nstatus: x\n";
     const { session: instance, host } = session();
     instance.setText(block);
     await instance.refresh("r.yml");
 
-    expect(instance.commitAll([{ kind: "remove-entry", path: ["check", "verdict"] }])).toBe(
+    expect(instance.commitAll([{ kind: "remove-entry", path: ["check", "grade"] }])).toBe(
       "written",
     );
     expect(host.writes.at(-1)).toBe("title: a\ncheck: {}\nstatus: x\n");
@@ -274,23 +274,23 @@ describe("instance session", () => {
 
   it("records the reason of a refused commit at its field, until a commit there succeeds", async () => {
     const { session: instance } = session();
-    instance.setText("check: {verdict: x, # kept\n  other: y}\n");
+    instance.setText("check: {grade: x, # kept\n  other: y}\n");
     await instance.refresh("r.yml");
 
-    expect(instance.commit({ path: ["check", "verdict"], value: null })).toBe("refused");
-    expect(instance.snapshot.errors.get("check.verdict")).toBe(REFUSALS.comment);
+    expect(instance.commit({ path: ["check", "grade"], value: null })).toBe("refused");
+    expect(instance.snapshot.errors.get("check.grade")).toBe(REFUSALS.comment);
 
-    expect(instance.commit({ path: ["check", "verdict"], value: "z" })).toBe("written");
+    expect(instance.commit({ path: ["check", "grade"], value: "z" })).toBe("written");
     expect(instance.snapshot.errors.size).toBe(0);
   });
 
   it("forgets the errors when a text from outside replaces the current text", async () => {
     const { session: instance } = session();
-    instance.setText("check: {verdict: x, # kept\n  other: y}\n");
+    instance.setText("check: {grade: x, # kept\n  other: y}\n");
     await instance.refresh("r.yml");
-    instance.commit({ path: ["check", "verdict"], value: null });
+    instance.commit({ path: ["check", "grade"], value: null });
 
-    instance.setText("check: {verdict: x}\n");
+    instance.setText("check: {grade: x}\n");
     expect(instance.snapshot.errors.size).toBe(0);
   });
 });

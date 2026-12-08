@@ -13,8 +13,8 @@ properties:
   by_identifier: { type: string, x-kind: markdown }
   notes: { type: string, x-kind: markdown }
   external: { type: string, x-kind: markdown-line }
-  foils:
-    title: Foils
+  baselines:
+    title: Baselines
     type: array
     items:
       type: object

@@ -4,11 +4,11 @@ id: scenario.links
 by_path: |
   1. Wikilink to a field: [[guidance.yml#subject.system]]
   2. Wikilink to a row: [[guidance.yml#rows[1].name]]
-  3. Markdown link to another folder: [aim](../research/question.yml#task.epistemic_aim)
+  3. Markdown link to another folder: [aim](../research/trial.yml#task.purpose)
   4. Field absent from the record: [[guidance.yml#subject.missing]]
   5. Malformed field path: [[guidance.yml#subject..system]]
 by_identifier: |
-  6. Link by identifier: [aim by identifier](obsidian://ekphrasis?id=quest.pendulum.sustained-oscillation&field=task.epistemic_aim)
+  6. Link by identifier: [aim by identifier](obsidian://ekphrasis?id=item.pendulum.sustained-oscillation&field=task.purpose)
   7. Ambiguous identifier: [twin](obsidian://ekphrasis?id=scenario.twin)
   8. Unknown identifier: [unknown](obsidian://ekphrasis?id=scenario.nobody)
 notes: |
@@ -18,7 +18,7 @@ notes: |
   12. Relative path with encoded spaces: [spaced](notes%20with%20space/spaced%20note.md)
   13. Markdown link to a heading: [section](link-target.md#Second%20section)
 external: "14. External link: [Obsidian](https://obsidian.md)"
-foils:
+baselines:
   - name: laminar
   - name: turbulent
 nested:

@@ -16,15 +16,15 @@ const schema = JSON.parse(
 const validate = new Ajv2020({ strict: false }).compile(schema);
 
 const PROFILE = {
-  profile: "inquiry",
+  profile: "lab-workflow",
   version: 2,
   layouts: { recommended: "layered", compatible: ["layered", "force"] },
   categories: [{ id: "claim", title: "Claim", shape: "box", marker: "C", style: "accent" }],
   node_kinds: [
     {
-      id: "question",
+      id: "task",
       category: "claim",
-      title: "Question",
+      title: "Task",
       icon: "help",
       marker: "Q",
       style: "plain",

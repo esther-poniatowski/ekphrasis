@@ -3,8 +3,8 @@ import { extensionOf, folderOf, isUri, resolveVaultPath } from "../../../src/dom
 
 describe("vault paths", () => {
   it("finds the folder and the extension of a file", () => {
-    expect(folderOf("records/question.yml")).toBe("records");
-    expect(folderOf("question.yml")).toBe("");
+    expect(folderOf("records/trial.yml")).toBe("records");
+    expect(folderOf("trial.yml")).toBe("");
     expect(extensionOf("schemas/term.schema.YAML")).toBe("yaml");
     expect(extensionOf("schemas/.hidden")).toBe("");
     expect(extensionOf("folder.d/README")).toBe("");

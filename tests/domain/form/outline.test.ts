@@ -22,7 +22,7 @@ const SCHEMA: JsonValue = {
   "x-unfilled": ["open"],
   properties: {
     title: { type: "string" },
-    epistemic_aim: { enum: ["description", "prediction"] },
+    main_purpose: { enum: ["description", "prediction"] },
     subject: {
       type: "object",
       properties: { system: { type: "string", "x-kind": "label" }, note: { type: "string" } },
@@ -71,7 +71,7 @@ describe("outline of a form", () => {
   it("nests one entry per group, collection and field, in the order of the form", () => {
     expect(names(outline())).toEqual([
       "title",
-      "epistemic aim",
+      "main purpose",
       ["subject", ["system", "note"]],
       [
         "rows",
@@ -123,8 +123,8 @@ describe("outline of a form", () => {
     const found = (query: string): string[] =>
       searchOutline(entries, query).map(({ entry, trail }) => [...trail, entry.name].join(" › "));
     expect(found("NAME")).toEqual(["rows › bob › name", "rows › #2 › name"]);
-    expect(found("epistemic_aim")).toEqual(["epistemic aim"]);
-    expect(found("aim epist")).toEqual(["epistemic aim"]);
+    expect(found("main_purpose")).toEqual(["main purpose"]);
+    expect(found("pose main")).toEqual(["main purpose"]);
     expect(found("  ")).toEqual([]);
   });
 

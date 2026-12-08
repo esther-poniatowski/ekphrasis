@@ -49,7 +49,7 @@ GOOD = [{
 if mode == "ok":
     print(log(GOOD))
 elif mode == "empty":
-    sys.stderr.write("fakechk: the folder holds no inquiry\\n")
+    sys.stderr.write("fakechk: the folder holds no record\\n")
     sys.exit(2)
 elif mode == "text":
     print("checked 1 file")

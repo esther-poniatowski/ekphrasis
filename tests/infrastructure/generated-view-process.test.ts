@@ -21,7 +21,7 @@ async function runner(): Promise<{ root: string; process: GeneratedViewProcess }
 describe("generated view process", () => {
   it("substitutes the explicit target and returns the producer-selected vault path", async () => {
     const { root, process: producer } = await runner();
-    await writeFile(join(root, "views", "question-typed.yml"), "_schema: example:view@1\n");
+    await writeFile(join(root, "views", "example-target.yml"), "_schema: example:view@1\n");
 
     await expect(
       producer.run(
@@ -30,9 +30,9 @@ describe("generated view process", () => {
           "console.log(JSON.stringify({path: process.argv[1]}))",
           "{vault}/views/{target}.yml",
         ],
-        "question-typed",
+        "example-target",
       ),
-    ).resolves.toBe("views/question-typed.yml");
+    ).resolves.toBe("views/example-target.yml");
   });
 
   it("requires one non-empty explicit target", async () => {

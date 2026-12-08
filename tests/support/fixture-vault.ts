@@ -34,8 +34,8 @@ export class MemoryFileSource implements FileSource {
 
 /** Path rules of the fixtures, mirroring the binding of records by path patterns. */
 export const FIXTURE_RULES: readonly PathRule[] = [
-  { pattern: "research/question.yml", schema: "research/schemas/question.schema.yaml" },
-  { pattern: "**/{glossary,*.glossary}.yml", schema: "project/schemas/glossary.schema.yaml" },
+  { pattern: "research/trial.yml", schema: "research/schemas/trial.schema.yaml" },
+  { pattern: "**/{lexicon,*.lexicon}.yml", schema: "project/schemas/lexicon.schema.yaml" },
   { pattern: "constructs/anchors.yml", schema: "constructs/schemas/anchors.schema.yaml" },
   {
     pattern: "constructs/alternatives.yml",
@@ -49,9 +49,9 @@ export const FIXTURE_RULES: readonly PathRule[] = [
 
 /** Source expected to bind each fixture record; every other fixture is unbound. */
 export const FIXTURE_BINDINGS: Readonly<Record<string, BindingSource>> = {
-  "research/question.yml": "path-rule",
-  "research/target-system.yml": "modeline",
-  "project/glossary.yml": "path-rule",
+  "research/trial.yml": "path-rule",
+  "research/apparatus.yml": "modeline",
+  "project/lexicon.yml": "path-rule",
   "constructs/anchors.yml": "path-rule",
   "constructs/alternatives.yml": "path-rule",
   "constructs/block-scalars.yml": "path-rule",

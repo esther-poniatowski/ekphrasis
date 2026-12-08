@@ -29,13 +29,13 @@ describe("instanceSkeleton", () => {
     const schema = view({
       required: ["kind", "title"],
       properties: {
-        kind: { const: "question" },
+        kind: { const: "trial" },
         title: { type: ["string", "null"] },
       },
     });
 
     expect(instanceSkeleton(schema, "project:record@1")).toEqual({
-      kind: "question",
+      kind: "trial",
       title: null,
     });
   });

@@ -5,16 +5,16 @@ const matches = (pattern: string, path: string): boolean => new GlobPattern(patt
 
 describe("glob patterns", () => {
   it("matches any folder depth with a globstar segment, including none", () => {
-    expect(matches("**/glossary.yml", "glossary.yml")).toBe(true);
-    expect(matches("**/glossary.yml", "a/b/glossary.yml")).toBe(true);
-    expect(matches("**/glossary.yml", "a/b/my-glossary.yml")).toBe(false);
+    expect(matches("**/lexicon.yml", "lexicon.yml")).toBe(true);
+    expect(matches("**/lexicon.yml", "a/b/lexicon.yml")).toBe(true);
+    expect(matches("**/lexicon.yml", "a/b/my-lexicon.yml")).toBe(false);
     expect(matches("records/**", "records/a/b.yml")).toBe(true);
   });
 
   it("keeps a single star within one segment", () => {
     expect(matches("records/*.yml", "records/q.yml")).toBe(true);
     expect(matches("records/*.yml", "records/a/q.yml")).toBe(false);
-    expect(matches("**/*.glossary.yml", "x/pendulum.glossary.yml")).toBe(true);
+    expect(matches("**/*.lexicon.yml", "x/pendulum.lexicon.yml")).toBe(true);
   });
 
   it("matches alternatives, nested alternatives and classes", () => {

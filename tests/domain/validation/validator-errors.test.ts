@@ -25,12 +25,12 @@ describe("field paths of validator errors", () => {
 
   it("locates a missing required key at the key itself, as a missing field", () => {
     const [issue] = issuesFromValidatorErrors(
-      [error("/task", "required", { missingProperty: "requested_relation" })],
+      [error("/task", "required", { missingProperty: "requested_link" })],
       { task: {} },
     );
     expect(issue).toMatchObject({
-      id: "task.requested_relation",
-      path: ["task", "requested_relation"],
+      id: "task.requested_link",
+      path: ["task", "requested_link"],
       checker: "required",
       missing: true,
       severity: "error",
@@ -73,7 +73,7 @@ describe("merging of alternatives", () => {
         error("/category", "const", { allowedValue: "adjective" }),
         error("/category", "oneOf", { passingSchemas: null }),
       ],
-      { category: "{{CATEGORY}}" },
+      { category: "{{WORD CLASS}}" },
     );
     expect(issues).toHaveLength(1);
     expect(issues[0]).toMatchObject({
@@ -86,16 +86,16 @@ describe("merging of alternatives", () => {
   it("merges the missing keys of failing alternatives, and keeps the errors of sibling keywords", () => {
     const issues = issuesFromValidatorErrors(
       [
-        error("/confusions/0", "required", { missingProperty: "term" }),
-        error("/confusions/0", "required", { missingProperty: "undeclared" }),
-        error("/confusions/0", "oneOf", { passingSchemas: null }),
-        error("/confusions/0/distinction", "pattern", { pattern: "^x" }),
+        error("/pitfalls/0", "required", { missingProperty: "term" }),
+        error("/pitfalls/0", "required", { missingProperty: "external" }),
+        error("/pitfalls/0", "oneOf", { passingSchemas: null }),
+        error("/pitfalls/0/difference", "pattern", { pattern: "^x" }),
       ],
-      { confusions: [{ distinction: "y" }] },
+      { pitfalls: [{ difference: "y" }] },
     );
     expect(issues.map(({ id, checker, message }) => [id, checker, message])).toEqual([
-      ["confusions[0]", "oneOf", "The value matches none of the admitted alternatives."],
-      ["confusions[0].distinction", "pattern", "The text must match the pattern `^x`."],
+      ["pitfalls[0]", "oneOf", "The value matches none of the admitted alternatives."],
+      ["pitfalls[0].difference", "pattern", "The text must match the pattern `^x`."],
     ]);
   });
 

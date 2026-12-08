@@ -66,7 +66,7 @@ function call(checker: string, value = "result") {
     value,
     instance: { message: "Located issue" },
     path: "subject.target",
-    file: "/vault/problem/question.yml",
+    file: "/vault/notes/trial.yml",
     arguments: { prefix: "checked: " },
   });
 }
@@ -79,7 +79,7 @@ describe("persistent Python checker process", () => {
         message: "Located issue",
         path: "subject.target",
         severity: "warning",
-        discriminator: "/vault/problem/question.yml",
+        discriminator: "/vault/notes/trial.yml",
       },
     ]);
   });
@@ -214,7 +214,7 @@ describe("persistent Python checker process", () => {
 });
 
 describe("built-in findings log checker", () => {
-  const folder = join(root, "inquiry");
+  const folder = join(root, "notes");
   const record = join(folder, "record.yml");
   const toolPath = join(root, "tool.py");
   const silentPath = join(root, "silent.py");
@@ -235,23 +235,23 @@ describe("built-in findings log checker", () => {
       "log = {'version': '2.1.0', 'runs': [{",
       "    'tool': {'driver': {'name': 'tool', 'rules': []}},",
       "    'properties': {'tool/validationContext': [{",
-      "        'label': 'Completion target', 'value': 'question-typed',",
-      "        'description': 'Checks completion through the typed question.',",
+      "        'label': 'Completion target', 'value': 'example-target',",
+      "        'description': 'Checks completion through the example target.',",
       "        'class': 'diagnosis', 'documentation': 'docs/scopes.md'}, {",
       "        'label': 'Clean result',",
-      "        'value': 'structural and method conformance only',",
-      "        'description': 'The check establishes no truth, warrant or acceptance.'}]},",
+      "        'value': 'shape of the record only',",
+      "        'description': 'The check reports the structure of a record only.'}]},",
       "    'invocations': [{'executionSuccessful': False, 'toolExecutionNotifications': [",
       "        {'level': 'error', 'message': {'text': 'a record could not be read'}}]}],",
       "    'results': [",
       "        {'ruleId': 'area/unresolved', 'level': 'error',",
-      "         'message': {'text': 'laws.expression -> zz'},",
-      "         'locations': located('record.yml', 'id:rec%23a#/laws/symbol=f/expression'),",
+      "         'message': {'text': 'relations.expression -> zz'},",
+      "         'locations': located('record.yml', 'id:rec%23a#/relations/key=f/expression'),",
       "         'partialFingerprints': {'discriminator/v1': 'zz'},",
       "         'properties': {'tool/class': 'conformance',",
       "                        'tool/related': ['/title', 2]}},",
       "        {'ruleId': 'area/term', 'level': 'note', 'message': {'text': 'Typed'},",
-      "         'locations': located('record.yml', 'id:rec.a#term:glossary')},",
+      "         'locations': located('record.yml', 'id:rec.a#term:lexicon')},",
       "        {'ruleId': 'area/other', 'level': 'error', 'message': {'text': 'Elsewhere'},",
       "         'locations': located('other.yml', 'id:rec.b')},",
       "    ],",
@@ -301,9 +301,9 @@ describe("built-in findings log checker", () => {
         severity: "warning",
       },
       {
-        message: "laws.expression -> zz",
+        message: "relations.expression -> zz",
         severity: "error",
-        location: "id:rec%23a#/laws/symbol=f/expression",
+        location: "id:rec%23a#/relations/key=f/expression",
         rule: "area/unresolved",
         discriminator: "zz",
         source_file: "record.yml",
@@ -312,7 +312,7 @@ describe("built-in findings log checker", () => {
       {
         message: "Typed",
         severity: "warning",
-        location: "id:rec.a#term:glossary",
+        location: "id:rec.a#term:lexicon",
         rule: "area/term",
         source_file: "record.yml",
         properties: {},
@@ -325,15 +325,15 @@ describe("built-in findings log checker", () => {
     expect(returned).toContainEqual({
       kind: "context",
       label: "Completion target",
-      value: "question-typed",
-      description: "Checks completion through the typed question.",
+      value: "example-target",
+      description: "Checks completion through the example target.",
       properties: { class: "diagnosis", documentation: "docs/scopes.md" },
     });
     expect(returned).toContainEqual({
       kind: "context",
       label: "Clean result",
-      value: "structural and method conformance only",
-      description: "The check establishes no truth, warrant or acceptance.",
+      value: "shape of the record only",
+      description: "The check reports the structure of a record only.",
       properties: {},
     });
   });

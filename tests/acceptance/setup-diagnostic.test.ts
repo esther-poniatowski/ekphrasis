@@ -45,7 +45,7 @@ const interpreter = process.env["PYTHON"] ?? "python3";
 const root = mkdtempSync(join(tmpdir(), "ekphrasis-diagnostic-"));
 const vault = join(root, "vault");
 const packages = join(root, "env");
-const RECORD = "inquiry/record.yml";
+const RECORD = "notes/record.yml";
 
 const VAULT_FILES: Readonly<Record<string, string>> = {
   "specs/registry.yml": [

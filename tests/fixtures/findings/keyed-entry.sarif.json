@@ -9,8 +9,8 @@
           "version": "0.0.0",
           "rules": [
             {
-              "id": "laws/unresolved",
-              "shortDescription": { "text": "the rule laws/unresolved" },
+              "id": "relations/unresolved",
+              "shortDescription": { "text": "the rule relations/unresolved" },
               "defaultConfiguration": { "level": "error" }
             }
           ]
@@ -19,7 +19,7 @@
       "columnKind": "unicodeCodePoints",
       "results": [
         {
-          "ruleId": "laws/unresolved",
+          "ruleId": "relations/unresolved",
           "level": "error",
           "message": { "text": "The expression names the undeclared identifier zz." },
           "locations": [
@@ -28,7 +28,7 @@
                 "artifactLocation": { "uri": "record.yml", "uriBaseId": "SRCROOT" },
                 "region": { "startLine": 7, "startColumn": 17 }
               },
-              "logicalLocations": [{ "name": "path:record.yml#/laws/symbol=g/expression" }]
+              "logicalLocations": [{ "name": "path:record.yml#/relations/key=g/expression" }]
             }
           ],
           "partialFingerprints": { "discriminator/v1": "zz" },

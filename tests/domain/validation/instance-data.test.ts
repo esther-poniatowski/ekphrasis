@@ -44,49 +44,53 @@ describe("instance value", () => {
 
 describe("paths of rules", () => {
   const instance = data(
-    "foils:\n  - {name: decay, symbol: d}\n  - {name: aperiodic}\nmaturity: {a: open, b: stabilized}\n",
+    "baselines:\n  - {name: decay, symbol: d}\n  - {name: aperiodic}\nprogress: {a: open, b: fixed}\n",
   );
 
   it("reads the values and the filled state of nodes", () => {
-    expect(instance.at(["foils", 0, "name"])).toBe("decay");
-    expect(instance.at(["foils", 1, "symbol"])).toBeUndefined();
-    expect(instance.isFilled(["foils", 0, "symbol"])).toBe(true);
-    expect(instance.isFilled(["foils", 1, "symbol"])).toBe(false);
-    expect(instance.isFilled(["maturity", "a"])).toBe(false);
+    expect(instance.at(["baselines", 0, "name"])).toBe("decay");
+    expect(instance.at(["baselines", 1, "symbol"])).toBeUndefined();
+    expect(instance.isFilled(["baselines", 0, "symbol"])).toBe(true);
+    expect(instance.isFilled(["baselines", 1, "symbol"])).toBe(false);
+    expect(instance.isFilled(["progress", "a"])).toBe(false);
   });
 
   it("expands wildcards over present items and keys, and keeps keys absent from the instance", () => {
-    expect(instance.expand([], parseFieldPathPattern("foils[*].symbol"))).toEqual([
-      ["foils", 0, "symbol"],
-      ["foils", 1, "symbol"],
+    expect(instance.expand([], parseFieldPathPattern("baselines[*].symbol"))).toEqual([
+      ["baselines", 0, "symbol"],
+      ["baselines", 1, "symbol"],
     ]);
-    expect(instance.expand([], parseFieldPathPattern("maturity.*"))).toEqual([
-      ["maturity", "a"],
-      ["maturity", "b"],
+    expect(instance.expand([], parseFieldPathPattern("progress.*"))).toEqual([
+      ["progress", "a"],
+      ["progress", "b"],
     ]);
-    expect(instance.expand(["foils"], [ANY_ITEM, "reading"])).toEqual([
-      ["foils", 0, "reading"],
-      ["foils", 1, "reading"],
+    expect(instance.expand(["baselines"], [ANY_ITEM, "reading"])).toEqual([
+      ["baselines", 0, "reading"],
+      ["baselines", 1, "reading"],
     ]);
-    expect(instance.expand([], parseFieldPathPattern("maturity[*]"))).toEqual([]);
+    expect(instance.expand([], parseFieldPathPattern("progress[*]"))).toEqual([]);
   });
 
   it("binds the wildcards of a shared prefix to the same item in both paths", () => {
     expect(
       instance.pairs(
         [],
-        parseFieldPathPattern("foils[*].symbol"),
-        parseFieldPathPattern("foils[*].name"),
+        parseFieldPathPattern("baselines[*].symbol"),
+        parseFieldPathPattern("baselines[*].name"),
       ),
     ).toEqual([
-      { subject: ["foils", 0, "symbol"], reference: ["foils", 0, "name"] },
-      { subject: ["foils", 1, "symbol"], reference: ["foils", 1, "name"] },
+      { subject: ["baselines", 0, "symbol"], reference: ["baselines", 0, "name"] },
+      { subject: ["baselines", 1, "symbol"], reference: ["baselines", 1, "name"] },
     ]);
     expect(
-      instance.pairs([], parseFieldPathPattern("foils[*].name"), parseFieldPathPattern("status")),
+      instance.pairs(
+        [],
+        parseFieldPathPattern("baselines[*].name"),
+        parseFieldPathPattern("status"),
+      ),
     ).toEqual([
-      { subject: ["foils", 0, "name"], reference: ["status"] },
-      { subject: ["foils", 1, "name"], reference: ["status"] },
+      { subject: ["baselines", 0, "name"], reference: ["status"] },
+      { subject: ["baselines", 1, "name"], reference: ["status"] },
     ]);
   });
 });

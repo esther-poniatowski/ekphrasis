@@ -13,7 +13,7 @@ prose: |
 formula: '\omega = \sqrt{g / \ell}'
 count: 3
 done: false
-status: posed
+status: drafted
 aspects: [temporal]
 keywords: [oscillation, damping, resonance]
 aliases: []
@@ -36,4 +36,4 @@ history:
   - date: '2026-10-01'
     notes: [first swing, second swing]
 answer:
-  verdict: pending
+  grade: pending

@@ -26,7 +26,7 @@ describe("required properties absent from the properties", () => {
         type: "object",
         properties: { aim: { type: "string" }, a: { type: "string" } },
         if: { required: ["aim"], properties: { aim: { const: "explanation" } } },
-        then: { required: ["explanans"] },
+        then: { required: ["inputs"] },
         else: { required: ["a", "other"] },
         allOf: [{ required: ["joined"] }],
         dependentRequired: { a: ["aim", "dependent"] },
@@ -37,7 +37,7 @@ describe("required properties absent from the properties", () => {
         "dependent",
         "The property `dependent` is required by the keyword `dependentRequired` when `a` is present",
       ],
-      ["explanans", "The property `explanans` is required by the keyword `then`"],
+      ["inputs", "The property `inputs` is required by the keyword `then`"],
       ["other", "The property `other` is required by the keyword `else`"],
       [
         "joined",

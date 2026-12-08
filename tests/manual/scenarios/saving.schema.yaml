@@ -14,19 +14,19 @@ properties:
   count: { type: integer }
   weight: { type: number }
   draft: { type: boolean }
-  status: { enum: [posed, answered] }
+  status: { enum: [drafted, settled] }
   subject:
     type: object
     properties:
       system: { type: string }
-      contrast:
+      comparison:
         type: object
         properties:
-          locus: { type: string }
+          axis: { type: string }
   check:
     type: object
     properties:
-      verdict: { enum: [pending, met, unmet] }
+      grade: { enum: [pending, pass, fail] }
       evidence: { type: string }
       note: { type: string }
   tags: { type: array, items: { type: string, x-kind: label } }

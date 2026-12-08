@@ -13,10 +13,10 @@ import { schemaSet } from "../../support/schemas";
 
 describe("field path typed in a Markdown link", () => {
   it("reads the path and the query after the hash sign of a link to a YAML file", () => {
-    const line = "See [aim](../questions/my%20q.yml#task.ep";
+    const line = "See [aim](../trials/my%20q.yml#task.pu";
     expect(subpathQueryAt(line)).toEqual({
-      linkpath: "../questions/my q.yml",
-      query: "task.ep",
+      linkpath: "../trials/my q.yml",
+      query: "task.pu",
       start: line.indexOf("#") + 1,
       angled: false,
     });
@@ -47,15 +47,15 @@ describe("field path typed in a Markdown link", () => {
 });
 
 function model(): FormModel {
-  const text = "task:\n  epistemic_aim: prediction\nfoils:\n  - name: laminar\n";
+  const text = "task:\n  purpose: prediction\nbaselines:\n  - name: laminar\n";
   const schema = {
     type: "object",
     properties: {
       task: {
         type: "object",
-        properties: { epistemic_aim: { title: "Epistemic aim", type: "string" } },
+        properties: { purpose: { title: "Purpose", type: "string" } },
       },
-      foils: {
+      baselines: {
         type: "array",
         items: { type: "object", properties: { name: { type: "string" } } },
       },
@@ -72,22 +72,20 @@ describe("field paths completing a link", () => {
   it("proposes every field of the instance in the order of the outline for an empty query", () => {
     expect(fieldPathCompletions(model(), "")).toEqual([
       { id: "task", trail: ["task"] },
-      { id: "task.epistemic_aim", trail: ["task", "Epistemic aim"] },
-      { id: "foils", trail: ["foils"] },
-      { id: "foils[0]", trail: ["foils", "laminar"] },
-      { id: "foils[0].name", trail: ["foils", "laminar", "name"] },
+      { id: "task.purpose", trail: ["task", "Purpose"] },
+      { id: "baselines", trail: ["baselines"] },
+      { id: "baselines[0]", trail: ["baselines", "laminar"] },
+      { id: "baselines[0].name", trail: ["baselines", "laminar", "name"] },
     ]);
   });
 
   it("proposes the paths starting with the query first, then those containing it or named by it", () => {
-    expect(fieldPathCompletions(model(), "TASK.").map(({ id }) => id)).toEqual([
-      "task.epistemic_aim",
+    expect(fieldPathCompletions(model(), "TASK.").map(({ id }) => id)).toEqual(["task.purpose"]);
+    expect(fieldPathCompletions(model(), "pose").map(({ id }) => id)).toEqual(["task.purpose"]);
+    expect(fieldPathCompletions(model(), "lam").map(({ id }) => id)).toEqual(["baselines[0]"]);
+    expect(fieldPathCompletions(model(), "name").map(({ id }) => id)).toEqual([
+      "baselines[0].name",
     ]);
-    expect(fieldPathCompletions(model(), "aim").map(({ id }) => id)).toEqual([
-      "task.epistemic_aim",
-    ]);
-    expect(fieldPathCompletions(model(), "lam").map(({ id }) => id)).toEqual(["foils[0]"]);
-    expect(fieldPathCompletions(model(), "name").map(({ id }) => id)).toEqual(["foils[0].name"]);
   });
 });
 

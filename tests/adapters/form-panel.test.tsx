@@ -32,7 +32,7 @@ const SCHEMA = [
   "x-unfilled: [open]",
   "properties:",
   "  title: { type: string }",
-  "  status: { enum: [posed, answered, open] }",
+  "  status: { enum: [drafted, settled, open] }",
   "  count: { type: integer }",
 ].join("\n");
 
@@ -120,13 +120,13 @@ describe("boxes at the top of the form", () => {
     const schema = [
       "type: object",
       "properties:",
-      "  verdict:",
+      "  grade:",
       "    enum: [pending, pass]",
       "    x-rules:",
       "      - {check: unresolved-value, value: pending}",
     ].join("\n");
     const reveals: unknown[] = [];
-    const container = renderPanel(await stateOf("verdict: pending\n", schema), (path) =>
+    const container = renderPanel(await stateOf("grade: pending\n", schema), (path) =>
       reveals.push(path),
     );
     expect(container.querySelector(".ekphrasis-issue-summary")).toBeNull();
@@ -137,10 +137,10 @@ describe("boxes at the top of the form", () => {
     expect(research?.querySelector(".ekphrasis-issue-line-count")?.textContent).toBe(
       "1 unresolved state",
     );
-    const verdict = research?.querySelector<HTMLButtonElement>(".ekphrasis-field-link");
-    expect(verdict?.textContent).toBe("verdict");
-    verdict?.click();
-    expect(reveals).toEqual([["verdict"]]);
+    const grade = research?.querySelector<HTMLButtonElement>(".ekphrasis-field-link");
+    expect(grade?.textContent).toBe("grade");
+    grade?.click();
+    expect(reveals).toEqual([["grade"]]);
   });
 });
 

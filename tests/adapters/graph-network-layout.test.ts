@@ -5,18 +5,18 @@ import {
 } from "../../src/adapters/obsidian/ui/sections/graph-network-layout";
 
 const NODES = [
-  { id: "problem", root: true },
-  { id: "question", root: false },
-  { id: "answer", root: false },
-  { id: "assessment", root: false },
-  { id: "source", root: false },
+  { id: "goal", root: true },
+  { id: "task", root: false },
+  { id: "result", root: false },
+  { id: "review", root: false },
+  { id: "input", root: false },
 ] as const;
 
 const EDGES = [
-  { source: "problem", target: "question" },
-  { source: "question", target: "answer" },
-  { source: "answer", target: "assessment" },
-  { source: "source", target: "question" },
+  { source: "goal", target: "task" },
+  { source: "task", target: "result" },
+  { source: "result", target: "review" },
+  { source: "input", target: "task" },
 ] as const;
 
 describe("graph network layout", () => {
@@ -42,11 +42,7 @@ describe("graph network layout", () => {
   it("keeps cards separated while drawing cycles and unknown endpoints safely", () => {
     const layout = layoutNetwork(
       NODES,
-      [
-        ...EDGES,
-        { source: "assessment", target: "problem" },
-        { source: "missing", target: "problem" },
-      ],
+      [...EDGES, { source: "review", target: "goal" }, { source: "missing", target: "goal" }],
       { nodeWidth: 264, nodeHeight: 132 },
     );
     const positions = [...layout.nodes.values()];

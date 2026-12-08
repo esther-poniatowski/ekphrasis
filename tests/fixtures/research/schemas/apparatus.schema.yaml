@@ -1,13 +1,13 @@
-# Synthetic schema for exercising collection controls used by a research record.
+# Synthetic schema for exercising collection controls used by a record of an apparatus.
 # constructs: tables derived from sequences of scalar mappings, records derived from a nested
 # list column, the kinds `label`, `markdown-line` and `latex` declared by `x-kind`, a `const`
 # record type, the unfilled value `open`, the field of the identifier declared by `x-identifier`
 
 $schema: https://json-schema.org/draft/2020-12/schema
-$id: target-system.schema.yaml
-title: Target system
+$id: apparatus.schema.yaml
+title: Apparatus
 type: object
-required: [title, id, type, status, target_type, reference_class]
+required: [title, id, type, status, setup_type, population]
 x-unfilled: [open]
 x-identifier: id
 properties:
@@ -17,37 +17,37 @@ properties:
   id:
     type: string
     x-kind: label
-    pattern: '^system\.[a-z0-9-]+$'
+    pattern: '^apparatus\.[a-z0-9-]+$'
   type:
-    const: target-system
+    const: apparatus
   status:
-    enum: [draft, provisional, stabilized]
-  target_type:
+    enum: [draft, tentative, fixed]
+  setup_type:
     oneOf:
-      - { const: actual-system, title: Actual system }
-      - { const: possible-systems, title: Possible systems }
-  reference_class:
+      - { const: single-setup, title: Single setup }
+      - { const: setup-family, title: Setup family }
+  population:
     type: object
     properties:
       name: { type: string }
-      selection_criteria:
+      inclusion_rules:
         type: array
         items: { type: string }
   variants:
     type: array
     items: { $ref: "#/$defs/entity" }
-  constituents:
+  components:
     type: array
     items: { $ref: "#/$defs/entity" }
-  index_sets:
+  index_ranges:
     type: array
     items:
       type: object
       properties:
         name: { type: string }
         symbol: { type: string, x-kind: label }
-        extent: { type: string }
-        structure: { enum: [interval, discrete] }
+        size: { type: string }
+        layout: { enum: [interval, discrete] }
   variables:
     type: array
     items:
@@ -56,14 +56,14 @@ properties:
       properties:
         name: { type: string }
         symbol: { type: string, x-kind: label }
-        determined: { enum: [within, outside] }
-        signature:
+        origin: { enum: [internal, external] }
+        arguments:
           type: array
           items: { type: string, x-kind: label }
         values: { type: string }
         expression: { type: [string, "null"], x-kind: latex }
-        shared: { type: boolean }
-  laws:
+        common: { type: boolean }
+  relations:
     type: array
     items:
       type: object
@@ -71,7 +71,7 @@ properties:
         name: { type: string }
         symbol: { type: string, x-kind: label }
         expression: { type: string, x-kind: latex }
-        holds: { type: string }
+        scope: { type: string }
 
 $defs:
   entity:
@@ -80,5 +80,5 @@ $defs:
     properties:
       name: { type: string }
       symbol: { type: string, x-kind: label }
-      differentiation: { type: string, x-kind: markdown-line }
-      extent: { type: string }
+      difference: { type: string, x-kind: markdown-line }
+      size: { type: string }

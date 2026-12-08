@@ -49,7 +49,7 @@ export const COMPOSED_VAULT: Readonly<Record<string, string>> = {
     "properties:",
     "  id: { $ref: 'common.schema.yaml#/$defs/id' }",
     "  role: { type: string, description: Role of the note. }",
-    "  gloss: { type: string }",
+    "  meaning: { type: string }",
     "",
   ].join("\n"),
   [COMMON_PATH]: [

@@ -1,33 +1,33 @@
-# Synthetic schema for exercising schema and form constructs used by a research record.
+# Synthetic schema for exercising schema and form constructs used by a record of a trial.
 # constructs: nested groups, choices as `enum` and as `oneOf` of `const` values with titles,
 # records with nested flow sequences and flow mappings, a map keyed by dotted field
 # paths with values admitted by `additionalProperties`, a nullable field, the unfilled values
-# `open`, `[]` and `{}`, a conditional rule in which the epistemic aim decides the required
+# `open`, `[]` and `{}`, a conditional rule in which the purpose decides the required
 # fields, written with `required-when` at the root, the field of the identifier declared by `x-identifier`
 
 $schema: https://json-schema.org/draft/2020-12/schema
-$id: question.schema.yaml
-title: Question
+$id: trial.schema.yaml
+title: Trial
 type: object
 required: [title, statement, id, type, status, subject, task]
 x-unfilled: [open, [], {}]
 x-identifier: id
 x-rules:
   - check: required-when
-    field: task.required_accuracy.outputs_to_match
-    when: { field: task.epistemic_aim, equals: prediction }
+    field: task.required_precision.outputs_to_fit
+    when: { field: task.purpose, equals: prediction }
   - check: required-when
-    field: subject.contrast.foil_set
-    when: { field: task.epistemic_aim, equals: explanation }
+    field: subject.comparison.baseline_set
+    when: { field: task.purpose, equals: explanation }
   - check: required-when
-    field: task.requested_relation
-    when: { field: task.epistemic_aim, equals: explanation }
+    field: task.requested_link
+    when: { field: task.purpose, equals: explanation }
   - check: required-when
-    field: task.modal_strength
-    when: { field: task.epistemic_aim, equals: modal-knowledge }
+    field: task.strength
+    when: { field: task.purpose, equals: limit-study }
   - check: required-when
-    field: task.proof_obligations
-    when: { field: task.epistemic_aim, equals: modal-knowledge }
+    field: task.proof_steps
+    when: { field: task.purpose, equals: limit-study }
 properties:
   title:
     type: string
@@ -39,24 +39,24 @@ properties:
     type: string
     x-kind: label
   type:
-    const: question
+    const: trial
   status:
-    enum: [posed, refined, answered, abandoned]
+    enum: [drafted, refined, settled, dropped]
   subject:
     type: object
-    required: [target_system, phenomenon]
+    required: [apparatus, effect]
     properties:
-      target_system:
+      apparatus:
         type: string
         x-kind: label
-      phenomenon:
+      effect:
         type: string
         x-kind: label
-      contrast:
+      comparison:
         type: object
         properties:
-          locus: { enum: [other-outcome, other-system, other-condition, none] }
-          foil_set:
+          axis: { enum: [other-result, other-apparatus, other-setting, none] }
+          baseline_set:
             type: array
             items:
               type: object
@@ -70,8 +70,8 @@ properties:
                   type: string
                   x-kind: markdown-line
           compatibility:
-            enum: [derived, exclusive, compatible]
-          foil_status: { enum: [observed, counterfactual, not-applicable] }
+            enum: [implied, disjoint, overlapping]
+          baseline_status: { enum: [measured, hypothetical, not-applicable] }
       domain:
         type: object
         properties:
@@ -87,7 +87,7 @@ properties:
                   x-kind: label
                 restriction:
                   type: [string, "null"]
-                  enum: [clamped, restricted, initial, stationary, without-event]
+                  enum: [pinned, restricted, initial, steady, eventless]
                 values:
                   type: string
                 expression:
@@ -105,45 +105,45 @@ properties:
                 x-kind: markdown-line
   task:
     type: object
-    required: [epistemic_aim]
+    required: [purpose]
     properties:
-      epistemic_aim:
+      purpose:
         oneOf:
           - { const: description, title: Description }
           - { const: exploration, title: Exploration }
           - { const: prediction, title: Prediction }
           - { const: explanation, title: Explanation }
-          - { const: modal-knowledge, title: Modal knowledge }
-          - { const: model-knowledge, title: Model knowledge }
-      requested_relation:
+          - { const: limit-study, title: Limit study }
+          - { const: model-study, title: Model study }
+      requested_link:
         enum:
-          - causal-intervention
-          - causal-mechanistic
-          - constitutive
-          - functional
-          - nomological
-          - statistical
-          - mathematical
+          - cause
+          - process
+          - composition
+          - role
+          - rule
+          - frequency
+          - equation
           - not-applicable
-      modal_strength: { enum: [actual, possible, necessary] }
-      admissible_explanans:
+      strength: { enum: [single, likely, certain] }
+      allowed_inputs:
         type: object
         properties:
-          compositional:
+          parts:
             type: array
             items:
               type: string
               x-kind: label
-          substrate: { enum: [specific, independent, mapping] }
+          medium: { enum: [fixed, free, mapped] }
           justification:
             type: string
             x-kind: markdown-line
-      required_accuracy:
+      required_precision:
         type: object
         properties:
           standard:
-            enum: [qualitative, order-of-magnitude, numeric-bound, structural-only, not-applicable]
-          outputs_to_match:
+            enum: [qualitative, approximate, numeric-limit, shape-only, not-applicable]
+          outputs_to_fit:
             type: array
             items:
               type: object
@@ -163,7 +163,7 @@ properties:
                 justification:
                   type: string
                   x-kind: markdown-line
-          structures_to_match:
+          shapes_to_fit:
             type: array
             items:
               type: object
@@ -174,7 +174,7 @@ properties:
                 justification:
                   type: string
                   x-kind: markdown-line
-      proof_obligations:
+      proof_steps:
         type: array
         items:
           type: object
@@ -189,23 +189,23 @@ properties:
             consequent:
               type: array
               items: { type: string, x-kind: latex }
-  virtues:
+  qualities:
     type: array
     items:
       type: object
       properties:
-        virtue:
+        quality:
           enum:
-            - unification
-            - generality
-            - robustness
-            - intelligibility
-            - structural-transparency
-            - economy
-            - tractability
-        standing:
+            - coverage
+            - reach
+            - stability
+            - clarity
+            - legibility
+            - brevity
+            - speed
+        weight:
           oneOf:
-            - { const: constitutive }
+            - { const: essential }
             - { const: preferred }
         justification:
           type: string
@@ -213,9 +213,9 @@ properties:
         check:
           type: object
           properties:
-            verdict: { enum: [pending, met, unmet] }
+            grade: { enum: [pending, pass, fail] }
             evidence: { type: string }
             note: { type: string, x-kind: latex }
-  maturity:
+  progress:
     type: object
-    additionalProperties: { enum: [provisional, stabilized] }
+    additionalProperties: { enum: [tentative, fixed] }

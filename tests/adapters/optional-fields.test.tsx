@@ -42,7 +42,7 @@ properties:
     type: string
     title: Aim
     enum: [description, explanation]
-  relation: { type: string, title: Requested relation }
+  relation: { type: string, title: Requested link }
   note: { type: string, title: Note }
 `;
 
@@ -138,7 +138,7 @@ describe("absent optional fields", () => {
 
     const relation = element(container, '[data-path="relation"]');
     expect(relation.querySelector('[aria-label="required"]')).not.toBeNull();
-    expect(relation.querySelector('button[aria-label="Discard Requested relation"]')).toBeNull();
+    expect(relation.querySelector('button[aria-label="Discard Requested link"]')).toBeNull();
     expect(session.text).toBe("title: Existing\naim: explanation\n");
 
     fireEvent.change(aim(), { target: { value: "0" } });

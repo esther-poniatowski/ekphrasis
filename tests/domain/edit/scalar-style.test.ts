@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { canRepresent, isPlainSafe, selectScalarStyle } from "../../../src/domain";
 
 describe("plain scalars", () => {
-  it.each(["open", "damped pendulum", "a, b", "x-1", "-1a", "SET EXPRESSION", "a#b", "a:b"])(
+  it.each(["open", "damped pendulum", "a, b", "x-1", "-1a", "ADMITTED VALUES", "a#b", "a:b"])(
     "admits %j in a block mapping",
     (text) => {
       expect(isPlainSafe(text, "after-key")).toBe(true);

@@ -17,8 +17,8 @@ import { writeCheckerPackages } from "../support/checker-package";
 const interpreter = process.env["PYTHON"] ?? "python3";
 const root = mkdtempSync(join(tmpdir(), "ekphrasis-cancel-"));
 writeCheckerPackages(root);
-mkdirSync(join(root, "inquiry"));
-const record = join(root, "inquiry", "record.yml");
+mkdirSync(join(root, "notes"));
+const record = join(root, "notes", "record.yml");
 const exitMarker = join(root, "exited");
 writeFileSync(
   join(root, "exitmark.py"),

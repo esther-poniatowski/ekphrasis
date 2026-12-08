@@ -27,26 +27,22 @@ const byIdentifier = (
 describe("field links by path", () => {
   it.each([
     [
-      "[epistemic aim](../questions/intermittency.yml#task.epistemic_aim)",
-      "../questions/intermittency.yml",
-      ["task", "epistemic_aim"],
+      "[purpose](../trials/oscillation.yml#task.purpose)",
+      "../trials/oscillation.yml",
+      ["task", "purpose"],
     ],
-    ["[[intermittency.yml#task.epistemic_aim]]", "intermittency.yml", ["task", "epistemic_aim"]],
+    ["[[oscillation.yml#task.purpose]]", "oscillation.yml", ["task", "purpose"]],
+    ["[[oscillation.yml#task.purpose|purpose]]", "oscillation.yml", ["task", "purpose"]],
     [
-      "[[intermittency.yml#task.epistemic_aim|aim]]",
-      "intermittency.yml",
-      ["task", "epistemic_aim"],
+      "[[oscillation#subject.baselines[1].symbol]]",
+      "oscillation",
+      ["subject", "baselines", 1, "symbol"],
     ],
-    [
-      "[[intermittency#subject.foils[1].symbol]]",
-      "intermittency",
-      ["subject", "foils", 1, "symbol"],
-    ],
-    ["[second foil](q.yml#subject.foils[1])", "q.yml", ["subject", "foils", 1]],
-    ['[[q.yml#maturity["task.aim"]|aim]]', "q.yml", ["maturity", "task.aim"]],
-    ["[[links.yml#foils[1]|turbulent]]", "links.yml", ["foils", 1]],
+    ["[second baseline](q.yml#subject.baselines[1])", "q.yml", ["subject", "baselines", 1]],
+    ['[[q.yml#progress["task.purpose"]|purpose]]', "q.yml", ["progress", "task.purpose"]],
+    ["[[links.yml#baselines[1]|turbulent]]", "links.yml", ["baselines", 1]],
     ["[[q.yml]]", "q.yml", []],
-    ["[[#task.aim]]", "", ["task", "aim"]],
+    ["[[#task.purpose]]", "", ["task", "purpose"]],
   ])("parses %s", (text, linkpath, field) => {
     expect(parseFieldLink(text)).toEqual(byPath(linkpath, field));
   });
@@ -58,42 +54,42 @@ describe("field links by path", () => {
   });
 
   it("keeps the spaces of a destination between angle brackets", () => {
-    expect(parseFieldLink("[aim](<my records/q.yml#task.aim>)")).toEqual(
-      byPath("my records/q.yml", ["task", "aim"]),
+    expect(parseFieldLink("[purpose](<my records/q.yml#task.purpose>)")).toEqual(
+      byPath("my records/q.yml", ["task", "purpose"]),
     );
   });
 
   it("keeps the brackets of the text of a Markdown link apart from its destination", () => {
-    expect(parseFieldLink("[the [first] foil](q.yml#subject.foils[0])")).toEqual(
-      byPath("q.yml", ["subject", "foils", 0]),
+    expect(parseFieldLink("[the [first] baseline](q.yml#subject.baselines[0])")).toEqual(
+      byPath("q.yml", ["subject", "baselines", 0]),
     );
   });
 
   it("splits a decoded link text at its first hash sign", () => {
-    expect(fieldLinkOfLinktext("records/q.yml#task.epistemic_aim")).toEqual(
-      byPath("records/q.yml", ["task", "epistemic_aim"]),
+    expect(fieldLinkOfLinktext("records/q.yml#task.purpose")).toEqual(
+      byPath("records/q.yml", ["task", "purpose"]),
     );
     expect(fieldLinkOfLinktext("records/q.yml")).toEqual(byPath("records/q.yml", []));
   });
 
   it("returns no field link for an embed", () => {
-    expect(parseFieldLink("![[q.yml#task.aim]]")).toBeNull();
+    expect(parseFieldLink("![[q.yml#task.purpose]]")).toBeNull();
   });
 
   it.each([
-    ["[[q.yml#task.aim", "is not closed"],
-    ["[[links.yml#foils[1]]]", "ends at its first"],
-    ['[[q.yml#maturity["task.aim"]]]', "ends at its first"],
-    ["[aim](q.yml#task.aim", "must take the form"],
-    ["[aim] (q.yml#task.aim)", "must take the form"],
-    ["[aim](my records/q.yml#task.aim)", "holds a space"],
-    ["[aim](q.yml#)", "no field path after its hash sign"],
+    ["[[q.yml#task.purpose", "is not closed"],
+    ["[[links.yml#baselines[1]]]", "ends at its first"],
+    ['[[q.yml#progress["task.purpose"]]]', "ends at its first"],
+    ["[purpose](q.yml#task.purpose", "must take the form"],
+    ["[purpose] (q.yml#task.purpose)", "must take the form"],
+    ["[purpose](my records/q.yml#task.purpose)", "holds a space"],
+    ["[purpose](q.yml#)", "no field path after its hash sign"],
     ["[[q.yml#]]", "no field path after its hash sign"],
-    ["[aim](q.yml#task..aim)", "malformed field path"],
-    ["[[q.yml#subject.foils[*].symbol]]", "holds a wildcard"],
+    ["[purpose](q.yml#task..purpose)", "malformed field path"],
+    ["[[q.yml#subject.baselines[*].symbol]]", "holds a wildcard"],
     ["[[q.yml#terms.*]]", "holds a wildcard"],
-    ["[aim](q.yml#task.%E0%A4%A)", "malformed percent-encoding"],
-    ["q.yml#task.aim", "no Markdown link"],
+    ["[purpose](q.yml#task.%E0%A4%A)", "malformed percent-encoding"],
+    ["q.yml#task.purpose", "no Markdown link"],
   ])("rejects %s", (text, reason) => {
     expect(() => parseFieldLink(text)).toThrow(FieldLinkError);
     expect(() => parseFieldLink(text)).toThrow(reason);
@@ -103,14 +99,14 @@ describe("field links by path", () => {
 describe("field links by identifier", () => {
   it.each([
     [
-      "obsidian://ekphrasis?id=quest.pendulum.sustained-oscillation&field=task.epistemic_aim",
-      byIdentifier("quest.pendulum.sustained-oscillation", ["task", "epistemic_aim"]),
+      "obsidian://ekphrasis?id=item.pendulum.sustained-oscillation&field=task.purpose",
+      byIdentifier("item.pendulum.sustained-oscillation", ["task", "purpose"]),
     ],
     [
-      "obsidian://ekphrasis?vault=research&id=glossary&field=terms%5B%22a.b%22%5D",
-      byIdentifier("glossary", ["terms", "a.b"], "research"),
+      "obsidian://ekphrasis?vault=research&id=lexicon&field=terms%5B%22a.b%22%5D",
+      byIdentifier("lexicon", ["terms", "a.b"], "research"),
     ],
-    ["obsidian://ekphrasis?id=system.pendulum", byIdentifier("system.pendulum", [])],
+    ["obsidian://ekphrasis?id=apparatus.pendulum", byIdentifier("apparatus.pendulum", [])],
     ["obsidian://Ekphrasis/?id=a&field=", byIdentifier("a", [])],
     ["obsidian://ekphrasis?id=a%2Bb&field=x&unknown=1", byIdentifier("a+b", ["x"])],
   ])("parses %s", (uri, link) => {
@@ -118,14 +114,14 @@ describe("field links by identifier", () => {
   });
 
   it("parses a URI written as a Markdown link, as an autolink and bare", () => {
-    const link = byIdentifier("a", ["task", "aim"]);
-    expect(parseFieldLink("[aim](obsidian://ekphrasis?id=a&field=task.aim)")).toEqual(link);
-    expect(parseFieldLink("<obsidian://ekphrasis?id=a&field=task.aim>")).toEqual(link);
-    expect(parseFieldLink("obsidian://ekphrasis?id=a&field=task.aim")).toEqual(link);
+    const link = byIdentifier("a", ["task", "purpose"]);
+    expect(parseFieldLink("[purpose](obsidian://ekphrasis?id=a&field=task.purpose)")).toEqual(link);
+    expect(parseFieldLink("<obsidian://ekphrasis?id=a&field=task.purpose>")).toEqual(link);
+    expect(parseFieldLink("obsidian://ekphrasis?id=a&field=task.purpose")).toEqual(link);
   });
 
   it("returns no field link for another scheme or another action of Obsidian", () => {
-    expect(parseFieldLink("[site](https://example.org/q.yml#task.aim)")).toBeNull();
+    expect(parseFieldLink("[site](https://example.org/q.yml#task.purpose)")).toBeNull();
     expect(fieldLinkOfUri("obsidian://open?vault=v&file=q.yml")).toBeNull();
   });
 
@@ -136,12 +132,12 @@ describe("field links by identifier", () => {
   });
 
   it.each([
-    ["obsidian://ekphrasis?field=task.aim", "names no record"],
-    ["obsidian://ekphrasis?id=&field=task.aim", "names no record"],
+    ["obsidian://ekphrasis?field=task.purpose", "names no record"],
+    ["obsidian://ekphrasis?id=&field=task.purpose", "names no record"],
     ["obsidian://ekphrasis", "names no record"],
     ["obsidian://ekphrasis?id=a&id=b", "repeats the parameter `id`"],
     ["obsidian://ekphrasis?id=a&field=task[", "malformed field path"],
-    ["obsidian://ekphrasis?id=a&field=subject.foils%5B*%5D", "holds a wildcard"],
+    ["obsidian://ekphrasis?id=a&field=subject.baselines%5B*%5D", "holds a wildcard"],
     ["obsidian://ekphrasis?id=%E0%A4%A", "malformed percent-encoding"],
   ])("rejects %s", (uri, reason) => {
     expect(() => fieldLinkOfUri(uri)).toThrow(FieldLinkError);
@@ -166,19 +162,19 @@ describe("subpath passed by Obsidian to a view", () => {
 
 describe("printing of field links", () => {
   it("prints the subpath of a field, empty for the root", () => {
-    expect(printSubpath(["task", "epistemic_aim"])).toBe("#task.epistemic_aim");
-    expect(printSubpath(["subject", "foils", 1])).toBe("#subject.foils[1]");
+    expect(printSubpath(["task", "purpose"])).toBe("#task.purpose");
+    expect(printSubpath(["subject", "baselines", 1])).toBe("#subject.baselines[1]");
     expect(printSubpath([])).toBe("");
   });
 
   it("prints a URI of ekphrasis that parses back to the same link", () => {
-    const uri = printIdentifierUri("quest.pendulum", ["maturity", "task.aim"], "my vault");
+    const uri = printIdentifierUri("item.pendulum", ["progress", "task.purpose"], "my vault");
     expect(uri).toBe(
-      "obsidian://ekphrasis?vault=my%20vault&id=quest.pendulum&field=maturity%5B%22task.aim%22%5D",
+      "obsidian://ekphrasis?vault=my%20vault&id=item.pendulum&field=progress%5B%22task.purpose%22%5D",
     );
     expect(fieldLinkOfUri(uri)).toEqual(
-      byIdentifier("quest.pendulum", ["maturity", "task.aim"], "my vault"),
+      byIdentifier("item.pendulum", ["progress", "task.purpose"], "my vault"),
     );
-    expect(printIdentifierUri("quest.pendulum", [])).toBe("obsidian://ekphrasis?id=quest.pendulum");
+    expect(printIdentifierUri("item.pendulum", [])).toBe("obsidian://ekphrasis?id=item.pendulum");
   });
 });

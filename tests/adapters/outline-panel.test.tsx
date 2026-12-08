@@ -21,7 +21,7 @@ type: object
 required: [title, status]
 properties:
   title: { type: string }
-  status: { enum: [posed, answered] }
+  status: { enum: [drafted, settled] }
   subject:
     type: object
     properties:
@@ -114,13 +114,13 @@ describe("outline panel", () => {
     const schema = [
       "type: object",
       "properties:",
-      "  verdict:",
+      "  grade:",
       "    enum: [pending, pass]",
       "    x-rules:",
       "      - {check: unresolved-value, value: pending}",
     ].join("\n");
-    const { container } = await renderOutline(null, "verdict: pending\n", schema);
-    const mark = element(container, 'li[data-path="verdict"] .ekphrasis-outline-mark');
+    const { container } = await renderOutline(null, "grade: pending\n", schema);
+    const mark = element(container, 'li[data-path="grade"] .ekphrasis-outline-mark');
     expect(mark.classList).toContain("mod-unresolved");
     expect(mark.getAttribute("aria-label")).toBe("unresolved research state");
   });

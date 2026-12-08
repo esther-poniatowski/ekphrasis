@@ -26,11 +26,11 @@ describe("configured command process", () => {
         ["-e", "console.log(process.argv.slice(1).join('|'))", "{vault}", "{path}", "{schema}"],
         {
           vault: "/vault root",
-          path: "inquiry/new-question.yml",
-          schema: "project:question@1",
+          path: "notes/new-trial.yml",
+          schema: "lab:trial@1",
         },
       ),
-    ).resolves.toBe("/vault root|inquiry/new-question.yml|project:question@1\n");
+    ).resolves.toBe("/vault root|notes/new-trial.yml|lab:trial@1\n");
   });
 
   it("reports a command failure from standard error", async () => {

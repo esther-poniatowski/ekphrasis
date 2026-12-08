@@ -132,7 +132,7 @@ describe("settings", () => {
               "<script>": { title: "Unsafe identifier" },
             },
             nodeKinds: {
-              question: { icon: "circle-help", style: "local-question" },
+              task: { icon: "circle-help", style: "local-task" },
             },
             edgeKinds: {
               supports: {
@@ -158,7 +158,7 @@ describe("settings", () => {
           artifact: { title: "Local product", marker: "◇", style: "local-product" },
         },
         nodeKinds: {
-          question: { icon: "circle-help", style: "local-question" },
+          task: { icon: "circle-help", style: "local-task" },
         },
         edgeKinds: {
           supports: {
@@ -178,7 +178,7 @@ describe("settings", () => {
       parseSettings({
         schemaRegistry: "schemas/registry.yml",
         graphPresentationOverrides: [
-          { profile: "<script>", version: 1, nodeKinds: { question: { icon: "circle-help" } } },
+          { profile: "<script>", version: 1, nodeKinds: { task: { icon: "circle-help" } } },
           "sample-workflow",
         ],
       }),

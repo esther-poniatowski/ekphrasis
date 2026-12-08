@@ -157,16 +157,16 @@ describe("instance checkers", () => {
     properties: {
       title: { type: "string" },
       reading: { type: "string" },
-      laws: {
+      relations: {
         type: "array",
         items: {
           type: "object",
-          properties: { symbol: { type: "string" }, expression: { type: "string" } },
+          properties: { key: { type: "string" }, expression: { type: "string" } },
         },
       },
     },
   };
-  const text = "title: Relaxation\nlaws:\n  - symbol: f\n    expression: x = zz\n";
+  const text = "title: Relaxation\nrelations:\n  - key: f\n    expression: x = zz\n";
 
   async function check(
     runner: CustomCheckerRunner | null,
@@ -195,8 +195,8 @@ describe("instance checkers", () => {
     expect(runner.calls).toEqual([
       {
         checker: "tool",
-        value: { title: "Relaxation", laws: [{ symbol: "f", expression: "x = zz" }] },
-        instance: { title: "Relaxation", laws: [{ symbol: "f", expression: "x = zz" }] },
+        value: { title: "Relaxation", relations: [{ key: "f", expression: "x = zz" }] },
+        instance: { title: "Relaxation", relations: [{ key: "f", expression: "x = zz" }] },
         path: "",
         file: "/vault/records/a.yml",
         arguments: { command: ["-m", "tool", "check", "{folder}"] },
@@ -209,7 +209,7 @@ describe("instance checkers", () => {
       Promise.resolve([
         {
           message: "The expression is unresolved.",
-          path: "laws[0].expression",
+          path: "relations[0].expression",
           severity: "error",
         },
       ]),
@@ -219,8 +219,8 @@ describe("instance checkers", () => {
 
     expect(issues).toEqual([
       expect.objectContaining({
-        path: ["laws", 0, "expression"],
-        id: "laws[0].expression",
+        path: ["relations", 0, "expression"],
+        id: "relations[0].expression",
       }),
     ]);
   });
@@ -230,7 +230,7 @@ describe("instance checkers", () => {
       Promise.resolve([
         {
           message: "The current title requires an expression.",
-          path: "laws[0].expression",
+          path: "relations[0].expression",
           controlled_by: "/title",
           severity: "error",
         },
@@ -241,7 +241,7 @@ describe("instance checkers", () => {
 
     expect(issues).toEqual([
       expect.objectContaining({
-        path: ["laws", 0, "expression"],
+        path: ["relations", 0, "expression"],
         controlledBy: ["title"],
       }),
     ]);
@@ -252,7 +252,7 @@ describe("instance checkers", () => {
       Promise.resolve(
         ["title", "/nothing", ""].map((controlled_by) => ({
           message: "The checker supplied an unusable controller.",
-          path: "laws[0].expression",
+          path: "relations[0].expression",
           controlled_by,
           severity: "error" as const,
         })),
@@ -268,22 +268,22 @@ describe("instance checkers", () => {
     const runner = new RecordingRunner(() =>
       Promise.resolve([
         {
-          message: "laws.expression -> zz",
-          location: "path:inquiry/record.yml#/laws/0/expression",
+          message: "relations.expression -> zz",
+          location: "path:notes/record.yml#/relations/0/expression",
           discriminator: "zz",
           severity: "error",
           rule: "area/unresolved",
-          source_file: "inquiry/record.yml",
+          source_file: "notes/record.yml",
           properties: { "tool/class": "conformance", "tool/repair": "Every identifier resolves." },
         },
-        { message: "No reading", location: "path:inquiry/record.yml#/reading", severity: "error" },
+        { message: "No reading", location: "path:notes/record.yml#/reading", severity: "error" },
         { message: "Elsewhere", pointer: "/nothing", severity: "error" },
         {
           message: "Typed",
-          location: "path:inquiry/record.yml#term:glossary",
+          location: "path:notes/record.yml#term:lexicon",
           severity: "warning",
         },
-        { message: "Whole", location: "path:inquiry/record.yml", severity: "warning" },
+        { message: "Whole", location: "path:notes/record.yml", severity: "warning" },
       ]),
     );
 
@@ -291,16 +291,16 @@ describe("instance checkers", () => {
 
     expect(issues).toEqual([
       {
-        path: ["laws", 0, "expression"],
-        id: "laws[0].expression",
+        path: ["relations", 0, "expression"],
+        id: "relations[0].expression",
         checker: "tool",
         severity: "error",
         missing: false,
-        message: "laws.expression -> zz",
+        message: "relations.expression -> zz",
         origin: {
           rule: "area/unresolved",
-          sourceFile: "inquiry/record.yml",
-          locus: "/laws/0/expression",
+          sourceFile: "notes/record.yml",
+          locus: "/relations/0/expression",
           discriminator: "zz",
           properties: { "tool/class": "conformance", "tool/repair": "Every identifier resolves." },
         },
@@ -330,7 +330,7 @@ describe("instance checkers", () => {
         severity: "warning",
         missing: false,
         message: "Typed",
-        origin: { locus: "term:glossary" },
+        origin: { locus: "term:lexicon" },
       },
       {
         path: [],
@@ -347,10 +347,10 @@ describe("instance checkers", () => {
   describe("keyed entries and discriminators", () => {
     const keyed = [
       "title: Relaxation",
-      "laws:",
-      "  - symbol: f",
+      "relations:",
+      "  - key: f",
       "    expression: x = y",
-      "  - symbol: g",
+      "  - key: g",
       "    expression: u = zz",
       "",
     ].join("\n");
@@ -362,30 +362,30 @@ describe("instance checkers", () => {
     }
 
     it("enters the entry that a keyed token names, wherever it lies in the list", async () => {
-      const location = "path:record.yml#/laws/symbol=g/expression";
+      const location = "path:record.yml#/relations/key=g/expression";
       await expect(placed({ message: "m", location, severity: "error" })).resolves.toEqual([
-        "laws",
+        "relations",
         1,
         "expression",
       ]);
     });
 
     it("keeps the list when no single entry holds the keyed token", async () => {
-      const location = "path:record.yml#/laws/symbol=h/expression";
+      const location = "path:record.yml#/relations/key=h/expression";
       await expect(placed({ message: "m", location, severity: "error" })).resolves.toEqual([
-        "laws",
+        "relations",
       ]);
     });
 
     it("reads a discriminator as content, never as the rest of a path", async () => {
-      for (const discriminator of ["g/expression", "symbol=g/expression", "1/expression"]) {
+      for (const discriminator of ["g/expression", "key=g/expression", "1/expression"]) {
         const item = {
           message: "m",
-          location: "path:record.yml#/laws",
+          location: "path:record.yml#/relations",
           discriminator,
           severity: "error" as const,
         };
-        await expect(placed(item)).resolves.toEqual(["laws"]);
+        await expect(placed(item)).resolves.toEqual(["relations"]);
       }
     });
 
@@ -395,13 +395,13 @@ describe("instance checkers", () => {
           {
             message: "m",
             path: "title",
-            controlled_by: "/laws/symbol=g/expression",
+            controlled_by: "/relations/key=g/expression",
             severity: "error" as const,
           },
         ]),
       );
       const issues = await check(runner, "tool:record@2", undefined, keyed);
-      expect(issues[0]?.controlledBy).toEqual(["laws", 1, "expression"]);
+      expect(issues[0]?.controlledBy).toEqual(["relations", 1, "expression"]);
     });
 
     it("reports a location name that no producer writes at the declaring field", async () => {
@@ -421,8 +421,8 @@ describe("instance checkers", () => {
         {
           kind: "context",
           label: "Completion target",
-          value: "question-typed",
-          description: "Checks completion through the typed question.",
+          value: "example-target",
+          description: "Checks completion through the example target.",
           properties: { "tool/class": "diagnosis", "tool/documentation": "docs/scopes.md" },
         },
         { kind: "context", label: "Scope", value: "all", properties: {} },
@@ -445,8 +445,8 @@ describe("instance checkers", () => {
         {
           checker: "tool",
           label: "Completion target",
-          value: "question-typed",
-          description: "Checks completion through the typed question.",
+          value: "example-target",
+          description: "Checks completion through the example target.",
           properties: { "tool/class": "diagnosis", "tool/documentation": "docs/scopes.md" },
         },
         { checker: "tool", label: "Scope", value: "all" },

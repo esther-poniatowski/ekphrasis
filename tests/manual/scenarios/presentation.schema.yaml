@@ -36,8 +36,8 @@ properties:
   status:
     description: The state of the record.
     oneOf:
-      - { const: posed, title: Posed, description: The question awaits an answer. }
-      - { const: answered, title: Answered, description: An answer is recorded. }
+      - { const: drafted, title: Drafted, description: The record awaits a result. }
+      - { const: settled, title: Settled, description: A result is recorded. }
       - { const: dropped, title: Dropped }
   aspects:
     type: array
@@ -112,9 +112,9 @@ properties:
     oneOf:
       - title: Short
         type: object
-        required: [verdict]
+        required: [grade]
         properties:
-          verdict: { type: string }
+          grade: { type: string }
       - title: Detailed
         type: object
         required: [argument]

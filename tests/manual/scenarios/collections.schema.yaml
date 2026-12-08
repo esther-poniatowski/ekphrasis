@@ -28,14 +28,14 @@ properties:
       required: [label]
       properties:
         label: { type: string }
-        gloss: { type: string }
+        meaning: { type: string }
   entries:
     type: object
     additionalProperties:
       type: object
       properties:
         label: { type: string }
-        frames: { type: array, items: { type: string } }
+        patterns: { type: array, items: { type: string } }
   variants:
     type: array
     items:
@@ -65,7 +65,7 @@ properties:
   check:
     type: object
     properties:
-      verdict: { type: string }
+      grade: { type: string }
       evidence: { type: string }
   notes:
     type: object

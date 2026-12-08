@@ -23,7 +23,7 @@ if:
   properties:
     aim: { const: explanation }
 then:
-  required: [explanans]
+  required: [inputs]
 properties:
   title: { type: string, x-kind: markdown-line }
   summary:
@@ -32,7 +32,7 @@ properties:
       - { check: word-count, max: 5, severity: warning }
       - { check: inline-markdown }
   id: { type: string, x-kind: label }
-  status: { enum: [posed, answered] }
+  status: { enum: [drafted, settled] }
   count: { type: integer, minimum: 1 }
   category:
     x-kind: text

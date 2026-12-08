@@ -20,7 +20,7 @@ const files = new MemoryFileSource({
     "",
   ].join("\n"),
   "record.schema.yaml": [
-    "title: Research record",
+    "title: Lab record",
     "type: object",
     "required: [_schema, id]",
     "properties:",
@@ -76,7 +76,7 @@ describe("InstanceCreationService", () => {
       {
         identifier: "project:record@1",
         schemaPath: "record.schema.yaml",
-        title: "Research record",
+        title: "Lab record",
       },
     ]);
     await expect(creation.create("project:record@1", "research/new.yml")).resolves.toEqual({

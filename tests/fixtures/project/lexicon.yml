@@ -1,0 +1,36 @@
+# Synthetic instance reproducing the constructs of the lexicon of a project.
+# constructs: placeholders written '{{UPPERCASE}}', maps keyed by kebab-case identifiers,
+# sequences of flow mappings, the alternatives `term` and `external`, flow sequences of
+# single-quoted strings, LaTeX in single quotes, trailing comments aligned in one column
+
+schema_version: 1
+id: pendulum-dynamics # kebab-case; unique among the lexicons
+
+terms:
+  damping-ratio:
+    label: damping ratio
+    meaning: 'the ratio of the damping coefficient to its critical value, written $\zeta = \gamma / 2\omega_0$'
+    category: noun
+    patterns: ["~ of {system}", "~ below one"]
+    pitfalls:
+      - {
+          term: damping-coefficient,
+          difference: the ratio is dimensionless whereas the coefficient is a rate,
+        }
+      - {
+          external: quality factor,
+          difference: the quality factor is inversely proportional to the ratio,
+        }
+  natural-frequency:
+    label: "{{NAME OF THE TERM}}"
+    meaning: "{{ONE-LINE MEANING OF THE TERM}}"
+    category: "{{WORD CLASS}}" # noun | verb | adjective
+    patterns: []
+
+banned:
+  swing-rate:
+    label: swing rate
+    substitutes:
+      - term: natural-frequency
+        when: "{{CONDITION FOR THIS REPLACEMENT}}" # optional
+    reason: the phrase mixes the frequency of the free motion with the frequency of the forcing

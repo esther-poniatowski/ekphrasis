@@ -19,12 +19,12 @@ const SCHEMA: JsonValue = {
   "x-unfilled": ["open"],
   properties: {
     title: { type: "string" },
-    status: { enum: ["posed", "open"] },
+    status: { enum: ["drafted", "open"] },
     note: { type: "string", "x-kind": "markdown" },
     count: { type: "integer" },
     check: {
       type: "object",
-      properties: { verdict: { type: "string" }, evidence: { type: "string" } },
+      properties: { grade: { type: "string" }, evidence: { type: "string" } },
     },
     tags: { type: "array", items: { type: "string" } },
     nominal: { type: "number" },
@@ -39,12 +39,12 @@ function plan(text: string, path: YamlPath, value: ScalarValue, schema = SCHEMA)
 
 describe("plan of a commit", () => {
   it("leaves the text unchanged when the field holds the committed value", () => {
-    expect(plan("title: a\nstatus: posed\n", ["title"], "a")).toEqual({ status: "unchanged" });
-    expect(plan("title: a\nstatus: posed\n", ["note"], null)).toEqual({ status: "unchanged" });
+    expect(plan("title: a\nstatus: drafted\n", ["title"], "a")).toEqual({ status: "unchanged" });
+    expect(plan("title: a\nstatus: drafted\n", ["note"], null)).toEqual({ status: "unchanged" });
   });
 
   it("rewrites the token of a present value, at its offset, in the selected style", () => {
-    const result = plan('title: "a" # c\nstatus: posed\n', ["title"], "b: c");
+    const result = plan('title: "a" # c\nstatus: drafted\n', ["title"], "b: c");
     expect(result).toMatchObject({
       status: "planned",
       edits: [
@@ -59,8 +59,8 @@ describe("plan of a commit", () => {
 
   it("rewrites a value inside a flow mapping in the flow context", () => {
     const result = plan(
-      "title: a\nstatus: posed\ncheck: {verdict: x}\n",
-      ["check", "verdict"],
+      "title: a\nstatus: drafted\ncheck: {grade: x}\n",
+      ["check", "grade"],
       "a, b",
     );
     expect(result).toMatchObject({
@@ -70,7 +70,7 @@ describe("plan of a commit", () => {
   });
 
   it("fills an empty value after the colon, splitting a block scalar around a comment", () => {
-    const text = "title: a\nstatus: posed\nnote: # write here\n";
+    const text = "title: a\nstatus: drafted\nnote: # write here\n";
     const colon = text.indexOf("note:") + "note".length;
     const result = plan(text, ["note"], "one\ntwo\n");
     expect(result).toMatchObject({
@@ -91,7 +91,7 @@ describe("plan of a commit", () => {
   });
 
   it("writes the first unfilled value when a required field is cleared", () => {
-    const result = plan("title: a\nstatus: posed\n", ["status"], null);
+    const result = plan("title: a\nstatus: drafted\n", ["status"], null);
     expect(result).toMatchObject({
       status: "planned",
       edits: [{ kind: "rewrite", scalar: { text: "open", style: "plain" } }],
@@ -112,7 +112,7 @@ describe("plan of a commit", () => {
   });
 
   it("removes the lines of a cleared optional key, keeping its comment", () => {
-    const text = "title: a\nnote: x # kept\nstatus: posed\n";
+    const text = "title: a\nnote: x # kept\nstatus: drafted\n";
     const result = plan(text, ["note"], null);
     expect(result).toMatchObject({
       status: "planned",
@@ -122,7 +122,7 @@ describe("plan of a commit", () => {
 
   it("inserts an absent key after the nearest preceding key of the schema, wherever it stands", () => {
     // The schema orders title, status, note: the key note follows status, the first line here.
-    const text = "status: posed\ntitle: a\ncount: 1\n";
+    const text = "status: drafted\ntitle: a\ncount: 1\n";
     const result = plan(text, ["note"], "n");
     const after = text.indexOf("title");
     expect(result).toMatchObject({
@@ -132,14 +132,14 @@ describe("plan of a commit", () => {
   });
 
   it("refuses a value reached through an alias, and a value of another shape", () => {
-    const text = "title: a\nstatus: posed\nnominal: &g 9.8\ncopy: *g\ncount: [1]\n";
+    const text = "title: a\nstatus: drafted\nnominal: &g 9.8\ncopy: *g\ncount: [1]\n";
     expect(plan(text, ["copy"], 1)).toEqual({ status: "refused", reason: REFUSALS.locked });
     expect(plan(text, ["count"], 1)).toEqual({ status: "refused", reason: REFUSALS.mismatch });
   });
 
   it("refuses every commit below a schema declaring `readOnly`", () => {
     const schema: JsonValue = { ...(SCHEMA as Record<string, JsonValue>), readOnly: true };
-    const text = "title: a\nstatus: posed\ncheck: {verdict: x}\ntags: [p, q]\n";
+    const text = "title: a\nstatus: drafted\ncheck: {grade: x}\ntags: [p, q]\n";
     const model = buildFormModel(schemaSet({ "s.json": schema }), parser.parse(text), text);
     const refused = { status: "refused", reason: REFUSALS.readOnly };
     for (const commit of [
@@ -148,23 +148,23 @@ describe("plan of a commit", () => {
       { kind: "insert-item", path: ["tags"], index: 2, value: "r" },
       { kind: "remove-item", path: ["tags", 0] },
       { kind: "move-item", path: ["tags", 0], to: 1 },
-      { kind: "remove-entry", path: ["check", "verdict"] },
+      { kind: "remove-entry", path: ["check", "grade"] },
     ] as const) {
       expect(planCommit(model, text, commit), JSON.stringify(commit)).toEqual(refused);
     }
   });
 
   it("plans the edits of a key of a flow mapping, and of a cleared item", () => {
-    const text = "title: a\nstatus: posed\ncheck: {verdict: x, evidence: y}\ntags: [p]\n";
+    const text = "title: a\nstatus: drafted\ncheck: {grade: x, evidence: y}\ntags: [p]\n";
     expect(plan(text, ["check", "evidence"], null)).toMatchObject({ status: "planned" });
-    const absent = "title: a\nstatus: posed\ncheck: {verdict: x}\n";
+    const absent = "title: a\nstatus: drafted\ncheck: {grade: x}\n";
     expect(plan(absent, ["check", "evidence"], "y")).toMatchObject({ status: "planned" });
     expect(plan(text, ["tags", 0], null)).toMatchObject({ status: "planned" });
   });
 
   it("refuses to remove a key of a flow mapping with a comment in its text", () => {
-    const text = "title: a\nstatus: posed\ncheck: {verdict: x, # kept\n  evidence: y}\n";
-    expect(plan(text, ["check", "verdict"], null)).toEqual({
+    const text = "title: a\nstatus: drafted\ncheck: {grade: x, # kept\n  evidence: y}\n";
+    expect(plan(text, ["check", "grade"], null)).toEqual({
       status: "refused",
       reason: REFUSALS.comment,
     });

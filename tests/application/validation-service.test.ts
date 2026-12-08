@@ -27,7 +27,7 @@ const SCHEMA: JsonValue = {
   "x-unfilled": ["open"],
   required: ["status", "count"],
   properties: {
-    status: { enum: ["posed", "answered"] },
+    status: { enum: ["drafted", "settled"] },
     count: { type: "integer", minimum: 1 },
     note: { type: "string" },
     task: {
@@ -48,19 +48,19 @@ describe("order of checks", () => {
   });
 
   it("raises no issue on an optional unfilled field, absent or null", () => {
-    expect(validate(SCHEMA, "status: posed\ncount: 1\nnote:\ntask: open\n").issues).toEqual([]);
+    expect(validate(SCHEMA, "status: drafted\ncount: 1\nnote:\ntask: open\n").issues).toEqual([]);
   });
 
   it("reports a field required by a condition at the field itself", () => {
-    expect(located(validate(SCHEMA, "status: posed\ncount: 1\ntask: {aim: prediction}\n"))).toEqual(
-      [["task.tolerance", "required", true]],
-    );
+    expect(
+      located(validate(SCHEMA, "status: drafted\ncount: 1\ntask: {aim: prediction}\n")),
+    ).toEqual([["task.tolerance", "required", true]]);
     expect(
       located(
-        validate(SCHEMA, "status: posed\ncount: 1\ntask: {aim: prediction, tolerance: open}\n"),
+        validate(SCHEMA, "status: drafted\ncount: 1\ntask: {aim: prediction, tolerance: open}\n"),
       ),
     ).toEqual([["task.tolerance", "required", true]]);
-    expect(validate(SCHEMA, "status: posed\ncount: 1\ntask: {aim: open}\n").issues).toEqual([]);
+    expect(validate(SCHEMA, "status: drafted\ncount: 1\ntask: {aim: open}\n").issues).toEqual([]);
   });
 
   it("reports each required field of an empty instance as missing", () => {
@@ -76,10 +76,10 @@ describe("order of checks", () => {
       ...(SCHEMA as object),
       "x-rules": [
         { check: "required-when", field: "count", when: { field: "status", filled: true } },
-        { check: "required-when", field: "note", when: { field: "status", equals: "posed" } },
+        { check: "required-when", field: "note", when: { field: "status", equals: "drafted" } },
       ],
     };
-    expect(located(validate(schema, "status: posed\n"))).toEqual([
+    expect(located(validate(schema, "status: drafted\n"))).toEqual([
       ["count", "required", true],
       ["note", "required-when", true],
     ]);
@@ -136,9 +136,9 @@ describe("defects of the schema", () => {
       type: "object",
       required: ["ghost"],
       "x-unfilled": ["open"],
-      properties: { status: { enum: ["posed", "open"] } },
+      properties: { status: { enum: ["drafted", "open"] } },
     };
-    for (const text of ["status: posed\n", ""]) {
+    for (const text of ["status: drafted\n", ""]) {
       expect(validate(schema, text).schemaIssues.map(({ path }) => path)).toEqual([
         "ghost",
         "status",
@@ -187,7 +187,7 @@ describe("defects of the schema", () => {
     };
     const validation = new ValidationService(counting);
     const schemas = schemaSet({ "s.json": SCHEMA });
-    for (const text of ["status: posed\n", "status: answered\n"]) {
+    for (const text of ["status: drafted\n", "status: settled\n"]) {
       const tree = parser.parse(text);
       validation.validate(schemas, buildFormModel(schemas, tree, text), tree);
     }

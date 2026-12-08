@@ -1,0 +1,66 @@
+# Synthetic record reproducing the constructs of a record that plans one trial.
+# constructs: placeholders in uppercase (plain and double-quoted), the unfilled value `open`,
+# prose longer than 400 characters in one double-quoted line, LaTeX in single quotes, flow
+# sequences and flow mappings, references `apparatus.LABEL#SYMBOL`, the conditional field
+# `task.purpose`, a map `progress` keyed by dotted field paths, null and empty values
+
+title: "Onset of sustained oscillation in a driven damped pendulum"
+statement: "Across driven damped pendulums with a periodic forcing of fixed frequency, which bounds on the ratio of forcing amplitude to damping are necessary, sufficient, or both for a sustained periodic oscillation to replace the decay towards rest? The contrast is with a decay to the rest state and with an aperiodic motion. Which sufficient bounds remain valid as the forcing frequency approaches the natural frequency of the pendulum, and which require the small-angle approximation?" # sums up the fields above
+id: item.pendulum.sustained-oscillation
+type: trial
+status: drafted # drafted | refined | settled | dropped
+subject:
+  apparatus: apparatus.pendulum-driven-damped
+  effect: effect.pendulum.sustained-oscillation
+  comparison:
+    axis: other-result # other-result | other-apparatus | other-setting | none
+    baseline_set:
+      - name: "decay to rest"
+        symbol: decay
+        expression: ["A <= 0"]
+        reading: "The amplitude of the oscillation decreases to zero, as without forcing."
+      - name: "aperiodic motion"
+        symbol: aperiodic
+        expression: ["A > 0", "lyap > 0"]
+        reading: "The motion stays bounded away from rest but never repeats."
+    compatibility: implied
+    baseline_status: open # measured | hypothetical | not-applicable
+  domain:
+    restrictions:
+      - name: "NAME OF THE BOUND"
+        of: apparatus.pendulum-driven-damped#gamma
+        restriction:
+        values: "ADMITTED VALUES OF THE SYMBOL"
+        justification: "WHY THE TRIAL HOLDS ONLY UNDER THE BOUND"
+    limit: null # the trial concerns no limit system
+
+task:
+  purpose: explanation # description | exploration | prediction | explanation | limit-study
+  requested_link: open
+  strength: certain
+  allowed_inputs:
+    parts: [apparatus.pendulum-driven-damped#bob, apparatus.pendulum-driven-damped#rod]
+    medium: free
+    justification: "The bounds concern the forcing and the damping only."
+  required_precision:
+    standard: numeric-limit
+    outputs_to_fit:
+      - target: effect.pendulum.sustained-oscillation#A
+        tolerance:
+          metric: '\left| A_{\mathrm{answer}} - A_{\mathrm{target}} \right| / A_{\mathrm{target}}'
+          bound: "10^{-2}"
+        justification: "WHY THE TRIAL REQUIRES THAT THE RESULT FIT THIS OUTPUT"
+  proof_steps: []
+
+qualities:
+  - quality: reach
+    weight: preferred
+    check: { grade: pending, evidence: "" }
+  - quality: open
+    weight: open
+    check: { grade: pending, evidence: "", note: 'a\b' }
+
+progress:
+  subject.comparison.axis: fixed
+  task.purpose: tentative
+  task.required_precision.outputs_to_fit: open

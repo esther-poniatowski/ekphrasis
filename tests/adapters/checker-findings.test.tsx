@@ -25,12 +25,12 @@ const SCHEMA = [
   "  _schema: {const: 'tool:record@1'}",
   "  title: {type: string}",
   "  note: {type: string, title: Note}",
-  "  laws:",
+  "  relations:",
   "    type: array",
   "    items:",
   "      type: object",
   "      properties:",
-  "        symbol: {type: string}",
+  "        key: {type: string}",
   "        expression: {type: string}",
   "        source:",
   "          type: object",
@@ -49,10 +49,10 @@ const REGISTRY = [
 const TEXT = [
   "_schema: tool:record@1",
   "title: Relaxation",
-  "laws:",
-  "  - symbol: f",
+  "relations:",
+  "  - key: f",
   "    expression: x = y",
-  "  - symbol: g",
+  "  - key: g",
   "    expression: u = zz",
   "    source:",
   "      citation: notes",
@@ -67,21 +67,21 @@ const REGISTRATION = {
   arguments: { command: ["-m", "tool", "check", "{folder}"] },
 };
 
-/** Finding of the tool on the expression of the law `g`, located by the keyed token of `g`. */
+/** Finding of the tool on the expression of the relation `g`, located by the keyed token of `g`. */
 const NESTED: CustomCheckerIssue = {
-  message: "laws.expression -> zz",
-  location: "path:inquiry/record.yml#/laws/symbol=g/expression",
+  message: "relations.expression -> zz",
+  location: "path:notes/record.yml#/relations/key=g/expression",
   discriminator: "zz",
   severity: "error",
   rule: "area/unresolved",
-  source_file: "inquiry/record.yml",
+  source_file: "notes/record.yml",
   properties: { "tool/class": "conformance", "tool/repair": "Every identifier resolves." },
 };
 
 /** Finding on the citation of the source of `g`, two levels below the keyed entry. */
 const DEEPER: CustomCheckerIssue = {
   message: "unknown citation notes",
-  location: "path:inquiry/record.yml#/laws/symbol=g/source/citation",
+  location: "path:notes/record.yml#/relations/key=g/source/citation",
   discriminator: "notes",
   severity: "warning",
   rule: "area/citation",
@@ -151,7 +151,7 @@ async function render(
   return renderForm(
     files,
     [],
-    "inquiry/record.yml",
+    "notes/record.yml",
     TEXT,
     true,
     { schemaRegistry: "schemas.yml" },
@@ -194,15 +194,15 @@ describe("findings of an instance checker in the form", () => {
         {
           kind: "context",
           label: "Completion target",
-          value: "question-typed",
-          description: "Checks completion through the typed question.",
+          value: "example-target",
+          description: "Checks completion through the example target.",
           properties: { "tool/class": "diagnosis", "tool/documentation": "docs/scopes.md" },
         },
         {
           kind: "context",
           label: "Clean result",
-          value: "structural and method conformance only",
-          description: "The check establishes no truth, warrant or acceptance.",
+          value: "shape of the record only",
+          description: "The check reports the structure of a record only.",
           properties: { "tool/documentation": "docs/results.md" },
         },
       ]),
@@ -212,8 +212,8 @@ describe("findings of an instance checker in the form", () => {
     expect(element(context, ".ekphrasis-checker-context-label").textContent).toBe(
       "Completion target",
     );
-    expect(element(context, ".ekphrasis-checker-context-value").textContent).toBe("question-typed");
-    expect(context.textContent).toContain("Checks completion through the typed question.");
+    expect(element(context, ".ekphrasis-checker-context-value").textContent).toBe("example-target");
+    expect(context.textContent).toContain("Checks completion through the example target.");
     expect(
       Array.from(context.querySelectorAll(".ekphrasis-tool-property"), (line) => line.textContent),
     ).toEqual(["tool/class: diagnosis", "tool/documentation: docs/scopes.md"]);
@@ -222,8 +222,8 @@ describe("findings of an instance checker in the form", () => {
     );
     expect(contexts).toHaveLength(2);
     expect(contexts[1]?.textContent).toContain("Clean result");
-    expect(contexts[1]?.textContent).toContain("structural and method conformance only");
-    expect(contexts[1]?.textContent).toContain("no truth, warrant or acceptance");
+    expect(contexts[1]?.textContent).toContain("shape of the record only");
+    expect(contexts[1]?.textContent).toContain("reports the structure of a record only");
     expect(form.container.querySelector(".ekphrasis-issue-summary")).toBeNull();
   });
 
@@ -249,29 +249,29 @@ describe("findings of an instance checker in the form", () => {
   it("displays a finding at the keyed entry of a collection, with the statements of the tool", async () => {
     const form = await render(() => Promise.resolve([NESTED, DEEPER]));
 
-    const field = element(form.container, '[data-path="laws[1].expression"]');
+    const field = element(form.container, '[data-path="relations[1].expression"]');
     const issue = element(field, '.ekphrasis-issue[data-checker="tool"]');
     expect(issue.classList.contains("mod-invalid")).toBe(true);
-    expect(issue.textContent).toContain("laws.expression -> zz");
+    expect(issue.textContent).toContain("relations.expression -> zz");
     expect(element(issue, ".ekphrasis-issue-rule").textContent).toBe("area/unresolved");
     expect(
       Array.from(issue.querySelectorAll(".ekphrasis-tool-property"), (line) => line.textContent),
     ).toEqual(["tool/class: conformance", "tool/repair: Every identifier resolves."]);
-    const deeper = element(form.container, '[data-path="laws[1].source.citation"]');
+    const deeper = element(form.container, '[data-path="relations[1].source.citation"]');
     expect(element(deeper, ".ekphrasis-issue").classList.contains("mod-warning")).toBe(true);
-    expect(form.container.querySelector('[data-path="laws[0].expression"] .ekphrasis-issue')).toBe(
-      null,
-    );
+    expect(
+      form.container.querySelector('[data-path="relations[0].expression"] .ekphrasis-issue'),
+    ).toBe(null);
   });
 
   it("moves the form to the field named by the summary and focuses its control", async () => {
     const form = await render(() => Promise.resolve([DEEPER]));
     form.folds.setAll(true);
 
-    fireEvent.click(summaryLink(form.container, "laws › g › source › citation"));
+    fireEvent.click(summaryLink(form.container, "relations › g › source › citation"));
     const target = performReveal(form);
 
-    expect(form.reveals).toEqual([["laws", 1, "source", "citation"]]);
+    expect(form.reveals).toEqual([["relations", 1, "source", "citation"]]);
     expect(target.contains(document.activeElement)).toBe(true);
     expect(document.activeElement?.classList.contains("ekphrasis-control")).toBe(true);
   });
@@ -291,11 +291,11 @@ describe("findings of an instance checker in the form", () => {
         group.querySelectorAll(".ekphrasis-controlled-issue .ekphrasis-field-link"),
         (link) => link.textContent,
       ),
-    ).toEqual(["Note", "laws › g › expression"]);
-    expect(group.textContent).toContain("laws.expression -> zz");
+    ).toEqual(["Note", "relations › g › expression"]);
+    expect(group.textContent).toContain("relations.expression -> zz");
     expect(group.textContent).toContain("The current choice requires a note.");
     expect(
-      form.container.querySelector('[data-path="laws[1].expression"] .ekphrasis-issue'),
+      form.container.querySelector('[data-path="relations[1].expression"] .ekphrasis-issue'),
     ).not.toBeNull();
     expect(form.container.querySelector('[data-path="note"] .ekphrasis-issue')).not.toBeNull();
     expect(element(form.container, ".ekphrasis-path-messages").textContent).toContain(
@@ -329,20 +329,21 @@ describe("findings of an instance checker in the form", () => {
     );
 
     form.session.setText(TEXT.replace("Relaxation", "First"));
-    const first = form.session.refresh("inquiry/record.yml");
+    const first = form.session.refresh("notes/record.yml");
     await vi.waitFor(() => expect(pending.has("First")).toBe(true));
     form.session.setText(TEXT.replace("Relaxation", "Second"));
-    const second = form.session.refresh("inquiry/record.yml");
+    const second = form.session.refresh("notes/record.yml");
     await vi.waitFor(() => expect(pending.has("Second")).toBe(true));
     pending.get("Second")?.([DEEPER]);
     pending.get("First")?.([NESTED]);
     await Promise.all([first, second]);
 
-    expect(form.container.querySelector('[data-path="laws[1].expression"] .ekphrasis-issue')).toBe(
-      null,
-    );
     expect(
-      element(form.container, '[data-path="laws[1].source.citation"] .ekphrasis-issue').textContent,
+      form.container.querySelector('[data-path="relations[1].expression"] .ekphrasis-issue'),
+    ).toBe(null);
+    expect(
+      element(form.container, '[data-path="relations[1].source.citation"] .ekphrasis-issue')
+        .textContent,
     ).toContain("unknown citation notes");
   });
 });

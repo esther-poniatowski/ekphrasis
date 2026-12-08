@@ -30,23 +30,23 @@ const SCHEMA = [
   "type: object",
   "properties:",
   "  title: {type: string}",
-  "  laws:",
+  "  relations:",
   "    type: array",
   "    items:",
   "      type: object",
   "      properties:",
-  "        symbol: {type: string}",
+  "        key: {type: string}",
   "        expression: {type: string}",
   "",
 ].join("\n");
 
-/** Record of the log: the entry keyed by `symbol: g` is the second entry of `laws`. */
+/** Record of the log: the entry keyed by `key: g` is the second entry of `relations`. */
 const TEXT = [
   "title: Relaxation",
-  "laws:",
-  "  - symbol: f",
+  "relations:",
+  "  - key: f",
   "    expression: x = y",
-  "  - symbol: g",
+  "  - key: g",
   "    expression: u = zz",
   "",
 ].join("\n");
@@ -91,14 +91,14 @@ describe("finding of a findings log at a keyed entry", () => {
 
     const issue = element(
       form.container,
-      '[data-path="laws[1].expression"] .ekphrasis-issue[data-checker="tool"]',
+      '[data-path="relations[1].expression"] .ekphrasis-issue[data-checker="tool"]',
     );
     expect(issue.textContent).toContain("The expression names the undeclared identifier zz.");
-    expect(element(issue, ".ekphrasis-issue-rule").textContent).toBe("laws/unresolved");
+    expect(element(issue, ".ekphrasis-issue-rule").textContent).toBe("relations/unresolved");
     expect(element(issue, ".ekphrasis-tool-property").textContent).toBe("tool/class: conformance");
-    expect(form.container.querySelector('[data-path="laws[0].expression"] .ekphrasis-issue')).toBe(
-      null,
-    );
+    expect(
+      form.container.querySelector('[data-path="relations[0].expression"] .ekphrasis-issue'),
+    ).toBe(null);
 
     const links = Array.from(
       form.container.querySelectorAll<HTMLElement>(
@@ -108,6 +108,6 @@ describe("finding of a findings log at a keyed entry", () => {
     const link = links.find((button) => button.textContent?.endsWith("expression") === true);
     expect(link).toBeDefined();
     fireEvent.click(link as HTMLElement);
-    expect(form.reveals).toEqual([["laws", 1, "expression"]]);
+    expect(form.reveals).toEqual([["relations", 1, "expression"]]);
   });
 });

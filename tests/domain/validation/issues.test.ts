@@ -6,27 +6,27 @@ import { schemaSet } from "../../support/schemas";
 const parser = new YamlDocumentParser();
 
 describe("issue index", () => {
-  const text = "task:\n  aim: x\nextra: 1\n";
+  const text = "task:\n  purpose: x\nextra: 1\n";
   const model = buildFormModel(
     schemaSet({
       "s.json": {
         type: "object",
-        properties: { task: { type: "object", properties: { aim: { type: "string" } } } },
+        properties: { task: { type: "object", properties: { purpose: { type: "string" } } } },
       },
     }),
     parser.parse(text),
     text,
   );
   const index = IssueIndex.of(model, [
-    issue(["task", "aim"], "enum", "Not admitted."),
-    issue(["task", "aim"], "word-count", "Too long.", { severity: "warning" }),
+    issue(["task", "purpose"], "enum", "Not admitted."),
+    issue(["task", "purpose"], "word-count", "Too long.", { severity: "warning" }),
     issue(["task", "tolerance"], "required", "Missing.", { missing: true }),
     issue(["extra"], "additionalProperties", "Outside."),
     issue([], "type", "Not a mapping."),
   ]);
 
   it("places each issue at its field, or at its key outside the schema", () => {
-    expect(index.at("task.aim").map(({ checker }) => checker)).toEqual(["enum", "word-count"]);
+    expect(index.at("task.purpose").map(({ checker }) => checker)).toEqual(["enum", "word-count"]);
     expect(index.at("extra").map(({ checker }) => checker)).toEqual(["additionalProperties"]);
   });
 

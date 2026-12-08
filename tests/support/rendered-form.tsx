@@ -49,7 +49,7 @@ export interface RenderedForm {
 
 /**
  * Renders the form of the instance at the vault path `path`, holding `text`, with the schemas
- * read from `files` and bound by `rules`. Each request of confirmation is recorded, and answered
+ * read from `files` and bound by `rules`. Each request of confirmation is recorded, and settled
  * by `confirm`. The schemas resolve absolute URIs through the registry that `settings` names, as
  * the plugin resolves them. The issues of `checkers`, when given, join the report as the form
  * service appends them in the plugin. The entries that references name are read from `references`,

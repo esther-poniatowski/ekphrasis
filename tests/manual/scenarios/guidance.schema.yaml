@@ -10,7 +10,7 @@ properties:
     description: The name of the record, in **one** line.
     examples: [Onset of oscillation, Decay to rest]
   status:
-    enum: [posed, answered]
+    enum: [drafted, settled]
     description: The state of the record.
   count:
     type: integer
@@ -46,7 +46,7 @@ properties:
         type: string
         x-kind: label
         description: Identifier of the system.
-        examples: [system.pendulum]
+        examples: [apparatus.pendulum]
       note: { type: string }
   rows:
     type: array

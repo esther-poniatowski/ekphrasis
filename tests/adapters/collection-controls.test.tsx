@@ -27,7 +27,7 @@ properties:
       type: object
       properties:
         label: { type: string }
-        frames: { type: array, items: { type: string } }
+        patterns: { type: array, items: { type: string } }
   notes:
     type: object
     x-collapsed: true

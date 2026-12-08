@@ -1,6 +1,6 @@
 /**
- * Exit criterion of the milestone *Collections*: the keyed records of the glossary fixture and the
- * record tables of the target-system fixture can be filled from the form.
+ * Exit criterion of the milestone *Collections*: the keyed records of the lexicon fixture and the
+ * record tables of the apparatus fixture can be filled from the form.
  *
  * Each scenario runs the commits that the controls of the form make, one at a time, through the
  * session of the instance, so each commit applies to the form rebuilt from the previous one. A
@@ -73,20 +73,20 @@ function lostLines(original: string, text: string, edited: RegExp): string[] {
   return original.split("\n").filter((line) => !kept.has(line) && !edited.test(line));
 }
 
-describe("keyed records of a glossary", () => {
-  it("fills a new term, its frames and its confusions, then removes a term", async () => {
-    const { session, original } = await open("project/glossary.yml");
+describe("keyed records of a lexicon", () => {
+  it("fills a new term, its patterns and its pitfalls, then removes a term", async () => {
+    const { session, original } = await open("project/lexicon.yml");
     const term = ["terms", "phase-lag"];
     fill(session, [
       { path: [...term, "label"], value: "phase lag" },
-      { path: [...term, "gloss"], value: "the delay of the response behind the forcing" },
+      { path: [...term, "meaning"], value: "the delay of the response behind the forcing" },
       { path: [...term, "category"], value: "noun" },
-      { path: [...term, "frames", 0], value: "~ of {system}" },
-      { path: [...term, "frames", 1], value: "~ at resonance" },
-      { kind: "move-item", path: [...term, "frames", 1], to: 0 },
-      { path: [...term, "confusions", 0, "term"], value: "damping-ratio" },
+      { path: [...term, "patterns", 0], value: "~ of {system}" },
+      { path: [...term, "patterns", 1], value: "~ at resonance" },
+      { kind: "move-item", path: [...term, "patterns", 1], to: 0 },
+      { path: [...term, "pitfalls", 0, "term"], value: "damping-ratio" },
       {
-        path: [...term, "confusions", 0, "distinction"],
+        path: [...term, "pitfalls", 0, "difference"],
         value: "the lag is an angle whereas the ratio is a number",
       },
       { kind: "remove-entry", path: ["terms", "natural-frequency"] },
@@ -96,16 +96,16 @@ describe("keyed records of a glossary", () => {
       [
         "  phase-lag:",
         "    label: phase lag",
-        "    gloss: the delay of the response behind the forcing",
+        "    meaning: the delay of the response behind the forcing",
         "    category: noun",
-        "    frames: ['~ at resonance', '~ of {system}']",
-        "    confusions:",
+        "    patterns: ['~ at resonance', '~ of {system}']",
+        "    pitfalls:",
         "      - term: damping-ratio",
-        "        distinction: the lag is an angle whereas the ratio is a number",
+        "        difference: the lag is an angle whereas the ratio is a number",
       ].join("\n"),
     );
-    // The new frames take the flow form of the frames of both other terms, whereas the new
-    // confusions take the block form of those of `damping-ratio`. The second frame takes the
+    // The new patterns take the flow form of the patterns of both other terms, whereas the new
+    // pitfalls take the block form of those of `damping-ratio`. The second frame takes the
     // single quotes of the first, whose braces required them. The new term sorts after
     // `natural-frequency`, whose removal keeps the comment of its lines.
     expect(text.indexOf("  damping-ratio:")).toBeLessThan(text.indexOf("  phase-lag:"));
@@ -113,16 +113,20 @@ describe("keyed records of a glossary", () => {
     expect(text).toContain("  # noun | verb | adjective\n  phase-lag:\n");
     expect(issuesWithin(session, "terms.phase-lag")).toEqual([]);
     expect(
-      lostLines(original, text, /natural-frequency|PREFERRED|ONE-SENTENCE|CATEGORY|frames: \[\]/),
+      lostLines(
+        original,
+        text,
+        /natural-frequency|NAME OF THE TERM|ONE-LINE|WORD CLASS|patterns: \[\]/,
+      ),
     ).toEqual([]);
-    expect(fieldAt(form(session).model.root, "terms.phase-lag.frames[1]")).toMatchObject({
+    expect(fieldAt(form(session).model.root, "terms.phase-lag.patterns[1]")).toMatchObject({
       value: "~ of {system}",
     });
   });
 
-  it("adds a replacement row to a forbidden term", async () => {
-    const { session } = await open("project/glossary.yml");
-    const rows = ["forbidden", "swing-rate", "replace_with"];
+  it("adds a replacement row to a banned term", async () => {
+    const { session } = await open("project/lexicon.yml");
+    const rows = ["banned", "swing-rate", "substitutes"];
     fill(session, [
       { path: [...rows, 1, "term"], value: "damping-ratio" },
       { path: [...rows, 1, "when"], value: "the phrase names the decay" },
@@ -134,45 +138,43 @@ describe("keyed records of a glossary", () => {
   });
 });
 
-describe("record tables of a target system", () => {
-  it("fills a new variable row, reorders and removes rows, and fills a law", async () => {
-    const { session, original } = await open("research/target-system.yml");
+describe("record tables of an apparatus", () => {
+  it("fills a new variable row, reorders and removes rows, and fills a relation", async () => {
+    const { session, original } = await open("research/apparatus.yml");
     fill(session, [
       { path: ["variables", 2, "name"], value: "forcing amplitude" },
       { path: ["variables", 2, "symbol"], value: "F" },
-      { path: ["variables", 2, "determined"], value: "outside" },
-      { path: ["variables", 2, "signature", 0], value: "t" },
+      { path: ["variables", 2, "origin"], value: "external" },
+      { path: ["variables", 2, "arguments", 0], value: "t" },
       { path: ["variables", 2, "expression"], value: "F = F_0" },
-      { path: ["variables", 2, "shared"], value: true },
+      { path: ["variables", 2, "common"], value: true },
       { kind: "move-item", path: ["variables", 2], to: 0 },
-      { kind: "remove-item", path: ["constituents", 1] },
-      { path: ["laws", 0, "holds"], value: "for small damping" },
-      { path: ["index_sets", 1, "name"], value: "bob" },
-      { path: ["index_sets", 1, "structure"], value: "discrete" },
-      { path: ["reference_class", "selection_criteria", 0], value: "a periodic torque" },
+      { kind: "remove-item", path: ["components", 1] },
+      { path: ["relations", 0, "scope"], value: "for small damping" },
+      { path: ["index_ranges", 1, "name"], value: "bob" },
+      { path: ["index_ranges", 1, "layout"], value: "discrete" },
+      { path: ["population", "inclusion_rules", 0], value: "a periodic torque" },
     ]);
     const text = session.text;
-    // The new signature takes the flow form of the signatures of the other rows, the new name
+    // The new arguments take the flow form of the arguments of the other rows, the new name
     // their double quotes, and the new expression the single quotes of the only filled one.
     expect(text).toContain(
       [
         "variables:",
         '  - name: "forcing amplitude"',
         "    symbol: F",
-        "    determined: outside",
-        "    signature: [t]",
+        "    origin: external",
+        "    arguments: [t]",
         "    expression: 'F = F_0'",
-        "    shared: true",
+        "    common: true",
         '  - name: "angle from the vertical"',
       ].join("\n"),
     );
-    expect(text).toContain("  selection_criteria: [a periodic torque]\n");
-    expect(text).toContain("    holds: for small damping\n");
-    expect(text).toContain('  - name: "bob"\n    symbol: bob\n    extent: "single"\n\nindex_sets:');
-    expect(text).toContain('  - name: "bob"\n    structure: discrete\n');
+    expect(text).toContain("  inclusion_rules: [a periodic torque]\n");
+    expect(text).toContain("    scope: for small damping\n");
+    expect(text).toContain('  - name: "bob"\n    symbol: bob\n    size: "one"\n\nindex_ranges:');
+    expect(text).toContain('  - name: "bob"\n    layout: discrete\n');
     expect(issuesWithin(session, "variables")).toEqual([]);
-    expect(lostLines(original, text, /"rod"|symbol: rod|holds: open|selection_criteria/)).toEqual(
-      [],
-    );
+    expect(lostLines(original, text, /"rod"|symbol: rod|scope: open|inclusion_rules/)).toEqual([]);
   });
 });

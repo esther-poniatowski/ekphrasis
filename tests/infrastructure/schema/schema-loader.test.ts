@@ -82,16 +82,16 @@ describe("FileSchemaLoader", () => {
   });
   it("loads a YAML schema with the files that its references reach", async () => {
     const loader = new FileSchemaLoader(new DirectoryFileSource(FIXTURES_ROOT));
-    const set = await loader.load("project/schemas/glossary.schema.yaml");
+    const set = await loader.load("project/schemas/lexicon.schema.yaml");
 
     expect(set.paths).toEqual([
-      "project/schemas/glossary.schema.yaml",
+      "project/schemas/lexicon.schema.yaml",
       "project/schemas/common.schema.yaml",
     ]);
     const id = SchemaView.root(set)
       .properties()
       .find(({ key }) => key === "id");
-    expect(id?.schema.description).toMatch(/kebab-case/);
+    expect(id?.schema.description).toMatch(/joined by hyphens/);
   });
 
   it("parses a .json file as JSON, and reads each file once", async () => {

@@ -39,7 +39,7 @@ const BASE = {
         { const: "retired", description: "Withdrawn." },
       ],
     },
-    gloss: { type: "string" },
+    meaning: { type: "string" },
   },
 };
 
@@ -48,7 +48,7 @@ describe("composition by allOf in the form", () => {
     const model = build(
       composed(
         {
-          allOf: [{ $ref: "base/base.json" }, { required: ["gloss"] }],
+          allOf: [{ $ref: "base/base.json" }, { required: ["meaning"] }],
           required: ["role"],
           properties: { extra: { type: "number" } },
         },
@@ -61,7 +61,7 @@ describe("composition by allOf in the form", () => {
       ["id", true],
       ["role", true],
       ["status", false],
-      ["gloss", true],
+      ["meaning", true],
       ["extra", false],
     ]);
   });
@@ -140,17 +140,19 @@ describe("composition by allOf in the form", () => {
       composed(
         {
           allOf: [{ $ref: "base/base.json" }],
-          properties: { gloss: { "x-rules": [{ check: "word-count", max: 5 }] } },
+          properties: { meaning: { "x-rules": [{ check: "word-count", max: 5 }] } },
         },
         {
           type: "object",
-          properties: { gloss: { type: "string", "x-rules": [{ check: "pattern", regex: "x" }] } },
+          properties: {
+            meaning: { type: "string", "x-rules": [{ check: "pattern", regex: "x" }] },
+          },
         },
       ),
       "",
     );
     if (model.root.kind !== "group") throw new Error("expected a group");
-    expect(fieldAt(model.root, "gloss").rules).toEqual([
+    expect(fieldAt(model.root, "meaning").rules).toEqual([
       { check: "word-count", max: 5 },
       { check: "pattern", regex: "x" },
     ]);
@@ -195,15 +197,15 @@ describe("root keywords read through allOf", () => {
 describe("conflicting constraints of composed subschemas", () => {
   it("reports types without a common name, and follows the nearest declaration", () => {
     const documents = composed(
-      { allOf: [{ $ref: "base/base.json" }], properties: { gloss: { type: "number" } } },
+      { allOf: [{ $ref: "base/base.json" }], properties: { meaning: { type: "number" } } },
       BASE,
     );
     const model = build(documents, "");
     if (model.root.kind !== "group") throw new Error("expected a group");
-    expect(fieldAt(model.root, "gloss")).toMatchObject({ kind: "number" });
+    expect(fieldAt(model.root, "meaning")).toMatchObject({ kind: "number" });
     expect(compositionConflicts(SchemaView.root(schemaSet(documents)))).toEqual([
       {
-        path: "gloss",
+        path: "meaning",
         message:
           "The subschemas composed by `$ref` or `allOf` admit no common type: [number] against [string]. The form follows the nearest declaration.",
       },
@@ -247,7 +249,7 @@ describe("conflicting constraints of composed subschemas", () => {
         properties: {
           role: { enum: ["lead"] },
           status: { enum: ["final"] },
-          gloss: { type: ["string", "null"] },
+          meaning: { type: ["string", "null"] },
           id: { type: "string" },
         },
       },

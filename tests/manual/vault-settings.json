@@ -2,8 +2,8 @@
   "schemaRegistry": "",
   "pathRules": [
     {
-      "pattern": "research/question.yml",
-      "schema": "research/schemas/question.schema.yaml"
+      "pattern": "research/trial.yml",
+      "schema": "research/schemas/trial.schema.yaml"
     }
   ],
   "commitDelay": 1000

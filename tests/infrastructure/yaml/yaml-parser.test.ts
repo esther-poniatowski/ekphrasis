@@ -72,7 +72,7 @@ describe("YamlDocumentParser", () => {
       }
       return null;
     };
-    expect(positionOf("title: x\ndraft: [false\nstatus: posed # c\n")).toEqual({
+    expect(positionOf("title: x\ndraft: [false\nstatus: drafted # c\n")).toEqual({
       line: 2,
       column: 8,
       lineText: "draft: [false",

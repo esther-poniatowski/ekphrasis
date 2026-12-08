@@ -54,7 +54,7 @@ network:
       class_name: Artifact
       shape: rectangle
       marker: ◇
-      species: problem
+      species: goal
       family: ""
       caption: Starting state
       destination: obsidian://example?id=origin
@@ -67,8 +67,8 @@ network:
       class_name: Operation
       shape: capsule
       marker: ○
-      species: transformation
-      family: synthesis
+      species: conversion
+      family: merging
       caption: Transform inputs
       destination: ""
       phase_axis: Check
@@ -80,7 +80,7 @@ network:
       class_name: Artifact
       shape: rectangle
       marker: ◇
-      species: answer
+      species: outcome
       family: ""
       caption: Resulting state
       destination: obsidian://example?id=result
@@ -93,7 +93,7 @@ network:
       class_name: External input
       shape: dashed
       marker: ↗
-      species: source
+      species: input
       family: ""
       caption: Separate source
       destination: https://example.org/source
@@ -104,20 +104,20 @@ network:
   links:
     - from: origin
       to: operation
-      class: takes
-      caption: takes problem
+      class: uses
+      caption: uses goal
     - from: operation
       to: result
-      class: produces
-      caption: produces answer
+      class: makes
+      caption: makes outcome
     - from: operation
       to: result
       class: supports
-      caption: supports answer
+      caption: supports outcome
     - from: isolated
       to: operation
-      class: takes
-      caption: takes external input
+      class: uses
+      caption: uses external input
 `;
 
 const PROFILE_SCHEMA = SCHEMA.replace(
@@ -182,11 +182,11 @@ const PROFILE_TEXT = TEXT.replace(
       - { id: artifact, title: Work product, shape: rectangle, marker: ◇, style: product }
       - { id: operation, title: Work step, shape: capsule, marker: ○, style: activity }
     node_kinds:
-      - { id: problem, category: artifact, title: Challenge, icon: circle-alert, marker: "!", style: concern }
-      - { id: answer, category: artifact, title: Resolution, icon: lightbulb, marker: "✦", style: result }
+      - { id: goal, category: artifact, title: Challenge, icon: circle-alert, marker: "!", style: concern }
+      - { id: outcome, category: artifact, title: Resolution, icon: lightbulb, marker: "✦", style: result }
     edge_kinds:
-      - { id: takes, title: consumes, layer: flow, style: dependency, arrow: diamond, caption: hide }
-      - { id: produces, title: yields, layer: flow, style: production }
+      - { id: uses, title: consumes, layer: flow, style: dependency, arrow: diamond, caption: hide }
+      - { id: makes, title: yields, layer: flow, style: production }
 `,
 );
 
@@ -214,21 +214,17 @@ describe("generic graph section", () => {
       "network",
       "map",
     ]);
-    const challenge = container.querySelector<HTMLElement>("[data-kind='problem']");
+    const challenge = container.querySelector<HTMLElement>("[data-kind='goal']");
     expect(challenge?.dataset.categoryStyle).toBe("product");
     expect(challenge?.dataset.kindStyle).toBe("concern");
     expect(challenge?.querySelector(".ekphrasis-graph-node-kind")?.textContent).toBe("Challenge");
     expect(challenge?.querySelector<HTMLElement>(".ekphrasis-graph-node-icon")?.dataset.icon).toBe(
       "circle-alert",
     );
-    const transformation = container.querySelector<HTMLElement>("[data-kind='transformation']");
-    expect(transformation?.querySelector(".ekphrasis-graph-node-kind")?.textContent).toBe(
-      "transformation",
-    );
-    expect(transformation?.querySelector(".ekphrasis-graph-node-symbol")?.textContent).toBe(
-      "○\uFE0E",
-    );
-    const edge = container.querySelector<SVGGElement>(".ekphrasis-graph-edges [data-kind='takes']");
+    const conversion = container.querySelector<HTMLElement>("[data-kind='conversion']");
+    expect(conversion?.querySelector(".ekphrasis-graph-node-kind")?.textContent).toBe("conversion");
+    expect(conversion?.querySelector(".ekphrasis-graph-node-symbol")?.textContent).toBe("○\uFE0E");
+    const edge = container.querySelector<SVGGElement>(".ekphrasis-graph-edges [data-kind='uses']");
     expect(edge?.dataset.layer).toBe("flow");
     expect(edge?.dataset.style).toBe("dependency");
     expect(edge?.dataset.arrow).toBe("diamond");
@@ -263,7 +259,7 @@ describe("generic graph section", () => {
               },
             },
             nodeKinds: {
-              problem: {
+              goal: {
                 category: "operation",
                 title: "Local challenge",
                 icon: "not-a-real-lucide-icon",
@@ -271,7 +267,7 @@ describe("generic graph section", () => {
               },
             },
             edgeKinds: {
-              takes: {
+              uses: {
                 title: "uses locally",
                 layer: "changed-layer",
                 style: "local-input",
@@ -296,7 +292,7 @@ describe("generic graph section", () => {
     expect(container.querySelector<HTMLElement>(".ekphrasis-graph-viewport")?.dataset.layout).toBe(
       "layered",
     );
-    const challenge = container.querySelector<HTMLElement>("[data-kind='problem']");
+    const challenge = container.querySelector<HTMLElement>("[data-kind='goal']");
     expect(challenge?.dataset.categoryStyle).toBe("local-product");
     expect(challenge?.dataset.kindStyle).toBe("local-concern");
     expect(challenge?.querySelector(".ekphrasis-graph-node-kind")?.textContent).toBe(
@@ -312,13 +308,11 @@ describe("generic graph section", () => {
     expect(challenge?.querySelector(".ekphrasis-graph-node-details")?.textContent).toContain(
       "CategoryLocal artifact",
     );
-    const takes = container.querySelector<SVGGElement>(
-      ".ekphrasis-graph-edges [data-kind='takes']",
-    );
-    expect(takes?.dataset.layer).toBe("flow");
-    expect(takes?.dataset.style).toBe("local-input");
-    expect(takes?.querySelector(":scope > path")?.hasAttribute("marker-end")).toBe(false);
-    expect(takes?.querySelector("text")?.textContent).toBe("uses locally");
+    const uses = container.querySelector<SVGGElement>(".ekphrasis-graph-edges [data-kind='uses']");
+    expect(uses?.dataset.layer).toBe("flow");
+    expect(uses?.dataset.style).toBe("local-input");
+    expect(uses?.querySelector(":scope > path")?.hasAttribute("marker-end")).toBe(false);
+    expect(uses?.querySelector("text")?.textContent).toBe("uses locally");
     const supports = container.querySelector<SVGGElement>(
       ".ekphrasis-graph-edges [data-kind='supports']",
     );
@@ -355,7 +349,7 @@ describe("generic graph section", () => {
       target: { value: "expanded" },
     });
     expect(
-      container.querySelector("[data-kind='problem'] .ekphrasis-graph-node-details")?.textContent,
+      container.querySelector("[data-kind='goal'] .ekphrasis-graph-node-details")?.textContent,
     ).toContain("CategoryWork product");
   });
 
@@ -383,7 +377,7 @@ describe("generic graph section", () => {
       target: { value: "expanded" },
     });
     expect(
-      container.querySelector("[data-kind='problem'] .ekphrasis-graph-node-details")?.textContent,
+      container.querySelector("[data-kind='goal'] .ekphrasis-graph-node-details")?.textContent,
     ).toContain("CategoryWork product");
   });
 
@@ -421,7 +415,7 @@ describe("generic graph section", () => {
       PROFILE_TEXT.replace("icon: circle-alert", "icon: <script>"),
     );
 
-    const challenge = container.querySelector<HTMLElement>("[data-kind='problem']");
+    const challenge = container.querySelector<HTMLElement>("[data-kind='goal']");
     expect(challenge?.querySelector(".ekphrasis-graph-node-icon")).toBeNull();
     expect(challenge?.querySelector(".ekphrasis-graph-node-symbol")?.textContent).toBe("◇\uFE0E");
   });
@@ -454,13 +448,13 @@ describe("generic graph section", () => {
     const view = within(container as HTMLElement);
     expect(view.getByText("relations · 3 visible · 1 hidden")).not.toBeNull();
     const selected = container.querySelector<HTMLElement>("[data-selected='true']");
-    expect(selected?.dataset.kind).toBe("problem");
+    expect(selected?.dataset.kind).toBe("goal");
     fireEvent.click(view.getByText("relations · 3 visible · 1 hidden"));
     fireEvent.click(view.getByLabelText("flow (3 relations)"));
     expect(view.getByText("relations · 0 visible · 4 hidden")).not.toBeNull();
     expect(container.querySelectorAll(".ekphrasis-graph-edges > g")).toHaveLength(0);
     expect(container.querySelector<HTMLElement>("[data-selected='true']")?.dataset.kind).toBe(
-      "problem",
+      "goal",
     );
 
     fireEvent.change(view.getByLabelText("Layout"), {
@@ -468,7 +462,7 @@ describe("generic graph section", () => {
     });
     expect(view.getByLabelText<HTMLInputElement>("flow (3 relations)").checked).toBe(false);
     expect(container.querySelector<HTMLElement>("[data-selected='true']")?.dataset.kind).toBe(
-      "problem",
+      "goal",
     );
     fireEvent.click(view.getByLabelText("flow (3 relations)"));
     expect(view.getByText("relations · 3 visible · 1 hidden")).not.toBeNull();
@@ -498,7 +492,7 @@ describe("generic graph section", () => {
     });
     expect(view.getByLabelText<HTMLInputElement>("yields (1 relation)").checked).toBe(false);
     expect(container.querySelector<HTMLElement>("[data-selected='true']")?.dataset.kind).toBe(
-      "problem",
+      "goal",
     );
   });
 
@@ -545,7 +539,7 @@ describe("generic graph section", () => {
     });
     expect(view.getByLabelText<HTMLInputElement>("External input (1 node)").checked).toBe(false);
     expect(container.querySelector<HTMLElement>("[data-selected='true']")?.dataset.kind).toBe(
-      "problem",
+      "goal",
     );
 
     fireEvent.click(view.getByText("show whole graph"));
@@ -571,7 +565,7 @@ describe("generic graph section", () => {
     const view = within(container as HTMLElement);
     fireEvent.click(view.getByText("show whole graph"));
     fireEvent.click(view.getByText("nodes · 4 visible · 0 hidden"));
-    fireEvent.click(view.getByLabelText("synthesis (1 node)"));
+    fireEvent.click(view.getByLabelText("merging (1 node)"));
     expect(container.querySelectorAll(".ekphrasis-graph-node")).toHaveLength(3);
     expect(container.querySelectorAll(".ekphrasis-graph-edges > g")).toHaveLength(0);
     expect(view.getByText("nodes · 3 visible · 1 hidden")).not.toBeNull();
@@ -606,7 +600,7 @@ describe("generic graph section", () => {
     ]);
     expect(
       nodes.map((node) => node.querySelector(".ekphrasis-graph-node-kind")?.textContent),
-    ).toEqual(["problem", "transformation", "answer"]);
+    ).toEqual(["goal", "conversion", "outcome"]);
     expect(
       nodes.map((node) => node.querySelector(".ekphrasis-graph-node-status strong")?.textContent),
     ).toEqual(["open", "pass", "proposed"]);
@@ -621,7 +615,7 @@ describe("generic graph section", () => {
         container.querySelectorAll(".ekphrasis-graph-edges text"),
         (edge) => edge.textContent,
       ),
-    ).toEqual(["takes problem", "produces answer", "supports answer"]);
+    ).toEqual(["uses goal", "makes outcome", "supports outcome"]);
     expect(
       new Set(
         Array.from(container.querySelectorAll(".ekphrasis-graph-edges > g > path"), (edge) =>
@@ -673,26 +667,26 @@ describe("generic graph section", () => {
     );
 
     const view = within(container as HTMLElement);
-    const root = view.getByRole("button", { name: /^Focus problem:/u });
+    const root = view.getByRole("button", { name: /^Focus goal:/u });
     const activity = view.getByRole("button", {
-      name: /^Focus transformation:/u,
+      name: /^Focus conversion:/u,
     });
-    const answer = view.getByRole("button", { name: /^Focus answer:/u });
+    const outcome = view.getByRole("button", { name: /^Focus outcome:/u });
     expect(root.tabIndex).toBe(0);
     expect(activity.tabIndex).toBe(-1);
-    expect(answer.tabIndex).toBe(-1);
+    expect(outcome.tabIndex).toBe(-1);
 
     root.focus();
     fireEvent.keyDown(root, { key: "ArrowDown" });
     expect(document.activeElement).toBe(activity);
     expect(view.getByRole("status", { name: "Graph keyboard navigation" }).textContent).toBe(
-      "transformation: Transform inputs. Relation: outgoing takes problem.",
+      "conversion: Transform inputs. Relation: outgoing uses goal.",
     );
 
     fireEvent.keyDown(activity, { key: "ArrowDown" });
-    expect(document.activeElement).toBe(answer);
+    expect(document.activeElement).toBe(outcome);
     expect(view.getByRole("status", { name: "Graph keyboard navigation" }).textContent).toBe(
-      "answer: Resulting state. Relation: outgoing produces answer.",
+      "outcome: Resulting state. Relation: outgoing makes outcome.",
     );
   });
 
@@ -721,7 +715,7 @@ describe("generic graph section", () => {
     });
     const details = container.querySelector(".ekphrasis-graph-node-details");
     expect(details?.textContent).toContain("CategoryArtifact");
-    expect(container.querySelector(".ekphrasis-graph-node-family")?.textContent).toBe("synthesis");
+    expect(container.querySelector(".ekphrasis-graph-node-family")?.textContent).toBe("merging");
     expect(details?.textContent).toContain("Identifierorigin");
     expect(container.querySelector(".ekphrasis-graph-node-status span")?.textContent).toBe(
       "Status · Lifecycle",
@@ -744,7 +738,7 @@ describe("generic graph section", () => {
     const viewport = container.querySelector<HTMLElement>(".ekphrasis-graph-viewport");
     expect(viewport?.dataset.layoutStrategy).toBe("compact-network");
     expect(view.queryByLabelText("Card detail")).toBeNull();
-    const challenge = container.querySelector<HTMLElement>("[data-kind='problem']");
+    const challenge = container.querySelector<HTMLElement>("[data-kind='goal']");
     expect(challenge?.dataset.presentation).toBe("point");
     expect(challenge?.dataset.kindStyle).toBe("concern");
     expect(challenge?.style.width).toBe("132px");
@@ -872,30 +866,30 @@ network:
   vertices:
     - code: record
       caption: Record
-      destination: { id: quest.a }
+      destination: { id: item.a }
     - code: unit
       caption: Unit
-      destination: { id: quest.a, unit: step-1 }
+      destination: { id: item.a, unit: step-1 }
     - code: outside
       caption: Outside
-      destination: { repository: elsewhere, id: quest.outside }
+      destination: { repository: elsewhere, id: item.outside }
     - code: missing
       caption: Missing
-      destination: { id: quest.missing }
+      destination: { id: item.missing }
     - code: malformed
       caption: Malformed
-      destination: { record: quest.a }
+      destination: { record: item.a }
   links: []
 `;
   /**
-   * Index of the records of the repository `vault`, holding `quest.a` only, whose unit `step-1`
+   * Index of the records of the repository `vault`, holding `item.a` only, whose unit `step-1`
    * lies at `steps[0]`.
    */
   const TARGETS: TargetLookup = (target) => {
     if (target.repository !== undefined && target.repository !== "vault") {
       return { status: "unverified", repository: target.repository };
     }
-    if (target.id !== "quest.a") return { status: "unknown", identifier: target.id ?? "" };
+    if (target.id !== "item.a") return { status: "unknown", identifier: target.id ?? "" };
     const subpath = target.unit === undefined ? "" : "#steps[0]";
     return { status: "found", path: "records/a.yml", subpath };
   };
@@ -977,7 +971,7 @@ network:
       expect(element.querySelector(".ekphrasis-graph-node-unresolved")?.textContent).toBe("⊘");
     }
     expect(label(container, "Missing").title).toBe(
-      "No record of the vault declares the identifier quest.missing.",
+      "No record of the vault declares the identifier item.missing.",
     );
     expect(label(container, "Malformed").title).toBe(
       "The link is no logical target: a target holds only repository, id and unit, not record.",
@@ -995,19 +989,19 @@ network:
       cause,
     }));
     expect(label(container, "Missing").title).toBe(
-      `No record of the vault declares the identifier quest.missing, and ${cause}.`,
+      `No record of the vault declares the identifier item.missing, and ${cause}.`,
     );
   });
 
   it("names the files of an identifier declared by several records", async () => {
     const { container } = await renderTargets(() => ({
       status: "duplicate",
-      identifier: "quest.a",
+      identifier: "item.a",
       paths: ["a.yml", "b.yml"],
     }));
 
     expect(label(container, "Record").title).toBe(
-      "The identifier quest.a is declared by several files: a.yml, b.yml.",
+      "The identifier item.a is declared by several files: a.yml, b.yml.",
     );
   });
 

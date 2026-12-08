@@ -14,7 +14,7 @@ describe("the generated file entering the Obsidian index", () => {
     } as Pick<Vault, "getAbstractFileByPath">;
 
     await expect(
-      waitForIndexedFile(vault, "views/exposure.yml", () => Promise.resolve()),
+      waitForIndexedFile(vault, "views/summary.yml", () => Promise.resolve()),
     ).resolves.toBe(file);
     expect(calls).toBe(3);
   });

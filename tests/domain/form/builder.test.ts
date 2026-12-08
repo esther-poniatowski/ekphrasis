@@ -25,7 +25,7 @@ describe("form model", () => {
         required: ["id"],
         properties: {
           id: { type: "string", "x-kind": "label" },
-          status: { title: "Status", enum: ["posed", "answered"] },
+          status: { title: "Status", enum: ["drafted", "settled"] },
           count: { type: "integer" },
         },
       },
@@ -45,7 +45,7 @@ describe("form model", () => {
     expect(fieldAt(root, "id")).toMatchObject({ value: "q1", node: { kind: "scalar" } });
     expect(fieldAt(root, "status")).toMatchObject({ value: null, node: null });
     expect(fieldAt(root, "status")).toMatchObject({
-      options: [{ value: "posed" }, { value: "answered" }],
+      options: [{ value: "drafted" }, { value: "settled" }],
     });
   });
 
@@ -91,13 +91,13 @@ describe("form model", () => {
     const model = build(
       {
         type: "object",
-        properties: { empty_hint: { type: "string" }, "foil-set": { type: "string" } },
+        properties: { empty_hint: { type: "string" }, "baseline-set": { type: "string" } },
         additionalProperties: { type: "string" },
       },
       "damping-ratio: x\n",
     );
     expect(fieldAt(model.root, "empty_hint").label).toBe("empty hint");
-    expect(fieldAt(model.root, "foil-set").label).toBe("foil set");
+    expect(fieldAt(model.root, "baseline-set").label).toBe("baseline set");
     expect(fieldAt(model.root, "damping-ratio").label).toBe("damping-ratio");
   });
 
@@ -235,7 +235,7 @@ describe("form model", () => {
         type: "object",
         "x-unfilled": ["open", []],
         properties: {
-          status: { enum: ["posed", "open", "answered"] },
+          status: { enum: ["drafted", "open", "settled"] },
           title: { type: "string" },
           note: { type: "string" },
           count: { type: "integer" },
@@ -257,8 +257,8 @@ describe("form model", () => {
     ]);
     const status = fieldAt(model.root, "status");
     expect("options" in status && status.options.map((option) => option.value)).toEqual([
-      "posed",
-      "answered",
+      "drafted",
+      "settled",
     ]);
     expect(fieldAt(model.root, "group").mismatch).toBeNull();
     expect(fieldAt(model.root, "group.a")).toMatchObject({ node: null, unfilled: true });
@@ -276,14 +276,14 @@ describe("form model", () => {
               { title: "Declared", required: ["term"], properties: { term: { type: "string" } } },
               {
                 title: "Undeclared",
-                required: ["undeclared"],
-                properties: { undeclared: { type: "string" } },
+                required: ["external"],
+                properties: { external: { type: "string" } },
               },
             ],
           },
         },
       },
-      "link:\n  undeclared: quality factor\n",
+      "link:\n  external: quality factor\n",
     );
     const link = fieldAt(model.root, "link");
     expect(link).toMatchObject({
@@ -291,7 +291,7 @@ describe("form model", () => {
       alternatives: ["Declared", "Undeclared"],
       selectedAlternative: 1,
     });
-    expect(fieldAt(model.root, "link.undeclared")).toMatchObject({ required: true });
+    expect(fieldAt(model.root, "link.external")).toMatchObject({ required: true });
   });
 
   it("reports an unknown x-kind as a schema issue, and derives the kind", () => {

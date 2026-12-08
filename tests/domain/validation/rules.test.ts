@@ -163,44 +163,42 @@ describe("relational and conditional checkers", () => {
     "x-rules": [
       {
         check: "required-when",
-        field: "task.proof_obligations",
-        when: { field: "task.epistemic_aim", equals: "modal-knowledge" },
+        field: "task.proof_steps",
+        when: { field: "task.purpose", equals: "limit-study" },
       },
       {
         check: "forbidden-when",
         field: "task.tolerance",
-        when: { field: "task.epistemic_aim", in: ["description", "exploration"] },
+        when: { field: "task.purpose", in: ["description", "exploration"] },
         severity: "warning",
       },
     ],
   };
 
   it("requires a field whenever its condition holds, absent and unfilled values alike", () => {
-    expect(check(aims, "task:\n  epistemic_aim: modal-knowledge\n").issues).toEqual([
+    expect(check(aims, "task:\n  purpose: limit-study\n").issues).toEqual([
       expect.objectContaining({
-        id: "task.proof_obligations",
+        id: "task.proof_steps",
         checker: "required-when",
         missing: true,
-        message: "This field is required when `task.epistemic_aim` equals `modal-knowledge`.",
+        message: "This field is required when `task.purpose` equals `limit-study`.",
       }),
     ]);
-    expect(
-      check(aims, "task:\n  epistemic_aim: modal-knowledge\n  proof_obligations: []\n").issues,
-    ).toHaveLength(1);
-    expect(
-      check(aims, "task:\n  epistemic_aim: modal-knowledge\n  proof_obligations: [p]\n").issues,
-    ).toEqual([]);
-    expect(check(aims, "task:\n  epistemic_aim: prediction\n").issues).toEqual([]);
+    expect(check(aims, "task:\n  purpose: limit-study\n  proof_steps: []\n").issues).toHaveLength(
+      1,
+    );
+    expect(check(aims, "task:\n  purpose: limit-study\n  proof_steps: [p]\n").issues).toEqual([]);
+    expect(check(aims, "task:\n  purpose: prediction\n").issues).toEqual([]);
   });
 
   it("forbids a field whenever its condition holds, with the severity of the declaration", () => {
-    expect(check(aims, "task:\n  epistemic_aim: exploration\n  tolerance: 0.1\n").issues).toEqual([
+    expect(check(aims, "task:\n  purpose: exploration\n  tolerance: 0.1\n").issues).toEqual([
       expect.objectContaining({
         id: "task.tolerance",
         severity: "warning",
         missing: false,
         message:
-          "This field must stay unfilled when `task.epistemic_aim` is one of `description`, `exploration`.",
+          "This field must stay unfilled when `task.purpose` is one of `description`, `exploration`.",
       }),
     ]);
   });
@@ -208,15 +206,15 @@ describe("relational and conditional checkers", () => {
   it("states the constraint of each condition that holds, whether or not the field complies", () => {
     const constraints = (text: string): unknown =>
       check(aims, text).constraints.map(({ path, effect }) => [path.join("."), effect]);
-    expect(constraints("task:\n  epistemic_aim: exploration\n")).toEqual([
+    expect(constraints("task:\n  purpose: exploration\n")).toEqual([
       ["task.tolerance", "forbidden"],
     ]);
-    expect(
-      constraints("task:\n  epistemic_aim: modal-knowledge\n  proof_obligations: [p]\n"),
-    ).toEqual([["task.proof_obligations", "required"]]);
-    expect(constraints("task:\n  epistemic_aim: prediction\n")).toEqual([]);
-    expect(check(aims, "task:\n  epistemic_aim: description\n").constraints[0]?.condition).toBe(
-      "`task.epistemic_aim` is one of `description`, `exploration`",
+    expect(constraints("task:\n  purpose: limit-study\n  proof_steps: [p]\n")).toEqual([
+      ["task.proof_steps", "required"],
+    ]);
+    expect(constraints("task:\n  purpose: prediction\n")).toEqual([]);
+    expect(check(aims, "task:\n  purpose: description\n").constraints[0]?.condition).toBe(
+      "`task.purpose` is one of `description`, `exploration`",
     );
   });
 
@@ -226,15 +224,15 @@ describe("relational and conditional checkers", () => {
       "x-rules": [
         {
           check: "required-when",
-          field: "foils[*].symbol",
-          when: { field: "foils[*].name", filled: true },
-          message: "A named foil needs a symbol.",
+          field: "baselines[*].symbol",
+          when: { field: "baselines[*].name", filled: true },
+          message: "A named baseline needs a symbol.",
         },
       ],
     };
-    const text = "foils:\n  - {name: decay, symbol: d}\n  - {name: aperiodic}\n  - {}\n";
+    const text = "baselines:\n  - {name: decay, symbol: d}\n  - {name: aperiodic}\n  - {}\n";
     expect(found(check(schema, text))).toEqual([
-      ["foils[1].symbol", "A named foil needs a symbol."],
+      ["baselines[1].symbol", "A named baseline needs a symbol."],
     ]);
   });
 

@@ -23,8 +23,8 @@ properties:
   done: { type: boolean }
   status:
     oneOf:
-      - { const: posed, title: Posed, description: The question awaits an answer. }
-      - { const: answered, title: Answered, description: An answer is recorded. }
+      - { const: drafted, title: Drafted, description: The record awaits a result. }
+      - { const: settled, title: Settled, description: A result is recorded. }
       - { const: dropped }
   tags: { type: array, items: { type: string } }
   rows:
@@ -43,7 +43,7 @@ properties:
       type: object
       properties:
         label: { type: string }
-        frames: { type: array, items: { type: string } }
+        patterns: { type: array, items: { type: string } }
 `;
 
 const TEXT = [
@@ -53,7 +53,7 @@ const TEXT = [
   "formula:",
   "count: 2",
   "done: false",
-  "status: posed",
+  "status: drafted",
   "tags: []",
   "rows: []",
   "terms: {}",
@@ -248,12 +248,12 @@ describe("undo and redo in a text control", () => {
 describe("descriptions of the options of a choice", () => {
   it("shows the described options with the instructions of the field, on demand", async () => {
     const { container } = await renderPresented();
-    expect(row(container, "status").textContent).not.toContain("awaits an answer");
+    expect(row(container, "status").textContent).not.toContain("awaits a result");
     fireEvent.click(element(row(container, "status"), ".ekphrasis-help-button"));
     const options = element(row(container, "status"), ".ekphrasis-help-options");
     expect(cells(options)).toEqual([
-      ["Posed (posed)", "The question awaits an answer."],
-      ["Answered (answered)", "An answer is recorded."],
+      ["Drafted (drafted)", "The record awaits a result."],
+      ["Settled (settled)", "A result is recorded."],
     ]);
   });
 

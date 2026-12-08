@@ -209,7 +209,7 @@ describe("schema binding", () => {
 describe("excluded paths", () => {
   it("returns the first excluded pattern matching the path", () => {
     const patterns = ["", "notes/*.yml", "templates/**", "templates/*.yml"];
-    expect(exclusionOf("templates/project.yml", patterns)).toBe("templates/**");
+    expect(exclusionOf("templates/item.yml", patterns)).toBe("templates/**");
     expect(exclusionOf("templates/sub/record.yml", patterns)).toBe("templates/**");
   });
 

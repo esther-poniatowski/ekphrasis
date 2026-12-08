@@ -1,0 +1,15 @@
+# Synthetic configuration reproducing the binding of the records of a project to their schemas.
+# constructs: path patterns in flow sequences of single-quoted globs, nested maps of file types,
+# flow sequences of plain paths
+
+lexicon:
+  file_kinds:
+    lexicon:
+      meaning: the terms and banned terms of a project
+      schema: lexicon.schema.yaml
+      paths: ["**/lexicon.yml", "**/*.lexicon.yml"]
+    symbols:
+      meaning: the symbols of a project
+      schema: symbols.schema.yaml
+      paths: ["**/symbols.yml"]
+  meaning_files: [config/terms.yaml, config/extra.yaml]

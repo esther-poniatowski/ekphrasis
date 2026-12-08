@@ -4,12 +4,12 @@
  *
  * A template guides its author in three ways, each of which the form must carry:
  *
- * - a comment listing values separated by ` | `, such as `# posed | refined | answered`, lists the
+ * - a comment listing values separated by ` | `, such as `# drafted | refined | settled`, lists the
  *   admitted values: the field, or the entries or items of the field, must admit each of them,
  *   the unfilled values excepted;
  * - any other comment instructs: the field must carry instructions, its keyword `description`.
  *   A comment listing values and adding text, such as `# a | b; only where …`, needs both;
- * - a placeholder, a string holding a word in uppercase such as `SYMBOL` or `system.TOPIC`, shows
+ * - a placeholder, a string holding a word in uppercase such as `SYMBOL` or `apparatus.LABEL`, shows
  *   the form of the value: the field must carry an example, its keyword `examples`.
  *
  * The comments before the first key instruct the record as a whole, so the root must carry
@@ -47,7 +47,7 @@ const PLACEHOLDER = /\b[A-Z]{3,}\b/;
 
 /**
  * Values listed in `comment`: each word before or after the separator ` | `, an explanation in
- * parentheses after a value excepted, as in `constitutive (the product test applies it) | …`.
+ * parentheses after a value excepted, as in `essential (every check applies it) | …`.
  */
 export function listedValues(comment: string): string[] {
   const values: string[] = [];

@@ -13,7 +13,7 @@ formula: '\frac{a}{b} + \alpha'
 empty_line:
 copy: *line
 subject:
-  system: system.pendulum
+  system: apparatus.pendulum
   note: inside a folded group
 rows:
   - name: "angle"

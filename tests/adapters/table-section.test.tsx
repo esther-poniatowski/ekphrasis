@@ -6,7 +6,7 @@ import { DirectoryFileSource, FIXTURE_RULES } from "../support/fixture-vault";
 import { renderForm } from "../support/rendered-form";
 import { FIXTURES_ROOT, readYamlFiles } from "../support/yaml-files";
 
-const PATH = "research/target-system.yml";
+const PATH = "research/apparatus.yml";
 
 afterEach(cleanup);
 

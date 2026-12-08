@@ -20,10 +20,10 @@ if:
   properties:
     aim: { const: explanation }
 then:
-  required: [explanans]
+  required: [inputs]
 properties:
   title: { type: string, x-kind: markdown-line }
-  status: { enum: [posed, answered] }
+  status: { enum: [drafted, settled] }
   summary:
     type: string
     examples: ["One sentence stating the result."]

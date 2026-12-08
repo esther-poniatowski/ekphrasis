@@ -40,7 +40,7 @@ const SCHEMA: JsonValue = {
     },
     check: {
       type: "object",
-      properties: { verdict: { type: "string" }, evidence: { type: "string" } },
+      properties: { grade: { type: "string" }, evidence: { type: "string" } },
     },
     terms: {
       type: "object",
@@ -48,7 +48,7 @@ const SCHEMA: JsonValue = {
         type: "object",
         properties: {
           label: { type: "string" },
-          frames: { type: "array", items: { type: "string" } },
+          patterns: { type: "array", items: { type: "string" } },
         },
       },
     },
@@ -209,35 +209,35 @@ describe("keys of flow mappings", () => {
   it.each([
     [
       "after the preceding key",
-      "check: {verdict: x}\n",
+      "check: {grade: x}\n",
       ["check", "evidence"],
       "e",
-      "check: {verdict: x, evidence: e}\n",
+      "check: {grade: x, evidence: e}\n",
     ],
     [
       "before the following key",
       "check: {evidence: e}\n",
-      ["check", "verdict"],
+      ["check", "grade"],
       "x",
-      "check: {verdict: x, evidence: e}\n",
+      "check: {grade: x, evidence: e}\n",
     ],
-    ["into an empty mapping", "check: {}\n", ["check", "verdict"], "x", "check: {verdict: x}\n"],
+    ["into an empty mapping", "check: {}\n", ["check", "grade"], "x", "check: {grade: x}\n"],
   ])("inserts a key %s", (_, text, path, value, expected) => {
     expect(written(text, { path, value })).toBe(expected);
   });
 
   it("inserts a key on a line of its own when each entry starts a line", () => {
-    const text = "check: {\n    verdict: x,\n  }\n";
+    const text = "check: {\n    grade: x,\n  }\n";
     expect(written(text, { path: ["check", "evidence"], value: "e" })).toBe(
-      "check: {\n    verdict: x,\n    evidence: e,\n  }\n",
+      "check: {\n    grade: x,\n    evidence: e,\n  }\n",
     );
   });
 
   it.each([
-    [["check", "evidence"], "check: {verdict: x}\n"],
-    [["check", "verdict"], "check: {evidence: y}\n"],
+    [["check", "evidence"], "check: {grade: x}\n"],
+    [["check", "grade"], "check: {evidence: y}\n"],
   ])("removes the cleared key %j with one comma", (path, expected) => {
-    expect(written("check: {verdict: x, evidence: y}\n", { path, value: null })).toBe(expected);
+    expect(written("check: {grade: x, evidence: y}\n", { path, value: null })).toBe(expected);
   });
 });
 
@@ -254,7 +254,7 @@ describe("entries of mappings keyed by identifiers", () => {
   });
 
   it("removes an entry with its whole value, and empties a mapping left without entry", () => {
-    const two = "terms:\n  a-term:\n    label: A\n    frames: [x]\n  b-term:\n    label: B\n";
+    const two = "terms:\n  a-term:\n    label: A\n    patterns: [x]\n  b-term:\n    label: B\n";
     expect(written(two, { kind: "remove-entry", path: ["terms", "a-term"] })).toBe(text);
     expect(written(text, { kind: "remove-entry", path: ["terms", "b-term"] })).toBe("terms: {}\n");
   });
@@ -360,12 +360,12 @@ describe("form of a new collection under a key of a block mapping", () => {
   });
 
   it("finds the siblings among the entries of a mapping keyed by identifiers", () => {
-    const text = "terms:\n  a-term:\n    frames: [x]\n  b-term:\n    label: B\n";
-    expect(written(text, { path: ["terms", "c-term", "frames", 0], value: "w" })).toBe(
-      `${text}  c-term:\n    frames: [w]\n`,
+    const text = "terms:\n  a-term:\n    patterns: [x]\n  b-term:\n    label: B\n";
+    expect(written(text, { path: ["terms", "c-term", "patterns", 0], value: "w" })).toBe(
+      `${text}  c-term:\n    patterns: [w]\n`,
     );
-    expect(written(text, { path: ["terms", "b-term", "frames", 0], value: "w" })).toBe(
-      "terms:\n  a-term:\n    frames: [x]\n  b-term:\n    label: B\n    frames: [w]\n",
+    expect(written(text, { path: ["terms", "b-term", "patterns", 0], value: "w" })).toBe(
+      "terms:\n  a-term:\n    patterns: [x]\n  b-term:\n    label: B\n    patterns: [w]\n",
     );
   });
 });

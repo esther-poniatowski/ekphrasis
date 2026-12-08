@@ -26,7 +26,7 @@ const SCHEMA: JsonValue = {
   "x-unfilled": ["open"],
   properties: {
     title: { type: "string" },
-    status: { enum: ["posed", "open"] },
+    status: { enum: ["drafted", "open"] },
     note: { type: "string", "x-kind": "markdown" },
     formula: { type: "string", "x-kind": "latex" },
     count: { type: "integer" },
@@ -35,7 +35,7 @@ const SCHEMA: JsonValue = {
       type: "object",
       properties: {
         system: { type: "string" },
-        contrast: { type: "object", properties: { locus: { type: "string" } } },
+        comparison: { type: "object", properties: { axis: { type: "string" } } },
       },
     },
     items: {
@@ -45,7 +45,7 @@ const SCHEMA: JsonValue = {
         properties: { name: { type: "string" }, symbol: { type: "string" } },
       },
     },
-    check: { type: "object", properties: { verdict: { type: "string" } } },
+    check: { type: "object", properties: { grade: { type: "string" } } },
   },
 };
 
@@ -82,176 +82,180 @@ function written(text: string, path: YamlPath, value: ScalarValue, schema?: Json
 
 describe("commit of a present value", () => {
   it("rewrites the token only, keeping the comment of its line", () => {
-    expect(written("title: old # c\nstatus: posed\n", ["title"], "new")).toBe(
-      "title: new # c\nstatus: posed\n",
+    expect(written("title: old # c\nstatus: drafted\n", ["title"], "new")).toBe(
+      "title: new # c\nstatus: drafted\n",
     );
   });
 
   it("keeps the quotes of a quoted value", () => {
-    expect(written('title: "old"\nstatus: posed\n', ["title"], "new")).toBe(
-      'title: "new"\nstatus: posed\n',
+    expect(written('title: "old"\nstatus: drafted\n', ["title"], "new")).toBe(
+      'title: "new"\nstatus: drafted\n',
     );
   });
 
   it("quotes a value holding a reserved construction, or read as another type", () => {
-    expect(written("title: old\nstatus: posed\n", ["title"], "a: b")).toBe(
-      "title: 'a: b'\nstatus: posed\n",
+    expect(written("title: old\nstatus: drafted\n", ["title"], "a: b")).toBe(
+      "title: 'a: b'\nstatus: drafted\n",
     );
-    expect(written("title: old\nstatus: posed\n", ["title"], "42")).toBe(
-      "title: '42'\nstatus: posed\n",
+    expect(written("title: old\nstatus: drafted\n", ["title"], "42")).toBe(
+      "title: '42'\nstatus: drafted\n",
     );
   });
 
   it("writes a number and a boolean plain", () => {
-    expect(written("title: a\nstatus: posed\ncount: 1\n", ["count"], 42)).toBe(
-      "title: a\nstatus: posed\ncount: 42\n",
+    expect(written("title: a\nstatus: drafted\ncount: 1\n", ["count"], 42)).toBe(
+      "title: a\nstatus: drafted\ncount: 42\n",
     );
-    expect(written("title: a\nstatus: posed\ndone: false\n", ["done"], true)).toBe(
-      "title: a\nstatus: posed\ndone: true\n",
+    expect(written("title: a\nstatus: drafted\ndone: false\n", ["done"], true)).toBe(
+      "title: a\nstatus: drafted\ndone: true\n",
     );
   });
 
   it("keeps a plain formula plain, and writes a new formula single-quoted", () => {
-    expect(written("title: a\nstatus: posed\nformula: x\n", ["formula"], "\\gamma")).toBe(
-      "title: a\nstatus: posed\nformula: \\gamma\n",
+    expect(written("title: a\nstatus: drafted\nformula: x\n", ["formula"], "\\gamma")).toBe(
+      "title: a\nstatus: drafted\nformula: \\gamma\n",
     );
-    expect(written("title: a\nstatus: posed\n", ["formula"], "\\gamma")).toBe(
-      "title: a\nstatus: posed\nformula: '\\gamma'\n",
+    expect(written("title: a\nstatus: drafted\n", ["formula"], "\\gamma")).toBe(
+      "title: a\nstatus: drafted\nformula: '\\gamma'\n",
     );
   });
 
   it("turns a value into a literal block scalar on a line break, keeping its comment", () => {
     expect(
-      written('title: a\nstatus: posed\nnote: "x" # c\nend: 1\n', ["note"], "one\ntwo\n"),
-    ).toBe("title: a\nstatus: posed\nnote: | # c\n  one\n  two\nend: 1\n");
+      written('title: a\nstatus: drafted\nnote: "x" # c\nend: 1\n', ["note"], "one\ntwo\n"),
+    ).toBe("title: a\nstatus: drafted\nnote: | # c\n  one\n  two\nend: 1\n");
   });
 
   it("writes a single-line kind plain or single-quoted when its value was a block scalar", () => {
-    expect(written("title: |-\n  old\nstatus: posed\n", ["title"], "One title")).toBe(
-      "title: One title\nstatus: posed\n",
+    expect(written("title: |-\n  old\nstatus: drafted\n", ["title"], "One title")).toBe(
+      "title: One title\nstatus: drafted\n",
     );
-    expect(written("title: >\n  old\nstatus: posed\n", ["title"], "a: b")).toBe(
-      "title: 'a: b'\nstatus: posed\n",
+    expect(written("title: >\n  old\nstatus: drafted\n", ["title"], "a: b")).toBe(
+      "title: 'a: b'\nstatus: drafted\n",
     );
-    expect(written("title: a\nstatus: posed\nformula: |\n  x\n", ["formula"], "\\gamma")).toBe(
-      "title: a\nstatus: posed\nformula: '\\gamma'\n",
+    expect(written("title: a\nstatus: drafted\nformula: |\n  x\n", ["formula"], "\\gamma")).toBe(
+      "title: a\nstatus: drafted\nformula: '\\gamma'\n",
     );
   });
 
   it("inserts a key under a group holding an unfilled value, erasing that value", () => {
-    expect(written("title: a\nstatus: posed\ncheck: open\n", ["check", "verdict"], "kept")).toBe(
-      "title: a\nstatus: posed\ncheck:\n  verdict: kept\n",
+    expect(written("title: a\nstatus: drafted\ncheck: open\n", ["check", "grade"], "kept")).toBe(
+      "title: a\nstatus: drafted\ncheck:\n  grade: kept\n",
     );
   });
 
   it("keeps a block scalar with its header comment", () => {
-    const text = "title: a\nstatus: posed\nnote: |- # h\n  old\n  text\nend: 1\n";
+    const text = "title: a\nstatus: drafted\nnote: |- # h\n  old\n  text\nend: 1\n";
     expect(written(text, ["note"], "new")).toBe(
-      "title: a\nstatus: posed\nnote: |- # h\n  new\nend: 1\n",
+      "title: a\nstatus: drafted\nnote: |- # h\n  new\nend: 1\n",
     );
   });
 
   it("keeps the trailing blank lines of a block scalar kept by the chomping indicator", () => {
-    const text = "title: a\nstatus: posed\nnote: |+\n  old\n\nend: 1\n";
+    const text = "title: a\nstatus: drafted\nnote: |+\n  old\n\nend: 1\n";
     expect(written(text, ["note"], "new\n\n")).toBe(
-      "title: a\nstatus: posed\nnote: |+\n  new\n\nend: 1\n",
+      "title: a\nstatus: drafted\nnote: |+\n  new\n\nend: 1\n",
     );
   });
 
   it("edits a value inside a flow mapping in place", () => {
     expect(
-      written("title: a\nstatus: posed\ncheck: {verdict: x}\n", ["check", "verdict"], "a, b"),
-    ).toBe("title: a\nstatus: posed\ncheck: {verdict: 'a, b'}\n");
+      written("title: a\nstatus: drafted\ncheck: {grade: x}\n", ["check", "grade"], "a, b"),
+    ).toBe("title: a\nstatus: drafted\ncheck: {grade: 'a, b'}\n");
   });
 });
 
 describe("commit of an empty or absent value", () => {
   it("fills an empty value after its colon, before its comment", () => {
-    expect(written("title: a\nstatus: posed\nnote:   # write here\n", ["note"], "text")).toBe(
-      "title: a\nstatus: posed\nnote: text   # write here\n",
+    expect(written("title: a\nstatus: drafted\nnote:   # write here\n", ["note"], "text")).toBe(
+      "title: a\nstatus: drafted\nnote: text   # write here\n",
     );
   });
 
   it("fills an empty value with a block scalar, keeping the comment on the line of the key", () => {
     expect(
-      written("title: a\nstatus: posed\nnote: # write here\nend: 1\n", ["note"], "a\nb\n"),
-    ).toBe("title: a\nstatus: posed\nnote: | # write here\n  a\n  b\nend: 1\n");
+      written("title: a\nstatus: drafted\nnote: # write here\nend: 1\n", ["note"], "a\nb\n"),
+    ).toBe("title: a\nstatus: drafted\nnote: | # write here\n  a\n  b\nend: 1\n");
   });
 
   it("fills an empty value on a last line without a line break", () => {
-    expect(written("title: a\nstatus: posed\nnote:", ["note"], "a\nb")).toBe(
-      "title: a\nstatus: posed\nnote: |-\n  a\n  b\n",
+    expect(written("title: a\nstatus: drafted\nnote:", ["note"], "a\nb")).toBe(
+      "title: a\nstatus: drafted\nnote: |-\n  a\n  b\n",
     );
   });
 
   it("inserts an absent key after the preceding key of the schema, with its indentation", () => {
     const text =
-      "title: a\nstatus: posed\nsubject:\n    system: s # c\n    # comment\ndone: true\n";
+      "title: a\nstatus: drafted\nsubject:\n    system: s # c\n    # comment\ndone: true\n";
     expect(written(text, ["note"], "text")).toBe(
-      "title: a\nstatus: posed\nnote: text\nsubject:\n    system: s # c\n    # comment\ndone: true\n",
+      "title: a\nstatus: drafted\nnote: text\nsubject:\n    system: s # c\n    # comment\ndone: true\n",
     );
-    expect(written(text, ["subject", "contrast", "locus"], "x")).toBe(
-      "title: a\nstatus: posed\nsubject:\n    system: s # c\n    contrast:\n      locus: x\n    # comment\ndone: true\n",
+    expect(written(text, ["subject", "comparison", "axis"], "x")).toBe(
+      "title: a\nstatus: drafted\nsubject:\n    system: s # c\n    comparison:\n      axis: x\n    # comment\ndone: true\n",
     );
   });
 
   it("inserts an absent key before the following key when no preceding key is present", () => {
-    const text = "status: posed\nitems:\n  - symbol: s\n";
+    const text = "status: drafted\nitems:\n  - symbol: s\n";
     expect(written(text, ["items", 0, "name"], "text")).toBe(
-      "status: posed\nitems:\n  - name: text\n    symbol: s\n",
+      "status: drafted\nitems:\n  - name: text\n    symbol: s\n",
     );
   });
 
   it("inserts an absent key under an empty value, which becomes a mapping", () => {
     expect(
       written(
-        "title: a\nstatus: posed\nsubject: # later\ndone: true\n",
+        "title: a\nstatus: drafted\nsubject: # later\ndone: true\n",
         ["subject", "system"],
         "s",
       ),
-    ).toBe("title: a\nstatus: posed\nsubject: # later\n  system: s\ndone: true\n");
-    expect(written("title: a\nstatus: posed\nsubject: null\n", ["subject", "system"], "s")).toBe(
-      "title: a\nstatus: posed\nsubject:\n  system: s\n",
+    ).toBe("title: a\nstatus: drafted\nsubject: # later\n  system: s\ndone: true\n");
+    expect(written("title: a\nstatus: drafted\nsubject: null\n", ["subject", "system"], "s")).toBe(
+      "title: a\nstatus: drafted\nsubject:\n  system: s\n",
     );
   });
 
   it("inserts a multi-line value at an absent key as a literal block scalar", () => {
-    expect(written("title: a\nstatus: posed\n", ["note"], "a\nb\n")).toBe(
-      "title: a\nstatus: posed\nnote: |\n  a\n  b\n",
+    expect(written("title: a\nstatus: drafted\n", ["note"], "a\nb\n")).toBe(
+      "title: a\nstatus: drafted\nnote: |\n  a\n  b\n",
     );
   });
 
   it("inserts into a text without a final line break", () => {
-    expect(written("title: a\nstatus: posed", ["note"], "text")).toBe(
-      "title: a\nstatus: posed\nnote: text\n",
+    expect(written("title: a\nstatus: drafted", ["note"], "text")).toBe(
+      "title: a\nstatus: drafted\nnote: text\n",
     );
   });
 });
 
 describe("commit of a cleared value", () => {
   it("removes the key of a cleared optional field, and keeps its comment", () => {
-    expect(written("title: a\nstatus: posed\nnote: x # kept\ndone: true\n", ["note"], null)).toBe(
-      "title: a\nstatus: posed\n# kept\ndone: true\n",
+    expect(written("title: a\nstatus: drafted\nnote: x # kept\ndone: true\n", ["note"], null)).toBe(
+      "title: a\nstatus: drafted\n# kept\ndone: true\n",
     );
     expect(
-      written("title: a\nstatus: posed\nnote: |- # h\n  x\ndone: true\n", ["note"], null),
-    ).toBe("title: a\nstatus: posed\n# h\ndone: true\n");
+      written("title: a\nstatus: drafted\nnote: |- # h\n  x\ndone: true\n", ["note"], null),
+    ).toBe("title: a\nstatus: drafted\n# h\ndone: true\n");
   });
 
   it("removes the first key of a sequence item up to the next key", () => {
     expect(
-      written("status: posed\nitems:\n  - name: text\n    symbol: s\n", ["items", 0, "name"], null),
-    ).toBe("status: posed\nitems:\n  - symbol: s\n");
+      written(
+        "status: drafted\nitems:\n  - name: text\n    symbol: s\n",
+        ["items", 0, "name"],
+        null,
+      ),
+    ).toBe("status: drafted\nitems:\n  - symbol: s\n");
   });
 
   it("keeps the only key of a mapping, with an empty value", () => {
     expect(
-      written("title: a\nstatus: posed\nsubject:\n  system: s\n", ["subject", "system"], null),
-    ).toBe("title: a\nstatus: posed\nsubject:\n  system:\n");
+      written("title: a\nstatus: drafted\nsubject:\n  system: s\n", ["subject", "system"], null),
+    ).toBe("title: a\nstatus: drafted\nsubject:\n  system:\n");
   });
 
   it("writes the first unfilled value of the schema at a cleared required field", () => {
-    expect(written("title: a\nstatus: posed # c\n", ["status"], null)).toBe(
+    expect(written("title: a\nstatus: drafted # c\n", ["status"], null)).toBe(
       "title: a\nstatus: open # c\n",
     );
   });
@@ -273,8 +277,8 @@ describe("refused commits", () => {
   it("refuses a commit that the domain does not plan", () => {
     expect(
       commit(
-        "title: a\nstatus: posed\ncheck: {verdict: x, # kept\n  other: 1}\n",
-        ["check", "verdict"],
+        "title: a\nstatus: drafted\ncheck: {grade: x, # kept\n  other: 1}\n",
+        ["check", "grade"],
         null,
       ),
     ).toEqual({
@@ -284,9 +288,9 @@ describe("refused commits", () => {
   });
 
   it("refuses a new text that does not read back as the expected tree", () => {
-    const corrupting: DocumentEditor = { apply: (source) => source.replace("posed", "answered") };
+    const corrupting: DocumentEditor = { apply: (source) => source.replace("drafted", "settled") };
     const service = new CommitService(parser, corrupting, createValidation());
-    const text = "title: a\nstatus: posed\n";
+    const text = "title: a\nstatus: drafted\n";
     expect(service.commit(state(text), text, { path: ["title"], value: "b" })).toEqual({
       status: "refused",
       reason: UNCONFIRMED,
@@ -296,7 +300,7 @@ describe("refused commits", () => {
   it("refuses a new text that fails to parse", () => {
     const breaking: DocumentEditor = { apply: (source) => `${source}[` };
     const service = new CommitService(parser, breaking, createValidation());
-    const text = "title: a\nstatus: posed\n";
+    const text = "title: a\nstatus: drafted\n";
     expect(service.commit(state(text), text, { path: ["title"], value: "b" })).toEqual({
       status: "refused",
       reason: UNCONFIRMED,
@@ -304,7 +308,7 @@ describe("refused commits", () => {
   });
 
   it("rebuilds the form model from the written text", () => {
-    const result = commit("title: a\nstatus: posed\n", ["title"], "b");
+    const result = commit("title: a\nstatus: drafted\n", ["title"], "b");
     if (result.status !== "written") throw new Error("expected a written commit");
     const root = result.state.model.root;
     expect("children" in root && root.children[0]).toMatchObject({ id: "title", value: "b" });

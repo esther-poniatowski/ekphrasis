@@ -9,14 +9,14 @@ $defs:
   id:
     type: string
     pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
-    description: A stable kebab-case key, so that renaming a label leaves every reference valid.
+    description: A lowercase key whose words are joined by hyphens.
   label:
     type: string
-    pattern: '^\S(?:[^\n]*[^.\s])?$'
+    pattern: '^\S(?:[^\n]*\S)?$'
     description: >-
-      A plain-text name on one line, without surrounding spaces and without a final
-      period.
-  gloss:
+      A name written on one line, which opens and ends on a character other than a
+      space.
+  meaning:
     type: string
-    pattern: '^(?![^\n]*(?<!\be\.g)\.\s+[A-Z])[^\n]*[^.\s]$'
-    description: A single sentence on one line, closing without a period.
+    pattern: '^(?![^\n]*(?<!\bno)\.\s+[A-Z])[^\n]*\S$'
+    description: One line of text, holding no second sentence.
