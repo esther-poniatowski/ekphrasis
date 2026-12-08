@@ -5,8 +5,8 @@
  * the field of the condition `when`).
  *
  * The two paths expand jointly: a wildcard of the prefix that both paths share binds the same
- * item in both, so `foils[*].symbol` and `foils[*].name` relate the symbol and the name of each
- * foil. After that prefix, a wildcard is admitted in the subject path only.
+ * item in both, so `baselines[*].symbol` and `baselines[*].name` relate the symbol and the name * of each
+ baseline. After that prefix, a wildcard is admitted in the subject path only.
  */
 import { jsonEquals, type JsonValue } from "../../schema/json";
 import { commonPrefixLength, hasWildcard } from "../instance-data";

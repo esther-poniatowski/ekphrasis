@@ -1,6 +1,6 @@
 /**
  * Paths of files inside a vault: relative to the vault root, separated by `/`, without a leading
- * separator (e.g. `records/question.yml`).
+ * separator (e.g. `records/trial.yml`).
  *
  * Both instances and schemas name other files by paths relative to their own folder (a modeline,
  * a `$ref`), so the resolution below is shared by the binding and the schema modules.

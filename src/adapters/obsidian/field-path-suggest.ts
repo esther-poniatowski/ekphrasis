@@ -1,6 +1,6 @@
 /**
  * Suggestions of field paths after the hash sign of a Markdown link to a YAML file, as in
- * `[aim](questions/intermittency.yml#`, as Obsidian suggests the headings of a note.
+ * `[purpose](trials/oscillation.yml#`, as Obsidian suggests the headings of a note.
  *
  * The path of the link resolves from the note being edited, as Obsidian resolves it. The fields
  * proposed are those of the form of the target instance, built from its text and its schema. A

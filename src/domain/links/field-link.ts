@@ -3,15 +3,15 @@
  * of a form, as the specification of links states.
  *
  * A link by path names the file of the instance, then the field path after a hash sign, as a
- * Markdown link (`[aim](questions/intermittency.yml#task.epistemic_aim)`) or as a wikilink
- * (`[[intermittency.yml#task.epistemic_aim]]`). A link by identifier names the record by the value
+ * Markdown link (`[purpose](trials/oscillation.yml#task.purpose)`) or as a wikilink
+ * (`[[oscillation.yml#task.purpose]]`). A link by identifier names the record by the value
  * of its identifier, in a URI of Obsidian handled by ekphrasis
- * (`obsidian://ekphrasis?id=quest.pendulum.sustained-oscillation&field=task.epistemic_aim`), as
+ * (`obsidian://ekphrasis?id=item.pendulum.sustained-oscillation&field=task.purpose`), as
  * the decision on record identifiers records. A link without a field path designates the root of
  * the instance.
  *
  * A wikilink ends at its first `]]`, as in Obsidian, so a wikilink whose field path ends with a
- * bracket needs a displayed text, as `[[q.yml#foils[1]|turbulent]]`.
+ * bracket needs a displayed text, as `[[q.yml#baselines[1]|turbulent]]`.
  *
  * The parser does not decide whether the path of a link reaches a YAML file: a link by path to a
  * note, such as `[[note#Heading]]`, parses as well, and the caller interprets the result only once
@@ -72,7 +72,7 @@ export function parseFieldLink(text: string): FieldLink | null {
 
 /**
  * Parses the link text of an internal link, as Obsidian passes it once decoded: a path, then a
- * field path after the first hash sign, such as `questions/intermittency.yml#task.epistemic_aim`.
+ * field path after the first hash sign, such as `trials/oscillation.yml#task.purpose`.
  *
  * @throws FieldLinkError When the field path is malformed.
  */
@@ -85,7 +85,7 @@ export function fieldLinkOfLinktext(linktext: string): FieldLink {
 
 /**
  * Field path of a subpath, the empty text or a hash sign followed by a field path, such as
- * `#task.epistemic_aim`; the empty subpath designates the root.
+ * `#task.purpose`; the empty subpath designates the root.
  *
  * @throws FieldLinkError When the subpath is a bare hash sign, or holds a malformed field path.
  */

@@ -120,7 +120,7 @@ export class EkphrasisSettingTab extends PluginSettingTab {
       area.inputEl.rows = 8;
       return area
         .setPlaceholder(
-          '[{"profile":"project-workflow","version":1,"nodeKinds":{"question":{"icon":"circle-help"}}}]',
+          '[{"profile":"lab-workflow","version":1,"nodeKinds":{"task":{"icon":"circle-help"}}}]',
         )
         .setValue(JSON.stringify(this.host.settings.graphPresentationOverrides, null, 2))
         .onChange((value) => {

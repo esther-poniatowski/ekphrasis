@@ -1,6 +1,6 @@
 /**
  * Completion of field links: the field path typed after the hash sign of a Markdown link to a
- * YAML file, as in `[aim](questions/intermittency.yml#task.`, and the field paths of the target
+ * YAML file, as in `[purpose](trials/oscillation.yml#task.`, and the field paths of the target
  * instance that complete it, as the specification of links states.
  *
  * Only Markdown links are completed: in a wikilink, the suggestion of headings of Obsidian takes
@@ -22,7 +22,7 @@ export interface SubpathQuery {
   readonly query: string;
   /** Offset, in the text given, of the first character after the hash sign. */
   readonly start: number;
-  /** Whether the destination opens with an angle bracket, as in `[aim](<my records/q.yml#`. */
+  /** Whether the destination opens with an angle bracket, as in `[purpose](<my records/q.yml#`. */
   readonly angled: boolean;
 }
 

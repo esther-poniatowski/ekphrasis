@@ -473,7 +473,7 @@ export function GraphSection(props: ControlProps<MappingField>): JSX.Element {
           >
             <span id={keyboardInstructionsId} class="ekphrasis-visually-hidden">
               Use the arrow keys to move between visible nodes. Home moves to the first node and End
-              to the last. Enter or Space focuses the inquiry on the current node.
+              to the last. Enter or Space focuses the graph on the current node.
             </span>
             <span
               class="ekphrasis-visually-hidden"

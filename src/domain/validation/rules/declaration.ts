@@ -62,7 +62,7 @@ export interface Finding {
 export interface Constraint {
   readonly path: YamlPath;
   readonly effect: "required" | "forbidden";
-  /** Statement of the condition that holds, such as "`aim` equals `description`". */
+  /** Statement of the condition that holds, such as "`purpose` equals `description`". */
   readonly condition: string;
 }
 

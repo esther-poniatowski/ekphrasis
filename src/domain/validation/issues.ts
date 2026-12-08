@@ -37,7 +37,7 @@ export interface Issue {
  * holds no copy of its rules or of the names of its properties.
  */
 export interface IssueOrigin {
-  /** Identifier of the rule of the tool, such as `vocabulary/unresolved`. */
+  /** Identifier of the rule of the tool, such as `lab/example-rule`. */
   readonly rule?: string;
   /** File named by the tool, as it wrote the path. */
   readonly sourceFile?: string;
