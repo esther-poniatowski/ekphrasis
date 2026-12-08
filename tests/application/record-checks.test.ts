@@ -40,7 +40,7 @@ describe("record checks", () => {
   it("still warns on a record that no binding source reaches", async () => {
     const checks = await recordChecks(
       {
-        path: "notes/project.yml",
+        path: "notes/unit.yml",
         text: "id: x\n",
         state: { status: "unbound", schemaPaths: [] },
       },

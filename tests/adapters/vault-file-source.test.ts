@@ -30,7 +30,7 @@ describe("reading text from the Obsidian vault", () => {
       text: "indexed",
     });
 
-    await expect(new VaultFileSource(vault).read("records/project.yml")).resolves.toBe("indexed");
+    await expect(new VaultFileSource(vault).read("records/unit.yml")).resolves.toBe("indexed");
     expect(cachedRead).toHaveBeenCalledWith(indexed);
     expect(adapterExists).not.toHaveBeenCalled();
     expect(adapterRead).not.toHaveBeenCalled();
@@ -40,12 +40,9 @@ describe("reading text from the Obsidian vault", () => {
     const { vault, adapterRead } = vaultWith({ adapterExists: true, text: "schema" });
 
     await expect(
-      new VaultFileSource(vault).readSchema(
-        ".kleisis/resources/consumer/project.schema.yaml",
-        true,
-      ),
+      new VaultFileSource(vault).readSchema(".kleisis/resources/consumer/unit.schema.yaml", true),
     ).resolves.toBe("schema");
-    expect(adapterRead).toHaveBeenCalledWith(".kleisis/resources/consumer/project.schema.yaml");
+    expect(adapterRead).toHaveBeenCalledWith(".kleisis/resources/consumer/unit.schema.yaml");
   });
 
   it("reads exact admitted paths in a child project's hidden resources", async () => {

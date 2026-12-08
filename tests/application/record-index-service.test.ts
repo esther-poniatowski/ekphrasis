@@ -80,15 +80,15 @@ describe("RecordIndexService", () => {
   it("indexes the identifier at the field that the bound schema declares", async () => {
     const vault = {
       "s/record.schema.yaml": RECORD_SCHEMA,
-      "s/project.schema.yaml": NESTED_SCHEMA,
+      "s/unit.schema.yaml": NESTED_SCHEMA,
       "q/a.yml": `${MODELINE("../s/record.schema.yaml")}id: item.a\n`,
-      "p/b.yml": `${MODELINE("../s/project.schema.yaml")}identity:\n  id: project-b\nid: other\n`,
+      "p/b.yml": `${MODELINE("../s/unit.schema.yaml")}identity:\n  id: unit-b\nid: other\n`,
     };
     const index = service(vault);
     await index.rebuild(["q/a.yml", "p/b.yml"]);
 
     expect(pathOf(index, "item.a")).toBe("q/a.yml");
-    expect(pathOf(index, "project-b")).toBe("p/b.yml");
+    expect(pathOf(index, "unit-b")).toBe("p/b.yml");
     expect(pathOf(index, "other")).toBe("unknown");
   });
 
@@ -133,9 +133,9 @@ describe("RecordIndexService", () => {
   it("reports an identifier held by two records as a duplicate", async () => {
     const vault = {
       "record.schema.yaml": RECORD_SCHEMA,
-      "project.schema.yaml": NESTED_SCHEMA,
+      "unit.schema.yaml": NESTED_SCHEMA,
       "a.yml": `${MODELINE("record.schema.yaml")}id: core\n`,
-      "b.yml": `${MODELINE("project.schema.yaml")}identity: { id: core }\n`,
+      "b.yml": `${MODELINE("unit.schema.yaml")}identity: { id: core }\n`,
     };
     const index = service(vault);
     await index.rebuild(["b.yml", "a.yml"]);
@@ -165,7 +165,7 @@ describe("RecordIndexService", () => {
       },
     ]);
 
-    vault["b.yml"] = `${MODELINE("project.schema.yaml")}identity: { id: core-b }\n`;
+    vault["b.yml"] = `${MODELINE("unit.schema.yaml")}identity: { id: core-b }\n`;
     await index.indexFile("b.yml");
     expect(await index.indexProblems()).toEqual([]);
   });
