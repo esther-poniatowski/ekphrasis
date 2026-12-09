@@ -4,6 +4,12 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+## [0.5.0] - tag 0.5.0
+Tagger: semantic-release <semantic-release>
+
+0.5.0
+2026-12-09
+
 ### Added
 
 - Forms show an **Open** action beside logical targets in fields and table rows. The action opens the record and focuses the named unit when present. Schemas can set the label through `x-target-link-label`.
