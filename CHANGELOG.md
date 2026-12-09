@@ -4,11 +4,7 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
-## [0.5.0] - tag 0.5.0
-Tagger: semantic-release <semantic-release>
-
-0.5.0
-2026-12-09
+## [0.5.0] - 2026-12-09
 
 ### Added
 
