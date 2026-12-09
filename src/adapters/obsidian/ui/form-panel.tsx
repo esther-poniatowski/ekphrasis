@@ -22,6 +22,7 @@ import {
   DEFAULT_BINDING_KEY,
   fieldChain,
   IssueIndex,
+  type JsonValue,
   type Commit,
   type SchemaBinding,
   type SchemaIssue,
@@ -67,6 +68,7 @@ export interface FormPanelProps {
   readonly references: ReferenceLookup;
   /** Files of the records of the vault that a logical target names. */
   readonly targets: TargetLookup;
+  readonly loadCompositionSource?: (link: string) => Promise<JsonValue>;
   /** Safe vault-local visual overrides for producer graph-presentation profiles. */
   readonly graphPresentationOverrides: readonly GraphPresentationOverride[];
   /** Root property through which a record names its contract, `_schema` when absent. */
@@ -183,6 +185,7 @@ function EditableForm({
   paintIcon,
   references,
   targets,
+  loadCompositionSource,
   graphPresentationOverrides,
   reveal,
 }: FormPanelProps & {
@@ -216,6 +219,7 @@ function EditableForm({
         paintIcon,
         references,
         targets,
+        ...(loadCompositionSource === undefined ? {} : { loadCompositionSource }),
         graphPresentationOverrides,
         reveal: revealField,
       }}

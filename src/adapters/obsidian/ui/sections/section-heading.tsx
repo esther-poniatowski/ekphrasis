@@ -12,6 +12,7 @@ import type { Field } from "../../../../domain";
 import { FieldHelp, guidanceOf } from "../field-help";
 import { FieldLabel, type LockDisclosure } from "../field-label";
 import { useFormContext } from "../form-context";
+import { LogicalTargetLink } from "../logical-target-link";
 import { IssueCount } from "../issue-list";
 
 /** Folded state of the section of `field`, with the action toggling it. */
@@ -59,6 +60,7 @@ export function SectionHeading({
         <FieldLabel field={field} disclosure={disclosure} />
         <div class="ekphrasis-group-tail">
           <IssueCount count={issues.countWithin(field.path)} mark={issues.markWithin(field.path)} />
+          <LogicalTargetLink field={field} />
           {actions}
         </div>
       </div>

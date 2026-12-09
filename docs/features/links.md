@@ -65,6 +65,10 @@ The index follows the changes of the vault and of the settings:
 
 The same reading keeps the value of each record bound through its binding key, under its logical contract. A field of kind [`reference`](field-kinds.md#^reference-kind) reads from it the entries that it may name. The same index also resolves the logical target held by the [link of a graph node](field-kinds.md#^graph-node-link).
 
+A form field whose schema references the logical target of Anagraphe displays its keys and a link to the target. Open a record from the link beside the field or table row. If the target names a unit, the link opens the record and focuses that field. A target that cannot resolve shows why the link is unavailable.
+
+The link displays **Open** by default. Set `x-target-link-label` on the target field's schema to use a label such as **Open message**.
+
 An identifier declared by several files is ambiguous: a link to it opens no file, and a notice lists the files. Files of different record types can also declare the same identifier. A link to an unknown identifier also leaves every file closed, and a notice names that identifier, with the invalid record registry when the index follows no retired identifier. A link to an identifier that the record registry retires opens the record of its successor. The index is built once Obsidian has loaded the vault, so a link by identifier followed while Obsidian starts waits for that build.
 
 ## Problems of the index

@@ -248,6 +248,10 @@ class FormModelBuilder {
     return {
       ...this.base(site, mapping !== null || this.isUnfilledScalar(site.node)),
       kind,
+      ...(schema?.compositionDeclaration
+        ? { compositionDeclaration: schema.compositionDeclaration }
+        : {}),
+      ...(schema?.isLogicalTarget ? { logicalTarget: { label: schema.targetLinkLabel } } : {}),
       children,
       extraEntries,
       alternatives: alternatives.map((alternative) => alternative.title),

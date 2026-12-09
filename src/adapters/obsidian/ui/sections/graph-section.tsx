@@ -10,7 +10,7 @@
 import { readTarget } from "@anagraphe/read";
 import { useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { JSX } from "preact";
-import type { TargetDestination, TargetLookup } from "../../../../application";
+import type { TargetLookup } from "../../../../application";
 import {
   instanceValue,
   isScalarKind,
@@ -26,6 +26,7 @@ import { LockNote, useLockDisclosure } from "../field-label";
 import { useFormContext } from "../form-context";
 import { Icon, type IconPainter } from "../icon";
 import { IssueList } from "../issue-list";
+import { destinationLink, type TargetLink as NodeLink } from "../logical-target-link";
 import { GroupSection } from "./group-section";
 import {
   graphNavigationOrder,
@@ -53,15 +54,6 @@ import {
 } from "./graph-presentation";
 import type { ValueRenderer } from "../rendering/value-renderer";
 import { SectionHeading, useFold } from "./section-heading";
-
-/**
- * Link of a node: a destination followed from its label, or the reason why a logical target
- * leads to no file of the vault: it names another repository, whose records the vault does not
- * hold, or it resolves to no single record of the vault.
- */
-type NodeLink =
-  | { readonly status: "link"; readonly href: string }
-  | { readonly status: "unverified" | "unresolved"; readonly reason: string };
 
 interface DisplayNode {
   readonly field: MappingField;
@@ -1137,49 +1129,6 @@ function nodeLink(item: MappingField, targets: TargetLookup): NodeLink | null {
   }
   const destination = targets(reading.target);
   return destination === null ? null : destinationLink(destination);
-}
-
-/** Link of a node whose logical target leads to `destination`. */
-function destinationLink(destination: TargetDestination): NodeLink {
-  switch (destination.status) {
-    case "found":
-      return { status: "link", href: `${destination.path}${destination.subpath}` };
-    case "unverified":
-      return {
-        status: "unverified",
-        reason: `The target names the repository ${destination.repository}, whose records the vault does not hold, so it is not verified.`,
-      };
-    case "repository":
-      return { status: "unresolved", reason: "The target names the vault itself, and no record." };
-    case "duplicate":
-      return {
-        status: "unresolved",
-        reason: `The identifier ${destination.identifier} is declared by several files: ${destination.paths.join(", ")}.`,
-      };
-    case "unknown":
-      return {
-        status: "unresolved",
-        reason:
-          destination.cause === undefined
-            ? `No record of the vault declares the identifier ${destination.identifier}.`
-            : `No record of the vault declares the identifier ${destination.identifier}, and ${destination.cause}.`,
-      };
-    case "retired":
-      return {
-        status: "unresolved",
-        reason: `The identifier ${destination.identifier} is retired, and no record of the vault holds its successor.`,
-      };
-    case "unknown-unit":
-      return {
-        status: "unresolved",
-        reason: `The record ${destination.path} holds no unit ${destination.unit}.`,
-      };
-    case "ambiguous-unit":
-      return {
-        status: "unresolved",
-        reason: `The record ${destination.path} holds several units ${destination.unit}.`,
-      };
-  }
 }
 
 /**

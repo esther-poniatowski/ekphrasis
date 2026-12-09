@@ -8,6 +8,7 @@ import type { JSX } from "preact";
 import type { ConstraintIndex, Field, MappingField, YamlPath } from "../../../../domain";
 import { FieldView } from "../field-view";
 import { useFormContext } from "../form-context";
+import { CompositionSection } from "./composition-section";
 import { ExtraEntries } from "./extra-entries";
 import { ActionButton } from "./item-actions";
 
@@ -36,27 +37,45 @@ export function FieldList({
   );
   return (
     <>
-      {displayed.map((child) => (
-        <FieldView
-          key={child.id}
-          field={child}
-          actions={
-            readOnly ? null : isOptionalDraft(child, optionalFields.isShown(child.uid)) ? (
-              <ActionButton
-                label={`Discard ${child.label}`}
-                symbol="✕"
-                onClick={() => optionalFields.hide(child.uid)}
-              />
-            ) : isRemovable(child, constraints) ? (
-              <ActionButton
-                label={`Remove ${child.label}`}
-                symbol="✕"
-                onClick={() => remove(child)}
-              />
-            ) : null
-          }
-        />
-      ))}
+      {displayed.map((child) => {
+        const raw = (
+          <FieldView
+            key={child.id}
+            field={child}
+            actions={
+              readOnly ? null : isOptionalDraft(child, optionalFields.isShown(child.uid)) ? (
+                <ActionButton
+                  label={`Discard ${child.label}`}
+                  symbol="✕"
+                  onClick={() => optionalFields.hide(child.uid)}
+                />
+              ) : isRemovable(child, constraints) ? (
+                <ActionButton
+                  label={`Remove ${child.label}`}
+                  symbol="✕"
+                  onClick={() => remove(child)}
+                />
+              ) : null
+            }
+          />
+        );
+        const declaration = field.compositionDeclaration;
+        return declaration &&
+          child.path.at(-1) === declaration.values &&
+          "items" in child &&
+          child.mismatch === null ? (
+          <CompositionSection
+            key={child.id}
+            parent={field}
+            field={child}
+            declaration={declaration}
+            readOnly={readOnly}
+            raw={raw}
+          />
+        ) : (
+          raw
+        );
+      })}
       {!readOnly && available.length > 0 && (
         <OptionalFieldAdder parent={field} fields={available} onChoose={reveal} />
       )}

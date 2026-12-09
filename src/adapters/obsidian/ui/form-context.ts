@@ -13,7 +13,14 @@ import type {
   ReferenceLookup,
   TargetLookup,
 } from "../../../application";
-import type { Commit, ConstraintIndex, IssueIndex, ScalarValue, YamlPath } from "../../../domain";
+import type {
+  JsonValue,
+  Commit,
+  ConstraintIndex,
+  IssueIndex,
+  ScalarValue,
+  YamlPath,
+} from "../../../domain";
 import type { ControlRegistry } from "./control-registry";
 import type { FoldState } from "./fold-state";
 import type { HelpState } from "./help-state";
@@ -65,6 +72,7 @@ export interface FormContextValue {
   readonly references: ReferenceLookup;
   /** Files of the records of the vault that a logical target names. */
   readonly targets: TargetLookup;
+  readonly loadCompositionSource?: (link: string) => Promise<JsonValue>;
   /** Safe vault-local visual overrides for producer graph-presentation profiles. */
   readonly graphPresentationOverrides: readonly GraphPresentationOverride[];
   /** Moves the form to the field at `path`, unfolding the sections containing it. */

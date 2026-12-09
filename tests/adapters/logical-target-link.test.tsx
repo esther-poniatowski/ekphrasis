@@ -1,0 +1,106 @@
+// @vitest-environment happy-dom
+import { ADDRESSING_ID, TARGET_REFERENCE } from "@anagraphe/read";
+import { cleanup, fireEvent, within } from "@testing-library/preact";
+import { afterEach, expect, it } from "vitest";
+import type { TargetLookup } from "../../src/application";
+import { MemoryFileSource } from "../support/fixture-vault";
+import { renderForm } from "../support/rendered-form";
+
+const SCHEMA = [
+  "type: object",
+  "properties:",
+  "  entries:",
+  "    type: array",
+  "    items:",
+  "      allOf:",
+  "        - $ref: '" + TARGET_REFERENCE + "'",
+  "      required: [id]",
+  "  source: { $ref: '" + TARGET_REFERENCE + "', x-target-link-label: Open message }",
+  "  ordinary:",
+  "    type: object",
+  "    properties: { id: { type: string } }",
+].join("\n");
+const ADDRESSING = JSON.stringify({
+  $id: ADDRESSING_ID,
+  $defs: {
+    target: {
+      type: "object",
+      properties: {
+        repository: { type: "string" },
+        id: { type: "string" },
+        unit: { type: "string" },
+      },
+    },
+  },
+});
+const TEXT = [
+  "entries:",
+  "  - { id: call }",
+  "  - { id: call, unit: estimate-variance }",
+  "  - { id: call, unit: absent }",
+  "source: { id: call, unit: estimate-variance }",
+  "ordinary: { id: call }",
+  "",
+].join("\n");
+const targets: TargetLookup = (target) => {
+  const path = "conversations/call.yml";
+  if (target.unit === "absent") return { status: "unknown-unit", path, unit: target.unit };
+  return { status: "found", path, subpath: target.unit === undefined ? "" : "#moves[27]" };
+};
+
+afterEach(cleanup);
+
+function show(lookup: TargetLookup) {
+  return renderForm(
+    new MemoryFileSource({
+      "thread.schema.yml": SCHEMA,
+      "addressing.schema.yml": ADDRESSING,
+      "registry.yml":
+        "schema_version: 2\nschemas: {}\nresources:\n  '" +
+        ADDRESSING_ID +
+        "': addressing.schema.yml\n",
+    }),
+    [{ pattern: "*.yml", schema: "thread.schema.yml" }],
+    "thread.yml",
+    TEXT,
+    true,
+    { schemaRegistry: "registry.yml" },
+    null,
+    () => null,
+    lookup,
+  );
+}
+
+it("follows a record and a move from table rows without editing YAML", async () => {
+  const { container, follows, session } = await show(targets);
+  const table = within(container as HTMLElement).getByRole("table");
+
+  const record = within(table).getByRole("link", { name: "Open · record call" });
+  expect(record.textContent).toBe("Open");
+  fireEvent.click(record);
+  fireEvent.click(
+    within(table).getByRole("link", { name: "Open · unit estimate-variance in call" }),
+    { metaKey: true },
+  );
+
+  expect(follows).toEqual([
+    { href: "conversations/call.yml", newLeaf: false },
+    { href: "conversations/call.yml#moves[27]", newLeaf: true },
+  ]);
+  expect(session.text).toBe(TEXT);
+});
+
+it("links a target in a group and reports an unresolved unit without opening it", async () => {
+  const { container, follows } = await show(targets);
+  const table = within(container as HTMLElement).getByRole("table");
+  expect(
+    within(table).getByLabelText("The record conversations/call.yml holds no unit absent."),
+  ).toBeTruthy();
+  expect(within(table).getAllByRole("link")).toHaveLength(2);
+  const source = container.querySelector('[data-path="source"]') as HTMLElement;
+  const link = within(source).getByRole("link", { name: /Open message · unit estimate/ });
+  expect(link.textContent).toBe("Open message");
+  fireEvent.click(link);
+  expect(follows).toEqual([{ href: "conversations/call.yml#moves[27]", newLeaf: false }]);
+  expect(container.querySelector('[data-path="ordinary"] a')).toBeNull();
+});

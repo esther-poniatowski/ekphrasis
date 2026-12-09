@@ -47,7 +47,13 @@ import {
 } from "../../infrastructure";
 import { LINK_ACTION } from "../../domain";
 import { COMMANDS, registerCommands } from "./commands";
-import { INSTANCE_VIEW_TYPE, OUTLINE_VIEW_TYPE, YAML_EXTENSIONS } from "./constants";
+import { instanceValue, parseFieldLink } from "../../domain";
+import {
+  INSTANCE_VIEW_TYPE,
+  isYamlExtension,
+  OUTLINE_VIEW_TYPE,
+  YAML_EXTENSIONS,
+} from "./constants";
 import { refusalNotice, registerExtensions } from "./extension-registration";
 import { FieldLinkOpener } from "./field-link-opener";
 import { FieldPathSuggest } from "./field-path-suggest";
@@ -206,6 +212,17 @@ export default class EkphrasisPlugin extends Plugin implements SettingsHost {
           outline,
           references,
           targets,
+          loadCompositionSource: async (written, from) => {
+            const link = parseFieldLink(written);
+            if (link?.target.kind !== "path" || link.field.length !== 0 || !link.target.linkpath) {
+              throw new Error("Choose a link to a YAML template in this vault.");
+            }
+            const file = this.app.metadataCache.getFirstLinkpathDest(link.target.linkpath, from);
+            if (file === null || !isYamlExtension(file.extension)) {
+              throw new Error("The linked YAML template could not be found.");
+            }
+            return instanceValue(parser.parse(await this.app.vault.cachedRead(file)));
+          },
           followUri: (uri, newLeaf) => links.followUri(uri, newLeaf),
         }),
     );

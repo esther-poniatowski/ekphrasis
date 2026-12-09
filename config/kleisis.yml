@@ -15,7 +15,9 @@ keywords:
   x-list-layout: the initial layout of a field of kind list, compact or expanded
   x-tree-role: the presentation role of a scalar property of an item of kind tree
   x-rules: the rules checked on a field, or on the root, beside the standard keywords
+  x-composition: the template and value fields used to compose copyable text
   x-collapsed: whether a group or a collection is folded when the form opens
+  x-target-link-label: the visible label of the action that opens a logical target
   x-align: the alignment of a formula in its control or its cell
   x-image-width: the width of each image of a field of kind image
   x-unfilled: the values counted as unfilled beside the null value, at the root

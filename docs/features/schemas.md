@@ -31,6 +31,20 @@ The form follows the schema structure. Each property of an object schema becomes
 
 ^field-keywords
 
+## Text composition
+
+Add `x-composition` to an object schema to present named writing fields beside a linked YAML template. The declaration specifies the source field, the stored value list, and how the template describes its text and slots.
+
+| Keys | Meaning |
+| --- | --- |
+| `source`, `values` | sibling fields holding the link to the YAML template and the list of supplied values |
+| `valueId`, `valueText` | keys holding a slot identifier and its supplied text in a value-list item |
+| `text`, `opening`, `closing`, `slots` | JSON Pointers in the linked template to the output pattern, its delimiters, and the slot declarations |
+| `slotId`, `slotRequired`, `slotDescription` | JSON Pointers in a slot declaration to its identifier, required flag, and instructions |
+| `copyLabel` | label of the action that copies the assembled text |
+
+The form orders the fields by their first appearance in the output, followed by any other declared slots. A blank optional slot leaves no text. A blank optional slot on its own line also drops that line and one following blank line. The copy action checks the required slots used by the output and substitutes values literally. **Show raw values** opens the standard list editor.
+
 ## Composition
 
 A schema can compose other schemas through `$ref` and through the subschemas of `allOf`, so that a project narrows the schema of a tool without copying it. The root schema below composes a base by its absolute `$id`, narrows the open field `role` of the base, and fixes its own contract:

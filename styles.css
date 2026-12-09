@@ -266,6 +266,11 @@ ul.ekphrasis-path-messages,
   margin-left: auto;
 }
 
+.ekphrasis-field-label > .ekphrasis-composition-copy {
+  flex: none;
+  margin-inline-start: auto;
+}
+
 .ekphrasis-field-content {
   position: relative;
   min-width: 0;

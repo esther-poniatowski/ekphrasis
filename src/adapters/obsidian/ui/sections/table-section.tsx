@@ -21,6 +21,7 @@ import { FieldHelp, guidanceOf, HelpButton, hasGuidance, type Guidance } from ".
 import { DisabledNote, forbidsItself, useDisabling } from "../disabled-note";
 import { LockNote, useLockDisclosure } from "../field-label";
 import { FieldView } from "../field-view";
+import { LogicalTargetLink } from "../logical-target-link";
 import { useFormContext } from "../form-context";
 import { columnHelpKey } from "../help-state";
 import { fieldMark, IssueList } from "../issue-list";
@@ -272,6 +273,7 @@ function TableRow({
         </td>
       ))}
       <td class="ekphrasis-table-actions">
+        <LogicalTargetLink field={row} />
         {actions}
         {error !== null && (
           <div class="ekphrasis-commit-error" role="alert">

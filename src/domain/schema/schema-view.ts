@@ -21,6 +21,8 @@
  * folder. A property declared by several layers becomes one view of the conjunction of its
  * declarations, nearest first.
  */
+import { readComposition, type CompositionDeclaration } from "../form/composition";
+import { TARGET_REFERENCE } from "@anagraphe/read";
 import { isJsonObject, isJsonScalar, jsonEquals, type JsonScalar, type JsonValue } from "./json";
 import type { Composition, LocatedSchema, SchemaLayer, SchemaSet } from "./schema-set";
 
@@ -65,6 +67,16 @@ export class SchemaView {
     return this.composition.rejectsAll;
   }
 
+  /** Whether this field composes the logical target of Anagraphe. */
+  get isLogicalTarget(): boolean {
+    return this.composition.layers.some((layer) => layer.written["$ref"] === TARGET_REFERENCE);
+  }
+
+  /** Label declared by the consumer for the action that opens this target. */
+  get targetLinkLabel(): string | null {
+    return this.string("x-target-link-label")?.trim() || null;
+  }
+
   /**
    * One view per layer of the composition, nearest first, each reading the keywords of its layer
    * alone. A merge that keeps the provenance of each declaration, such as the intersection of
@@ -79,6 +91,10 @@ export class SchemaView {
           rejectsAll: false,
         }),
     );
+  }
+
+  get compositionDeclaration(): CompositionDeclaration | null {
+    return readComposition(this.keyword("x-composition")?.value);
   }
 
   // --- Annotations -------------------------------------------------------------------------------

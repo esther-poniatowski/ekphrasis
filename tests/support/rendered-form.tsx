@@ -20,7 +20,7 @@ import {
 import { createDefaultRegistry } from "../../src/adapters/obsidian/ui/default-registry";
 import { FoldState } from "../../src/adapters/obsidian/ui/fold-state";
 import type { LossRequest } from "../../src/adapters/obsidian/ui/form-context";
-import { FormPanel } from "../../src/adapters/obsidian/ui/form-panel";
+import { FormPanel, type FormPanelProps } from "../../src/adapters/obsidian/ui/form-panel";
 import { HelpState } from "../../src/adapters/obsidian/ui/help-state";
 import { NO_ICONS } from "../../src/adapters/obsidian/ui/icon";
 import { OptionalFieldState } from "../../src/adapters/obsidian/ui/optional-field-state";
@@ -66,6 +66,7 @@ export async function renderForm(
   checkers: CustomCheckerService | null = null,
   references: ReferenceLookup = () => null,
   targets: TargetLookup = () => null,
+  loadCompositionSource?: FormPanelProps["loadCompositionSource"],
 ): Promise<RenderedForm> {
   const parser = new YamlDocumentParser();
   const current = (): EkphrasisSettings => ({ ...DEFAULT_SETTINGS, pathRules: rules, ...settings });
@@ -113,6 +114,7 @@ export async function renderForm(
       paintIcon={NO_ICONS}
       references={references}
       targets={targets}
+      {...(loadCompositionSource === undefined ? {} : { loadCompositionSource })}
       graphPresentationOverrides={current().graphPresentationOverrides}
       reveal={(path) => reveals.push(path)}
       onOpenSource={() => undefined}

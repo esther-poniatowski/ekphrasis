@@ -5,6 +5,7 @@
  * The model is plain data computed by a pure function, so the controls, the issues and the
  * outline refer to one field through the same path, and unit tests build it without Obsidian.
  */
+import type { CompositionDeclaration } from "./composition";
 import type { EntryReference } from "../links/entry-reference";
 import type { ScalarValue, YamlNode, YamlPath } from "../model";
 import type { JsonValue } from "../schema/json";
@@ -101,6 +102,9 @@ export interface ScalarField extends FieldBase {
 
 export interface MappingField extends FieldBase {
   readonly kind: MappingKind;
+  readonly compositionDeclaration?: CompositionDeclaration;
+  /** The schema declares this mapping as a logical target of Anagraphe. */
+  readonly logicalTarget?: { readonly label: string | null };
   /** Declared properties in the order of the schema, then the keys admitted by a pattern. */
   readonly children: readonly Field[];
   /** Keys of the instance that no subschema describes, in the order of the file. */
