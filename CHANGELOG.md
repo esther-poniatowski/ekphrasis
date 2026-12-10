@@ -4,6 +4,8 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-10
+
 ### Changed
 
 - The field path of a validator error is converted by `fromPointer` of `@anagraphe/read`, and a JSON Pointer of a `$ref` or of `x-composition` is read through `pointerTokens`. The local decoders are removed, and `pathOfPointer` leaves the domain. A pointer holding an invalid escape, such as `~2`, now designates nothing instead of a key spelled with the escape.
