@@ -4,6 +4,10 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+### Changed
+
+- The lint check of the layers fails on an import of an outer layer through its barrel, such as `../application`, and admits in the domain and application layers only the libraries that `docs/architecture/layers.md` lists, so a Node built-in or another library there fails too. The test `tests/toolchain/layer-rule.test.ts` plants one import of each forbidden kind.
+
 ## [0.5.0] - 2026-12-09
 
 ### Added

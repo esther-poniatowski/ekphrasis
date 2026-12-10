@@ -7,16 +7,16 @@ aliases:
 ---
 # Layers and dependency rule
 
-Four layers divide the source code of ekphrasis, and each layer depends only on the layers closer to the domain. The domain layer depends on no host application, and on one library only: the read package `@anagraphe/read` of Anagraphe, which owns the grammar of field paths, logical targets and record identifiers. The form model and the text of each commit are computed in the domain, so unit tests cover them outside Obsidian. From the domain outward, the four layers are the following:
+Four layers divide the source code of ekphrasis, and each layer depends only on the layers closer to the domain. The domain layer depends on no host application, and on two libraries only, the pure readers of formats that other tools own: the read package `@anagraphe/read` of Anagraphe, which owns the grammar of field paths, logical targets and record identifiers, and the registry package `@kleisis/registry` of Kleisis, which owns the grammar of contract identifiers. The form model and the text of each commit are computed in the domain, so unit tests cover them outside Obsidian. From the domain outward, the four layers are the following:
 
 | Layer | Folder | Responsibility | Admitted dependencies |
 | --- | --- | --- | --- |
-| Domain | `src/domain/` | Form model built from a schema and an instance, field kinds, matching of field paths against an instance, field links, unfilled values, predefined checkers, issues, scalar styles and text of an edited node | `@anagraphe/read` |
+| Domain | `src/domain/` | Form model built from a schema and an instance, field kinds, matching of field paths against an instance, field links, unfilled values, predefined checkers, issues, scalar styles and text of an edited node | `@anagraphe/read`, `@kleisis/registry` |
 | Application | `src/application/` | Ports, use cases (opening a form, committing an edit, creating an instance, validating), model of the settings | Domain, `@anagraphe/read`, `@elenchos/profile`, `@kleisis/registry` |
 | Infrastructure | `src/infrastructure/` | Port implementations that call third-party libraries or Node (e.g. the YAML parser, the JSON Schema validator, the Python process) | Domain, application |
 | Adapters | `src/adapters/` | Composition root, and every module that calls the API of Obsidian (e.g. views, commands, settings tab) | All layers |
 
-The dependency rule is enforced by the ESLint configuration `config/tools/eslint.config.mjs`, so an import that breaks the rule fails the lint check. The same check forbids the API of Obsidian, the interface library Preact and the editor library CodeMirror in every layer except the adapters, and the YAML parser in the domain and application layers. Any other library than `@anagraphe/read` is excluded from the domain by convention only, since no lint rule forbids such a library.
+The dependency rule is enforced by the ESLint configuration `config/tools/eslint.config.mjs`, so an import that breaks the rule fails the lint check, whether it names a module of an outer layer or the barrel of that layer. In the domain and application layers, the check admits only the libraries of the table, so it also forbids the Node built-ins, the YAML parser and the JSON Schema validator there. The check forbids the API of Obsidian, the interface library Preact and the editor library CodeMirror in the infrastructure layer as well. The test `tests/toolchain/layer-rule.test.ts` plants an import of each forbidden kind and expects the check to fail on it.
 
 Two files of the folder `src/` lie outside the four layer folders:
 
