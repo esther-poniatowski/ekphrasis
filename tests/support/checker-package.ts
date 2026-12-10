@@ -6,7 +6,8 @@
  *
  * Modes of `python -m fakechk <mode> <folder> [value]`:
  *
- * - `ok`: a SARIF 2.1.0 log with one error on `<folder>/record.yml`, at the pointer `/title`;
+ * - `ok`: a SARIF 2.1.0 log conforming to the findings profile of Elenchos, with one error on
+ *   `<folder>/record.yml`, written relative to the working directory, at the pointer `/title`;
  * - `empty`: no output, an error message, and the exit status 2;
  * - `text`: a line of text that is no JSON;
  * - `not-sarif`: a JSON list;
@@ -32,17 +33,31 @@ value = sys.argv[3] if len(sys.argv) > 3 else None
 def log(results):
     return json.dumps({
         "version": "2.1.0",
-        "runs": [{"tool": {"driver": {"name": "fakechk"}}, "results": results}],
+        "$schema": "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json",
+        "runs": [{
+            "tool": {"driver": {
+                "name": "fakechk",
+                "version": "1.0.0",
+                "rules": [{
+                    "id": "fake.rule",
+                    "shortDescription": {"text": "The title is checked."},
+                    "defaultConfiguration": {"level": "error"},
+                }],
+            }},
+            "columnKind": "unicodeCodePoints",
+            "results": results,
+        }],
     })
 
 
+RECORD = os.path.relpath(os.path.realpath(os.path.join(folder, "record.yml"))).replace(os.sep, "/")
 GOOD = [{
     "ruleId": "fake.rule",
     "level": "error",
     "message": {"text": "The title is wrong."},
     "locations": [{
-        "physicalLocation": {"artifactLocation": {"uri": os.path.join(folder, "record.yml")}},
-        "logicalLocations": [{"name": "record#/title"}],
+        "physicalLocation": {"artifactLocation": {"uri": RECORD, "uriBaseId": "SRCROOT"}},
+        "logicalLocations": [{"name": "path:" + RECORD + "#/title"}],
     }],
 }]
 

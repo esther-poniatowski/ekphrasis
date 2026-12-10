@@ -137,7 +137,7 @@ describe("the Python probe of the setup diagnostic", () => {
           {
             message: "The title is wrong.",
             severity: "error",
-            location: "record#/title",
+            location: "path:record.yml#/title",
             rule: "fake.rule",
           },
         ],
