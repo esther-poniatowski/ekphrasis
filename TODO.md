@@ -274,6 +274,47 @@ The roadmap of ekphrasis lists the steps of each milestone of the [implementatio
 - [ ] **Validation**: verify on mobile that the applicable checker message remains visible; the desktop protocol now covers the controller and repair-target summary links.
 - [ ] **Custom kinds**: deferred on 2026-11-10. Gnomon already uses the existing controls and renderings, and project-specific rules run through custom checkers. Reconsider this extension after the integrated Gnomon workflow is usable by a new researcher.
 
+## Corrections after the review of 2026-12-10
+
+The review of 2026-12-10 read Ekphrasis at commit `a726506`. The audit of tool boundaries of Geonexus records the findings of that review on the concerns of other tools. This section holds the findings internal to Ekphrasis.
+
+- [x] **Tooling**: make the layer rule of the lint check reject imports through a barrel, Node built-ins and third-party libraries in the inner layers, and test the rule on planted imports. (2026-12-10)
+- [x] **Tooling**: admit the pure readers of owners, `@anagraphe/read` and `@kleisis/registry`, in the domain, and state them in the [layer rule](docs/architecture/layers.md). (2026-12-10)
+- [x] **Tooling**: state in the setup diagnostic that a findings log conforms only when `violations` of `@elenchos/profile` reports none, and list each violation. (2026-12-10)
+- [x] **Validation**: decode every JSON Pointer of the TypeScript code through `pointerTokens` and `fromPointer` of `@anagraphe/read`, and delete the decoders of Ekphrasis. (2026-12-10)
+- [x] **Form view**: report each defect of a malformed `x-composition` as a schema issue on its field. (2026-12-10)
+- [x] **Tooling**: show a notice for each stored setting that loading replaces or drops, at load and at a change made outside. (2026-12-10)
+- [ ] **Tooling**: report the unknown keys of the stored settings, and check the dropped settings in the setup diagnostic.
+- [ ] **Form view**: raise errors of the `EkphrasisError` hierarchy in `src/domain/form/composition.ts`, in place of plain `Error`.
+- [ ] **Tooling**: break the import cycles, then let the lint check reject a cycle.
+  - [ ] Break the cycles between `domain/schema` and `domain/form`, between `domain/form` and `domain/validation`, and between `domain/form` and `domain/links`.
+  - [ ] Break the cycles within `application/diagnostic` and within the text controls of the adapters.
+- [ ] **Tooling**: give each module one concern.
+  - [ ] Split `graph-section.tsx` into the component, a module of edge geometry and a module that reads graph data.
+  - [ ] Move the parser of graph overrides out of `src/application/settings.ts`.
+  - [ ] Separate the problem notices from `record-index-service.ts`.
+- [ ] **Saving**: return the cause of a refused commit in the result of `commit-service.ts`, and log the cause in the adapter in place of the application.
+- [ ] **Form presentation**: define the vocabulary of graph presentation once, in its published schemas, and test that a valid document survives the parsers unchanged.
+- [ ] **Tooling**: read the bounds of the settings from the generated schema module of `packages/configuration`.
+- [ ] **Custom checkers**: start the timeout of a checker call when the runner starts the call, so that a call queued behind a slow one does not stop the runner.
+- [ ] **Tooling**: open `composition.ts`, `composition-section.tsx` and `logical-target-link.tsx` on a docstring, and generate the API documentation of `@ekphrasis/configuration`.
+- [ ] **YAML instances**: read the configuration folder of the vault from `vault.configDir` in `vault-file-source.ts`.
+- [ ] **Tooling**: make a test run in continuous integration fail when the conformance cases of Anagraphe are absent, and print the count of skipped conformance cases on a local run.
+- [ ] **Tooling**: install a coverage provider once the researcher approves the package, and measure the coverage of the adapters too.
+- [ ] **Saving**: test on large synthetic records that saving keeps every untouched byte, so that the corpus test stops being the only check of large records.
+- [ ] **Tooling**: once a second host is scheduled, move the parser of Obsidian links out of the domain, the messages that name Obsidian out of the application, and the pure graph logic out of the adapters.
+- [ ] **Tooling**: align the documentation with the code.
+  - [ ] List `@anagraphe/read`, `@elenchos/profile` and `@kleisis/registry` among the dependencies of the README, and leave the feature "Custom checkers" unchecked there until its steps are checked.
+  - [ ] List in `docs/features/schemas.md` and in `specs/schema-registry.yml` the keywords that the code reads, and mark the planned keywords.
+  - [ ] Correct the header of `config/tools/vitest.config.ts`, since adapter tests and their mock exist.
+  - [ ] Correct the warnings and close the open items of `docs/handoff.md`.
+- [ ] **Tooling**: settle the decision records.
+  - [ ] Update the decision on [entry references](docs/adr/entry-references.md) for the read package.
+  - [ ] Decide the status of the three proposed decisions that shipped code implements.
+  - [ ] Reconcile the [implementation plan](docs/architecture/implementation-plan.md) with the built-in check of `x-reference`.
+- [ ] **Schema editor**: restate the version of a schema as the version of its contract identifier, owned by Kleisis, in `docs/requirements.md`, in `docs/features/schema-editor.md` and in the first step of the section "Schema editor".
+- [ ] **Tooling**: correct the roadmap: check the step "Logical targets", since every sub-step is checked, and restate the open check of an absolute `$ref` without the schema resource directory, since the settings dropped that directory.
+
 ## Schema editor
 
 - [ ] **Schema editor**: decide how an instance records the version of its schema: a versioned schema file named by the modeline, or a data field fixed by the keyword `const`.
