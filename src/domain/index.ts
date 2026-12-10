@@ -75,11 +75,7 @@ export {
   type IssuePlace,
   type Severity,
 } from "./validation/issues";
-export {
-  issuesFromValidatorErrors,
-  pathOfPointer,
-  type ValidatorError,
-} from "./validation/validator-errors";
+export { issuesFromValidatorErrors, type ValidatorError } from "./validation/validator-errors";
 export {
   NO_HOST,
   parseDeclaration,

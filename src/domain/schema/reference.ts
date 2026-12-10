@@ -5,6 +5,7 @@
  * the folder of the referencing document, as the feature note on schemas specifies. A reference
  * by absolute URI is matched against the `$id` of the loaded documents instead.
  */
+import { PointerError, pointerTokens } from "@anagraphe/read";
 import { folderOf, isUri, resolveVaultPath } from "../files/vault-paths";
 import { isJsonObject, type JsonObject, type JsonValue } from "./json";
 
@@ -26,13 +27,21 @@ export function parseReference(reference: string, from: string): ReferenceTarget
   return document === null ? null : { document, fragment };
 }
 
-/** Evaluates a JSON Pointer (RFC 6901) against `root`; `undefined` when it designates nothing. */
+/**
+ * Evaluates a JSON Pointer (RFC 6901) against `root`; `undefined` when it designates nothing,
+ * or when the text is no pointer, such as one holding the invalid escape `~2`. The tokens are
+ * those of `pointerTokens` of Anagraphe.
+ */
 export function evaluatePointer(root: JsonValue, pointer: string): JsonValue | undefined {
-  if (pointer === "") return root;
-  if (!pointer.startsWith("/")) return undefined;
+  let tokens: string[];
+  try {
+    tokens = pointerTokens(pointer);
+  } catch (error) {
+    if (error instanceof PointerError) return undefined;
+    throw error;
+  }
   let current: JsonValue | undefined = root;
-  for (const token of pointer.slice(1).split("/")) {
-    const key = token.replace(/~1/g, "/").replace(/~0/g, "~");
+  for (const key of tokens) {
     if (Array.isArray(current)) {
       current = /^\d+$/.test(key) ? (current as readonly JsonValue[])[Number(key)] : undefined;
     } else if (isJsonObject(current)) {

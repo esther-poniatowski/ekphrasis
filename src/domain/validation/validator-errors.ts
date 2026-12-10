@@ -11,8 +11,9 @@
  * - the errors of the alternatives of a `oneOf` or an `anyOf` merge into the error of the keyword
  *   itself, so each such keyword yields one issue.
  */
+import { fromPointer } from "@anagraphe/read";
 import type { YamlPath } from "../model";
-import { isJsonObject, type JsonObject, type JsonValue } from "../schema/json";
+import type { JsonObject, JsonValue } from "../schema/json";
 import { issue, MISSING_MESSAGE, type Issue } from "./issues";
 
 /** Error of a JSON Schema validator, in the form of Ajv without its library types. */
@@ -76,24 +77,6 @@ export function issuesFromValidatorErrors(
   return issues;
 }
 
-/** Field path of the node designated by `pointer` in `instance`. */
-export function pathOfPointer(pointer: string, instance: JsonValue): YamlPath {
-  if (pointer === "") return [];
-  const path: (string | number)[] = [];
-  let current: JsonValue | undefined = instance;
-  for (const token of pointer.slice(1).split("/")) {
-    const key = token.replace(/~1/g, "/").replace(/~0/g, "~");
-    if (Array.isArray(current) && /^\d+$/.test(key)) {
-      path.push(Number(key));
-      current = (current as readonly JsonValue[])[Number(key)];
-    } else {
-      path.push(key);
-      current = isJsonObject(current) ? current[key] : undefined;
-    }
-  }
-  return path;
-}
-
 function isAtOrBelow(pointer: string, ancestor: string): boolean {
   return pointer === ancestor || pointer.startsWith(`${ancestor}/`);
 }
@@ -103,7 +86,10 @@ function toIssue(
   alternatives: readonly ValidatorError[],
   instance: JsonValue,
 ): Issue {
-  const path = pathOfPointer(error.pointer, instance);
+  // The conversion is the field-path specification of Anagraphe. The validator reports each error
+  // at a node of the instance that it validated, and `instance` is that instance, so the pointer
+  // descends through no absent key and no scalar, the only pointers that `fromPointer` refuses.
+  const path: YamlPath = fromPointer(error.pointer, instance);
   const parameter = KEY_PARAMETERS[error.keyword];
   const key = parameter === undefined ? undefined : error.params[parameter];
   const located = typeof key === "string" ? [...path, key] : path;

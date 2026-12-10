@@ -7,8 +7,9 @@
  * The cases of the expansion of patterns run through the expansion of the paths of a rule,
  * `InstanceData.expand`. It names the nodes of each case, and designates beside them the absent
  * fields of the literal tail after the last wildcard, since a rule names an absent field to report
- * it. The cases of the conversions to and from a JSON Pointer read no function of Ekphrasis: the
- * conversion of a pointer belongs to the location of a finding.
+ * it. The cases of the conversions to and from a JSON Pointer read no function of Ekphrasis:
+ * Ekphrasis converts the pointer of a validator error and evaluates a pointer through
+ * `fromPointer` and `pointerTokens` of the read package, which these cases test in Anagraphe.
  */
 import {
   ANY_ITEM,

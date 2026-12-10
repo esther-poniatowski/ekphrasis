@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   issuesFromValidatorErrors,
-  pathOfPointer,
   type JsonObject,
   type ValidatorError,
 } from "../../../src/domain";
@@ -16,11 +15,13 @@ function error(
 }
 
 describe("field paths of validator errors", () => {
-  it("types the segments of a pointer by the instance", () => {
+  it("types the segments of the pointer of an error by the instance", () => {
     const instance = { terms: { "0": { tags: ["a", "b"] } }, "a/b": { "~c": 1 } };
-    expect(pathOfPointer("/terms/0/tags/1", instance)).toEqual(["terms", "0", "tags", 1]);
-    expect(pathOfPointer("/a~1b/~0c", instance)).toEqual(["a/b", "~c"]);
-    expect(pathOfPointer("", instance)).toEqual([]);
+    const paths = issuesFromValidatorErrors(
+      [error("/terms/0/tags/1", "type"), error("/a~1b/~0c", "minimum"), error("", "type")],
+      instance,
+    ).map(({ path }) => path);
+    expect(paths).toEqual([["terms", "0", "tags", 1], ["a/b", "~c"], []]);
   });
 
   it("locates a missing required key at the key itself, as a missing field", () => {
