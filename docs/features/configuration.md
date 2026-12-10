@@ -31,7 +31,7 @@ Two kinds of setting stay outside the file: the settings of one machine, such as
 
 ## Projection
 
-The projection writes each key present in the file under its setting, and leaves a missing key out, so that the plugin keeps its default. Within the overrides of graphs, `node_kinds` and `edge_kinds` become `nodeKinds` and `edgeKinds`.
+The projection writes each key present in the file under its setting, and leaves a missing key out, so that the plugin keeps its default. When the plugin reads its data file, a stored setting of malformed form also takes its default, and a notice names it, since the next saved change of a setting overwrites the stored value. Within the overrides of graphs, `node_kinds` and `edge_kinds` become `nodeKinds` and `edgeKinds`.
 
 The plugin reads its paths relative to the vault, while the file writes them relative to the root of the repository. The root is the vault or one of its folders; the projection prefixes each path of `schema_registry`, `anagraphe_configuration`, `path_rules` and `excluded_paths` with the folder of the root in the vault. A root outside the vault has no projection.
 

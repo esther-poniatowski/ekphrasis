@@ -43,7 +43,7 @@ Add `x-composition` to an object schema to present named writing fields beside a
 | `slotId`, `slotRequired`, `slotDescription` | JSON Pointers in a slot declaration to its identifier, required flag, and instructions |
 | `copyLabel` | label of the action that copies the assembled text |
 
-The form orders the fields by their first appearance in the output, followed by any other declared slots. A blank optional slot leaves no text. A blank optional slot on its own line also drops that line and one following blank line. The copy action checks the required slots used by the output and substitutes values literally. **Show raw values** opens the standard list editor.
+The form orders the fields by their first appearance in the output, followed by any other declared slots. A blank optional slot leaves no text. A blank optional slot on its own line also drops that line and one following blank line. The copy action checks the required slots used by the output and substitutes values literally. **Show raw values** opens the standard list editor. A malformed declaration is ignored, and the form names each of its defects as a schema issue of the field.
 
 ## Composition
 

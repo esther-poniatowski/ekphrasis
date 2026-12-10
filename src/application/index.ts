@@ -40,9 +40,11 @@ export {
   graphPresentationOverrideIssues,
   parseSettings,
   parseGraphPresentationOverrides,
+  readSettings,
   resolveCustomCheckerModules,
   type EkphrasisSettings,
   type GraphPresentationOverride,
+  type SettingsReading,
 } from "./settings";
 export { FormService, type FormReady, type FormState } from "./form-service";
 export { CommitService, UNCONFIRMED, type CommitResult } from "./commit-service";

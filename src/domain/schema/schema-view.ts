@@ -21,7 +21,11 @@
  * folder. A property declared by several layers becomes one view of the conjunction of its
  * declarations, nearest first.
  */
-import { readComposition, type CompositionDeclaration } from "../form/composition";
+import {
+  compositionDefects,
+  readComposition,
+  type CompositionDeclaration,
+} from "../form/composition";
 import { TARGET_REFERENCE } from "@anagraphe/read";
 import { isJsonObject, isJsonScalar, jsonEquals, type JsonScalar, type JsonValue } from "./json";
 import type { Composition, LocatedSchema, SchemaLayer, SchemaSet } from "./schema-set";
@@ -93,8 +97,15 @@ export class SchemaView {
     );
   }
 
+  /** The declaration of the keyword `x-composition`; null when absent or malformed. */
   get compositionDeclaration(): CompositionDeclaration | null {
     return readComposition(this.keyword("x-composition")?.value);
+  }
+
+  /** Defects of the value written under the keyword `x-composition`; empty when absent. */
+  get compositionDefects(): readonly string[] {
+    const value = this.keyword("x-composition")?.value;
+    return value === undefined ? [] : compositionDefects(value);
   }
 
   // --- Annotations -------------------------------------------------------------------------------

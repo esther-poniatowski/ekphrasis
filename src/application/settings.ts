@@ -105,72 +105,142 @@ export const DEFAULT_SETTINGS: EkphrasisSettings = {
 
 /**
  * Settings read from `raw`, the stored data of the plugin. Every setting that is absent or
- * malformed takes its default, so a damaged data file never prevents the plugin from loading.
+ * malformed takes its default, so a damaged data file never prevents the plugin from loading;
+ * `readSettings` also names each value that the reading replaced or dropped.
  */
 export function parseSettings(raw: unknown): EkphrasisSettings {
+  return readSettings(raw).settings;
+}
+
+/** Settings read from stored data, with each stored value that the reading did not keep. */
+export interface SettingsReading {
+  readonly settings: EkphrasisSettings;
+  /**
+   * Each stored value replaced by its default or dropped, in words, in the order of the settings.
+   * An absent setting takes its default without a report, as on the first load of the plugin.
+   */
+  readonly dropped: readonly string[];
+}
+
+/**
+ * Reads the settings as `parseSettings` does, and reports each stored value that a malformed
+ * form makes the reading replace by its default or drop, so that a caller can make the loss
+ * visible.
+ */
+export function readSettings(raw: unknown): SettingsReading {
+  const dropped: string[] = [];
+  if (raw !== undefined && raw !== null && !isRecord(raw)) {
+    dropped.push("the stored data is no JSON object, so every setting takes its default");
+  }
   const record = isRecord(raw) ? raw : {};
-  const rules = Array.isArray(record["pathRules"]) ? (record["pathRules"] as unknown[]) : [];
-  const checkers = Array.isArray(record["customCheckers"])
-    ? (record["customCheckers"] as unknown[])
-    : [];
-  const delay = record["commitDelay"];
-  const checkerTimeout = record["customCheckerTimeout"];
-  return {
+  /** The stored value of `key` when `accepts` admits it; otherwise `undefined`, reported unless absent. */
+  const setting = <T>(
+    key: keyof EkphrasisSettings,
+    accepts: (value: unknown) => value is T,
+    expected: string,
+  ): T | undefined => {
+    const value = record[key];
+    if (value === undefined) return undefined;
+    if (accepts(value)) return value;
+    dropped.push(`${key}: ${expected}, so the default applies`);
+    return undefined;
+  };
+  /** The entries of the stored list `key` that `read` admits, each other entry reported. */
+  const entries = <T>(
+    key: keyof EkphrasisSettings,
+    read: (item: Record<string, unknown>, position: string) => T | undefined,
+    expected: string,
+  ): T[] => {
+    const value = record[key];
+    if (value === undefined) return [];
+    if (!Array.isArray(value)) {
+      dropped.push(`${key}: the value must be a list, so the default applies`);
+      return [];
+    }
+    return value.flatMap((item: unknown, index) => {
+      const position = `${key}, entry ${index + 1}`;
+      const kept = isRecord(item) ? read(item, position) : undefined;
+      if (kept !== undefined) return [kept];
+      dropped.push(`${position}: ${expected}, so the entry is dropped`);
+      return [];
+    });
+  };
+  const isText = (value: unknown): value is string => typeof value === "string";
+  const isTextList = (value: unknown): value is readonly string[] =>
+    Array.isArray(value) && value.every(isText);
+  const within =
+    (limits: { readonly min: number; readonly max: number }) =>
+    (value: unknown): value is number =>
+      typeof value === "number" && value >= limits.min && value <= limits.max;
+  const overrides = record["graphPresentationOverrides"];
+  const settings: EkphrasisSettings = {
     schemaRegistry:
-      typeof record["schemaRegistry"] === "string"
-        ? record["schemaRegistry"]
-        : DEFAULT_SETTINGS.schemaRegistry,
+      setting("schemaRegistry", isText, "the value must be text") ??
+      DEFAULT_SETTINGS.schemaRegistry,
     bindingKey:
-      typeof record["bindingKey"] === "string" && isBindingKey(record["bindingKey"])
-        ? record["bindingKey"]
-        : DEFAULT_SETTINGS.bindingKey,
+      setting(
+        "bindingKey",
+        (value): value is string => isText(value) && isBindingKey(value),
+        "the value must be a binding key",
+      ) ?? DEFAULT_SETTINGS.bindingKey,
     anagrapheConfiguration:
-      typeof record["anagrapheConfiguration"] === "string"
-        ? record["anagrapheConfiguration"]
-        : DEFAULT_SETTINGS.anagrapheConfiguration,
-    pathRules: rules.flatMap((rule) =>
-      isRecord(rule) && typeof rule["pattern"] === "string" && typeof rule["schema"] === "string"
-        ? [{ pattern: rule["pattern"], schema: rule["schema"] }]
-        : [],
+      setting("anagrapheConfiguration", isText, "the value must be text") ??
+      DEFAULT_SETTINGS.anagrapheConfiguration,
+    pathRules: entries(
+      "pathRules",
+      (rule) =>
+        isText(rule["pattern"]) && isText(rule["schema"])
+          ? { pattern: rule["pattern"], schema: rule["schema"] }
+          : undefined,
+      "a path rule must hold the texts pattern and schema",
     ),
-    excludedPaths: stringList(record["excludedPaths"]),
+    excludedPaths:
+      setting("excludedPaths", isTextList, "the value must be a list of texts") ??
+      DEFAULT_SETTINGS.excludedPaths,
     commitDelay:
-      typeof delay === "number" &&
-      delay >= COMMIT_DELAY_LIMITS.min &&
-      delay <= COMMIT_DELAY_LIMITS.max
-        ? delay
-        : DEFAULT_SETTINGS.commitDelay,
+      setting(
+        "commitDelay",
+        within(COMMIT_DELAY_LIMITS),
+        `the value must be a number from ${COMMIT_DELAY_LIMITS.min} to ${COMMIT_DELAY_LIMITS.max}`,
+      ) ?? DEFAULT_SETTINGS.commitDelay,
     pythonInterpreter:
-      typeof record["pythonInterpreter"] === "string"
-        ? record["pythonInterpreter"]
-        : DEFAULT_SETTINGS.pythonInterpreter,
+      setting("pythonInterpreter", isText, "the value must be text") ??
+      DEFAULT_SETTINGS.pythonInterpreter,
     customCheckerTimeout:
-      typeof checkerTimeout === "number" &&
-      checkerTimeout >= CUSTOM_CHECKER_TIMEOUT_LIMITS.min &&
-      checkerTimeout <= CUSTOM_CHECKER_TIMEOUT_LIMITS.max
-        ? checkerTimeout
-        : DEFAULT_SETTINGS.customCheckerTimeout,
-    customCheckers: checkers.flatMap((checker) =>
-      isRecord(checker) &&
-      typeof checker["name"] === "string" &&
-      typeof checker["module"] === "string" &&
-      typeof checker["function"] === "string"
-        ? [
-            {
+      setting(
+        "customCheckerTimeout",
+        within(CUSTOM_CHECKER_TIMEOUT_LIMITS),
+        `the value must be a number from ${CUSTOM_CHECKER_TIMEOUT_LIMITS.min} to ${CUSTOM_CHECKER_TIMEOUT_LIMITS.max}`,
+      ) ?? DEFAULT_SETTINGS.customCheckerTimeout,
+    customCheckers: entries(
+      "customCheckers",
+      (checker, position) =>
+        isText(checker["name"]) && isText(checker["module"]) && isText(checker["function"])
+          ? {
               name: checker["name"],
               module: checker["module"],
               function: checker["function"],
-              ...instanceScopeOf(checker),
-            },
-          ]
-        : [],
+              ...instanceScopeOf(checker, position, dropped),
+            }
+          : undefined,
+      "a custom checker must hold the texts name, module and function",
     ),
-    primaryViewCommand: stringList(record["primaryViewCommand"]),
-    postCreationCommand: stringList(record["postCreationCommand"]),
-    graphPresentationOverrides: parseGraphPresentationOverrides(
-      record["graphPresentationOverrides"],
-    ),
+    primaryViewCommand:
+      setting("primaryViewCommand", isTextList, "the value must be a list of texts") ??
+      DEFAULT_SETTINGS.primaryViewCommand,
+    postCreationCommand:
+      setting("postCreationCommand", isTextList, "the value must be a list of texts") ??
+      DEFAULT_SETTINGS.postCreationCommand,
+    graphPresentationOverrides: parseGraphPresentationOverrides(overrides),
   };
+  if (overrides !== undefined) {
+    dropped.push(
+      ...graphPresentationOverrideIssues(overrides).map(
+        (issue) => `graphPresentationOverrides: ${issue}`,
+      ),
+    );
+  }
+  return { settings, dropped };
 }
 
 const PRESENTATION_TOKEN = /^[a-z][a-z0-9-]*$/u;
@@ -456,20 +526,31 @@ function tokenList(raw: unknown): readonly string[] | undefined {
   ];
 }
 
-/** A stored list whose members are all strings, or the empty compatibility default. */
-function stringList(raw: unknown): readonly string[] {
-  return Array.isArray(raw) && raw.every((item) => typeof item === "string") ? raw : [];
-}
-
 /**
- * Schema patterns and arguments of a stored registration, each kept only when well formed. The
- * data file is JSON, so a stored mapping of arguments holds JSON values only.
+ * Schema patterns and arguments of a stored registration, each kept only when well formed, and
+ * each malformed one reported in `dropped` under `position`. The data file is JSON, so a stored
+ * mapping of arguments holds JSON values only.
  */
 function instanceScopeOf(
   checker: Record<string, unknown>,
+  position: string,
+  dropped: string[],
 ): Pick<CustomCheckerRegistration, "schemas" | "arguments"> {
   const schemas = checker["schemas"];
   const args = checker["arguments"];
+  if (
+    schemas !== undefined &&
+    !(Array.isArray(schemas) && schemas.every((item) => typeof item === "string"))
+  ) {
+    dropped.push(
+      `${position}: schemas must be a list of texts, so the checker checks no instance as a whole`,
+    );
+  }
+  if (args !== undefined && !isRecord(args)) {
+    dropped.push(
+      `${position}: arguments must be a mapping, so the calls made for schemas receive none`,
+    );
+  }
   return {
     ...(Array.isArray(schemas) && schemas.every((item) => typeof item === "string")
       ? { schemas: schemas.filter((item) => item.trim() !== "") }

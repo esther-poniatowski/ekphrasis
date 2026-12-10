@@ -334,6 +334,56 @@ describe("form model", () => {
     });
   });
 
+  it("reports each defect of a malformed x-composition, and reads no declaration from it", () => {
+    const declaration = {
+      source: "template",
+      values: "template",
+      valueId: "id",
+      valueText: "text",
+      text: "/body",
+      opening: "/open",
+      closing: "close",
+      slots: "/slots",
+      slotId: "/id",
+      slotRequired: "/required",
+      slotDescription: "/description",
+    };
+    const model = build(
+      {
+        type: "object",
+        properties: {
+          message: { type: "object", "x-composition": declaration },
+          note: { type: "object", "x-composition": "body" },
+        },
+      },
+      "message: {}\nnote: {}\n",
+    );
+    expect(fieldAt(model.root, "message")).not.toHaveProperty("compositionDeclaration");
+    expect(model.schemaIssues).toEqual(
+      expect.arrayContaining([
+        {
+          path: "message",
+          message:
+            "The keyword `x-composition` is ignored: `copyLabel` must hold a nonempty string.",
+        },
+        {
+          path: "message",
+          message: "The keyword `x-composition` is ignored: `closing` must hold a JSON Pointer.",
+        },
+        {
+          path: "message",
+          message:
+            "The keyword `x-composition` is ignored: `source` and `values` must name different fields.",
+        },
+        {
+          path: "note",
+          message: "The keyword `x-composition` is ignored: its value must be a mapping.",
+        },
+      ]),
+    );
+    expect(model.schemaIssues.filter(({ path }) => path === "message")).toHaveLength(3);
+  });
+
   it("aligns a formula on the left by x-align, and centres it otherwise", () => {
     const formula = (align?: string): JsonValue =>
       align === undefined

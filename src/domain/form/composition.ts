@@ -1,3 +1,7 @@
+/**
+ * The keyword `x-composition`: its declaration, read from a schema, and the composition of a text
+ * from the template that the declaration names and the values of the record.
+ */
 import { isJsonObject, type JsonValue } from "../schema/json";
 import { evaluatePointer } from "../schema/reference";
 
@@ -17,8 +21,46 @@ export interface CompositionDeclaration {
   readonly copyLabel: string;
 }
 
+/** Keys of a declaration that name a field of the record or of the template, or a label. */
+const NAME_KEYS = ["source", "values", "valueId", "valueText", "copyLabel"] as const;
+
+/** Keys of a declaration that hold a JSON Pointer into the template or into a slot. */
+const POINTER_KEYS = [
+  "text",
+  "opening",
+  "closing",
+  "slots",
+  "slotId",
+  "slotRequired",
+  "slotDescription",
+] as const;
+
+/**
+ * Defects of a value written under the keyword `x-composition`, each in words; empty when the
+ * value declares a composition. The form reports each defect at the field that declares it, since
+ * `readComposition` reads no declaration from such a value.
+ */
+export function compositionDefects(raw: JsonValue): string[] {
+  if (!isJsonObject(raw)) return ["its value must be a mapping"];
+  const defects: string[] = [];
+  for (const key of NAME_KEYS) {
+    if (!nonempty(raw[key])) defects.push(`\`${key}\` must hold a nonempty string`);
+  }
+  for (const key of POINTER_KEYS) {
+    if (!isPointer(raw[key])) defects.push(`\`${key}\` must hold a JSON Pointer`);
+  }
+  if (nonempty(raw["source"]) && raw["source"] === raw["values"]) {
+    defects.push("`source` and `values` must name different fields");
+  }
+  if (nonempty(raw["valueId"]) && raw["valueId"] === raw["valueText"]) {
+    defects.push("`valueId` and `valueText` must name different fields");
+  }
+  return defects;
+}
+
+/** The declaration written under the keyword `x-composition`; null when the value has a defect. */
 export function readComposition(raw: JsonValue | undefined): CompositionDeclaration | null {
-  if (!isJsonObject(raw)) return null;
+  if (raw === undefined || !isJsonObject(raw) || compositionDefects(raw).length > 0) return null;
   const {
     source,
     values,
@@ -33,6 +75,7 @@ export function readComposition(raw: JsonValue | undefined): CompositionDeclarat
     slotDescription,
     copyLabel,
   } = raw;
+  // compositionDefects has checked each key; the guards narrow the types for the compiler.
   if (
     !nonempty(source) ||
     !nonempty(values) ||
@@ -45,9 +88,7 @@ export function readComposition(raw: JsonValue | undefined): CompositionDeclarat
     !isPointer(slots) ||
     !isPointer(slotId) ||
     !isPointer(slotRequired) ||
-    !isPointer(slotDescription) ||
-    source === values ||
-    valueId === valueText
+    !isPointer(slotDescription)
   )
     return null;
   return {

@@ -21,7 +21,7 @@ import {
   DEFAULT_SETTINGS,
   FormService,
   InstanceCreationService,
-  parseSettings,
+  readSettings,
   RecordIndexService,
   RegistryReader,
   resolveCustomCheckerModules,
@@ -115,7 +115,7 @@ export default class EkphrasisPlugin extends Plugin implements SettingsHost {
 
   override async onload(): Promise<void> {
     const data: unknown = await this.loadData();
-    this.settings = parseSettings(data);
+    this.settings = this.readStoredSettings(data);
     this.outlinePlaced = outlinePlacedIn(data);
     this.loadedAt = Date.now();
     this.replaceCheckerRunner(this.settings);
@@ -341,7 +341,22 @@ export default class EkphrasisPlugin extends Plugin implements SettingsHost {
 
   /** Reloads the settings changed outside, for instance by a synchronization service. */
   override async onExternalSettingsChange(): Promise<void> {
-    this.applySettings(parseSettings(await this.loadData()));
+    this.applySettings(this.readStoredSettings(await this.loadData()));
+  }
+
+  /**
+   * Settings read from the stored data, with a notice naming each malformed stored value that
+   * the reading replaced by its default or dropped, since the next saved change overwrites it.
+   */
+  private readStoredSettings(data: unknown): EkphrasisSettings {
+    const reading = readSettings(data);
+    if (reading.dropped.length > 0) {
+      new Notice(
+        `Ekphrasis ignored malformed stored settings, and the next saved change of a setting overwrites them: ${reading.dropped.join("; ")}.`,
+        15_000,
+      );
+    }
+    return reading.settings;
   }
 
   async updateSettings(settings: EkphrasisSettings): Promise<void> {

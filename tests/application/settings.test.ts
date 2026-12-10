@@ -4,6 +4,7 @@ import {
   DEFAULT_SETTINGS,
   graphPresentationOverrideIssues,
   parseSettings,
+  readSettings,
   resolveCustomCheckerModules,
 } from "../../src/application";
 
@@ -282,5 +283,67 @@ describe("settings", () => {
     expect(parseSettings({ bindingKey: "contract" }).bindingKey).toBe("contract");
     expect(parseSettings({ bindingKey: "meta.schema" }).bindingKey).toBe("_schema");
     expect(parseSettings({}).bindingKey).toBe("_schema");
+  });
+});
+
+describe("readSettings", () => {
+  it.each([
+    [undefined],
+    [null],
+    [{}],
+    [{ schemaRegistry: "r.yml", commitDelay: 1000, outlinePlaced: true }],
+  ])("reports nothing for absent or well-formed data %s", (raw) => {
+    expect(readSettings(raw).dropped).toEqual([]);
+  });
+
+  it("reports stored data that is no JSON object", () => {
+    expect(readSettings("text")).toEqual({
+      settings: DEFAULT_SETTINGS,
+      dropped: ["the stored data is no JSON object, so every setting takes its default"],
+    });
+  });
+
+  it("names each malformed setting and each dropped entry, in the order of the settings", () => {
+    const reading = readSettings({
+      schemaRegistry: 3,
+      pathRules: [{ pattern: "a/*.yml", schema: "a.schema.yaml" }, { pattern: 3 }],
+      excludedPaths: "templates/**",
+      commitDelay: 1e9,
+      primaryViewCommand: ["open", 3],
+    });
+    expect(reading.settings.pathRules).toEqual([{ pattern: "a/*.yml", schema: "a.schema.yaml" }]);
+    expect(reading.dropped).toEqual([
+      "schemaRegistry: the value must be text, so the default applies",
+      "pathRules, entry 2: a path rule must hold the texts pattern and schema, so the entry is dropped",
+      "excludedPaths: the value must be a list of texts, so the default applies",
+      expect.stringMatching(
+        /^commitDelay: the value must be a number from \d+ to \d+, so the default applies$/u,
+      ),
+      "primaryViewCommand: the value must be a list of texts, so the default applies",
+    ]);
+  });
+
+  it("reports the malformed scope of a kept checker and each malformed checker", () => {
+    const reading = readSettings({
+      customCheckers: [
+        { name: "a", module: "m", function: "f", schemas: "project:*", arguments: [1] },
+        { name: 3 },
+      ],
+    });
+    expect(reading.settings.customCheckers).toEqual([{ name: "a", module: "m", function: "f" }]);
+    expect(reading.dropped).toEqual([
+      "customCheckers, entry 1: schemas must be a list of texts, so the checker checks no instance as a whole",
+      "customCheckers, entry 1: arguments must be a mapping, so the calls made for schemas receive none",
+      "customCheckers, entry 2: a custom checker must hold the texts name, module and function, so the entry is dropped",
+    ]);
+  });
+
+  it("reports every graph-presentation unit that the reading discards", () => {
+    const overrides = [{ profile: 3 }];
+    const issues = graphPresentationOverrideIssues(overrides);
+    expect(issues.length).toBeGreaterThan(0);
+    expect(readSettings({ graphPresentationOverrides: overrides }).dropped).toEqual(
+      issues.map((issue) => `graphPresentationOverrides: ${issue}`),
+    );
   });
 });

@@ -125,6 +125,7 @@ class FormModelBuilder {
   }
 
   private base(site: FieldSite, fits: boolean): FieldBase {
+    this.reportComposition(site);
     return {
       rules: this.rulesOf(site),
       id: printFieldPath(site.path),
@@ -143,6 +144,16 @@ class FormModelBuilder {
       mismatch: fits ? null : this.textOf(site.node),
       unfilled: this.isUnfilled(site.node),
     };
+  }
+
+  /** Reports each defect of the keyword `x-composition` of `site`, which the form then ignores. */
+  private reportComposition(site: FieldSite): void {
+    for (const defect of site.schema?.compositionDefects ?? []) {
+      this.issues.push({
+        path: printFieldPath(site.path),
+        message: `The keyword \`x-composition\` is ignored: ${defect}.`,
+      });
+    }
   }
 
   /** Valid tree role declared for `site`, with an issue for a name outside the closed vocabulary. */
