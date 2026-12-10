@@ -6,6 +6,7 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ### Changed
 
+- The setup diagnostic checks the findings log of a command against the findings profile of Elenchos, through `violations` of `@elenchos/profile`, and lists each violation. A log that breaks the profile, which the diagnostic called a valid SARIF 2.1.0 log, now yields a warning when Ekphrasis can still convert it. The pass message states conformance to the profile.
 - The lint check of the layers fails on an import of an outer layer through its barrel, such as `../application`, and admits in the domain and application layers only the libraries that `docs/architecture/layers.md` lists, so a Node built-in or another library there fails too. The test `tests/toolchain/layer-rule.test.ts` plants one import of each forbidden kind.
 
 ## [0.5.0] - 2026-12-09

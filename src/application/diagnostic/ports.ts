@@ -115,6 +115,11 @@ export type CommandReport =
       readonly issues: readonly CustomCheckerIssue[];
       /** Error of the conversion of the log into issues, when it failed. */
       readonly conversionError: string | null;
+      /**
+       * The log as parsed, which the application checks against the findings profile of Elenchos.
+       * The fields above state only whether Ekphrasis can convert the log into issues.
+       */
+      readonly log: unknown;
     };
 
 export interface CommandRun {

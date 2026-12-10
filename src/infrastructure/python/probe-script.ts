@@ -179,6 +179,7 @@ def _report(completed, base, file):
         "defects": defects[:50],
         "issues": issues,
         "conversion_error": conversion_error,
+        "log": log,
     }
 
 

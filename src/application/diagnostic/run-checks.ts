@@ -2,6 +2,7 @@
  * Checks of one measured run of a checker selecting the opened record: the report that the run
  * produced, and its duration against the configured timeout.
  */
+import { violations } from "@elenchos/profile";
 import { instanceValue, type JsonValue } from "../../domain";
 import { YamlParseError } from "../../errors";
 import type { CustomCheckerRegistration } from "../protocols";
@@ -167,13 +168,22 @@ function commandReportCheck(
     case "sarif":
       break;
   }
+  // Conformance is decided by the findings profile of Elenchos alone, which owns the format; the
+  // fields read by the probe decide only whether Ekphrasis can display the results.
+  const breaches = violations(report.log).map(
+    ({ pointer, message }) => `profile: ${pointer === "" ? "/" : pointer}: ${message}`,
+  );
+  const profileVerdict =
+    breaches.length === 0
+      ? "conforms to the findings profile of Elenchos"
+      : `breaks the findings profile of Elenchos at ${breaches.length} ${breaches.length === 1 ? "place" : "places"}`;
   if (report.conversionError !== null) {
     return notPassed(
       "fail",
       subject,
       `The SARIF log could not be converted into issues: ${report.conversionError}`,
       "Copy the report for the maintainers of the tool and of Ekphrasis.",
-      details,
+      [...breaches, ...details],
     );
   }
   if (report.defects.length > 0) {
@@ -185,12 +195,22 @@ function commandReportCheck(
       subject,
       `${report.defects.length} of ${report.results} results lack fields that Ekphrasis needs to display an issue; the first: ${lines[0] ?? ""}.`,
       "Report to the maintainers of the tool that each SARIF result needs a message text and the artifact location of its file.",
-      [...lines, ...details],
+      [...lines, ...breaches, ...details],
+    );
+  }
+  const converted = `${report.results} ${report.results === 1 ? "result" : "results"}, ${report.issues.length} on the opened record`;
+  if (breaches.length > 0) {
+    return notPassed(
+      "warning",
+      subject,
+      `The command wrote a SARIF 2.1.0 log that ${profileVerdict} in ${seconds(run.durationMs)} (${status}); Ekphrasis still converts it: ${converted}. The first: ${breaches[0] ?? ""}.`,
+      "Report to the maintainers of the tool that its log breaks the findings profile of Elenchos, which `elenchos validate` checks.",
+      [...breaches, ...details],
     );
   }
   return passed(
     subject,
-    `The command wrote a valid SARIF 2.1.0 log in ${seconds(run.durationMs)} (${status}): ${report.results} ${report.results === 1 ? "result" : "results"}, ${report.issues.length} on the opened record.`,
+    `The command wrote a SARIF 2.1.0 log that ${profileVerdict} in ${seconds(run.durationMs)} (${status}): ${converted}.`,
     details,
   );
 }

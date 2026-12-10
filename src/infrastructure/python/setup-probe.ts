@@ -245,6 +245,7 @@ function commandReport(raw: unknown): CommandReport {
         }),
         issues,
         conversionError,
+        log: report["log"],
       };
     }
     default:

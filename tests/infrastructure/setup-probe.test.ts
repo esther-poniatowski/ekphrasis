@@ -132,6 +132,7 @@ describe("the Python probe of the setup diagnostic", () => {
         results: 1,
         defects: [],
         conversionError: null,
+        log: { version: "2.1.0" },
         issues: [
           {
             message: "The title is wrong.",

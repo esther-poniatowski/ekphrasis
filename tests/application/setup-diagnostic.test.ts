@@ -147,6 +147,64 @@ type Script = Partial<{
   [K in keyof PythonProbe]: PythonProbe[K];
 }>;
 
+/** A log that the findings profile of Elenchos accepts, with one result. */
+const CONFORMING_LOG = {
+  version: "2.1.0",
+  $schema:
+    "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json",
+  runs: [
+    {
+      tool: {
+        driver: {
+          name: "tool",
+          version: "1.0.0",
+          rules: [
+            {
+              id: "title",
+              shortDescription: { text: "The title is checked." },
+              defaultConfiguration: { level: "error" },
+            },
+          ],
+        },
+      },
+      columnKind: "unicodeCodePoints",
+      results: [
+        {
+          ruleId: "title",
+          level: "error",
+          message: { text: "The title is wrong." },
+          locations: [
+            {
+              physicalLocation: { artifactLocation: { uri: "notes/a.yml", uriBaseId: "SRCROOT" } },
+              logicalLocations: [{ name: "path:notes/a.yml#/title" }],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+/**
+ * A log that Ekphrasis converts but the profile rejects: its result carries a message, a rule
+ * and an artifact uri, and no level.
+ */
+const CONVERTIBLE_LOG = {
+  version: "2.1.0",
+  runs: [
+    {
+      tool: { driver: { name: "tool" } },
+      results: [
+        {
+          ruleId: "title",
+          message: { text: "The title is wrong." },
+          locations: [{ physicalLocation: { artifactLocation: { uri: "notes/a.yml" } } }],
+        },
+      ],
+    },
+  ],
+};
+
 const SARIF: CommandReport = {
   kind: "sarif",
   runs: 1,
@@ -154,6 +212,7 @@ const SARIF: CommandReport = {
   defects: [],
   issues: [{ message: "The title is wrong.", severity: "error", pointer: "/title" }],
   conversionError: null,
+  log: CONFORMING_LOG,
 };
 
 function answer<T>(result: T): Promise<ProbeOutcome<T>> {
@@ -296,6 +355,9 @@ describe("the setup diagnostic", () => {
     expect(nonPassing(report)).toEqual([]);
     expect(probe.commands).toBe(1);
     expect(check(report, "checker.report:tool").observed).toContain("1 on the opened record");
+    expect(check(report, "checker.report:tool").observed).toContain(
+      "conforms to the findings profile of Elenchos",
+    );
     expect(check(report, "checker.duration:tool").observed).toContain(
       "Each validation of a selected record starts the command again.",
     );
@@ -752,6 +814,19 @@ describe("the setup diagnostic", () => {
       expect(run.observed).toContain(observed);
       expect(run.details.join("\n")).toContain(
         "/env/bin/python -m tool check /vault/notes --format sarif",
+      );
+    });
+
+    it("reports a convertible log that breaks the findings profile, with each violation", async () => {
+      const result = await diagnose({
+        probe: scriptedProbe({}, 2000, { ...SARIF, log: CONVERTIBLE_LOG }),
+      });
+      const run = check(result, "checker.report:tool");
+      expect(run.status).toBe("warning");
+      expect(run.observed).toContain("breaks the findings profile of Elenchos at 8 places");
+      expect(run.observed).not.toContain("valid");
+      expect(run.details).toContain(
+        "profile: /runs/0/results/0: must have required property 'level'",
       );
     });
 
