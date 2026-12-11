@@ -6,7 +6,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import { SETTINGS_KEYS, projectConfiguration } from "../../packages/configuration/src/projection";
+import {
+  SETTINGS_DEFAULTS,
+  SETTINGS_KEYS,
+  driftedSettings,
+  projectConfiguration,
+} from "../../packages/configuration/src/projection";
 import { DEFAULT_SETTINGS, parseSettings } from "../../src/application/settings";
 
 interface Case {
@@ -29,11 +34,24 @@ describe("the projection of the configuration", () => {
     }
   });
 
+  it("declares for each projected setting the default that the plugin takes", () => {
+    const defaults = DEFAULT_SETTINGS as unknown as Record<string, unknown>;
+    for (const [setting, value] of Object.entries(SETTINGS_DEFAULTS)) {
+      expect(defaults[setting]).toEqual(value);
+    }
+  });
+
   it.each(cases)("keeps every setting of the case $name through the settings parser", (item) => {
     const projected = projectConfiguration(item.document, item.root ?? "");
     const parsed = parseSettings(projected) as unknown as Record<string, unknown>;
     for (const [setting, value] of Object.entries(projected)) {
       expect(parsed[setting]).toEqual(value);
     }
+  });
+
+  it.each(cases)("matches the data file that the plugin writes back for the case $name", (item) => {
+    const projected = projectConfiguration(item.document, item.root ?? "");
+    const written = { ...parseSettings(projected), outlinePlaced: true };
+    expect(driftedSettings(written, projected)).toEqual([]);
   });
 });

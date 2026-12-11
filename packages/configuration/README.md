@@ -11,4 +11,7 @@ and the [cases](../../specs/cases/configuration.yml) fix the verdicts.
 | `configurationIssues(document)` | each `ConfigurationIssue` of a document: the JSON Pointer of the node and the rule broken; empty when the document conforms |
 | `projectConfiguration(document, root)` | the settings of the plugin, the paths rewritten from the root of the repository into the vault, `root` being the folder of the root in the vault |
 | `SETTINGS_KEYS` | each key of the configuration and the setting that it projects onto |
+| `SETTINGS_DEFAULTS` | each setting that the projection owns and the value that the plugin takes when its data file omits it |
+| `driftedSettings(stored, projected)` | each owned setting whose value in the data file of the plugin differs from the projection, a setting that one side omits counting at its default; empty when the two agree |
+| `mergeProjection(stored, projected)` | the data file with its owned settings replaced by the projection and every other key kept |
 | `CONFIGURATION_FORMAT`, `CONFIGURATION_SCHEMA_ID` | the contract identifier and the absolute `$id` of the schema |

@@ -68,6 +68,15 @@ cases:
           categories: {claim: {title: Claim, shape: box}}
           nodeKinds: {task: {category: claim, icon: help}}
           edgeKinds: {supports: {arrow: diamond, caption: hide}}
+  - name: override-without-maps
+    document:
+      _schema: "ekphrasis:configuration@1"
+      graph_presentation_overrides:
+        - {profile: lab-workflow, version: 1, layouts: {}}
+    valid: true
+    settings:
+      graphPresentationOverrides:
+        - {profile: lab-workflow, version: 1, categories: {}, nodeKinds: {}, edgeKinds: {}}
   - name: no-format
     document: {schema_registry: specs/schema-registry.yml}
     valid: false

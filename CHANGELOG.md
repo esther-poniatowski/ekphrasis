@@ -4,6 +4,14 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+### Added
+
+- The package `@ekphrasis/configuration` exports `SETTINGS_DEFAULTS`, the default of each setting that the projection owns, `driftedSettings`, which names each owned setting whose value in the data file of the plugin differs from a projection, and `mergeProjection`, which replaces the owned settings of a data file by a projection and keeps every other key. A tool that installs the plugin compared the whole data file with the projection, so the settings of the machine, the state of the interface and the defaults that the plugin writes back read as a drift, and a new projection deleted them.
+
+### Changed
+
+- The projection writes each override of graphs in the form that the plugin stores, with its `categories`, `nodeKinds` and `edgeKinds`, empty when the file omits them, and without an empty `layouts`.
+
 ## [0.5.1] - 2026-12-10
 
 ### Changed

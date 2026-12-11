@@ -5,7 +5,10 @@
  */
 export {
   ConfigurationError,
+  SETTINGS_DEFAULTS,
   SETTINGS_KEYS,
+  driftedSettings,
+  mergeProjection,
   projectConfiguration,
   vaultPath,
 } from "./projection.js";
