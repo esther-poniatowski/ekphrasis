@@ -10,9 +10,11 @@ import {
   SETTINGS_DEFAULTS,
   SETTINGS_KEYS,
   driftedSettings,
+  mergeProjection,
   projectConfiguration,
 } from "../../packages/configuration/src/projection";
 import { DEFAULT_SETTINGS, parseSettings } from "../../src/application/settings";
+import { sharedSettings } from "../../src/application/settings-persistence";
 
 interface Case {
   readonly name: string;
@@ -51,7 +53,25 @@ describe("the projection of the configuration", () => {
 
   it.each(cases)("matches the data file that the plugin writes back for the case $name", (item) => {
     const projected = projectConfiguration(item.document, item.root ?? "");
-    const written = { ...parseSettings(projected), outlinePlaced: true };
+    const written = sharedSettings({
+      ...parseSettings(projected),
+      pythonInterpreter: "/machine/bin/python",
+    });
+    expect(written).not.toHaveProperty("pythonInterpreter");
     expect(driftedSettings(written, projected)).toEqual([]);
+    expect(driftedSettings(mergeProjection(written, projected), projected)).toEqual([]);
   });
+
+  it.each(cases)(
+    "matches a data file of 0.6.0 holding machine values for the case $name",
+    (item) => {
+      const projected = projectConfiguration(item.document, item.root ?? "");
+      const written = {
+        ...parseSettings(projected),
+        pythonInterpreter: "/machine/bin/python",
+        outlinePlaced: true,
+      };
+      expect(driftedSettings(written, projected)).toEqual([]);
+    },
+  );
 });

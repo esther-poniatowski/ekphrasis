@@ -2,7 +2,7 @@
 
 [![Maintenance](https://img.shields.io/maintenance/yes/2026)]()
 [![Last Commit](https://img.shields.io/github/last-commit/esther-poniatowski/ekphrasis)](https://github.com/esther-poniatowski/ekphrasis/commits/main)
-[![Obsidian](https://img.shields.io/badge/obsidian-%E2%89%A51.5.0-7c3aed)](https://obsidian.md/)
+[![Obsidian](https://img.shields.io/badge/obsidian-%E2%89%A51.8.7-7c3aed)](https://obsidian.md/)
 [![TypeScript](https://img.shields.io/badge/typescript-strict-blue)](https://www.typescriptlang.org/)
 [![License: GPL](https://img.shields.io/badge/License-GPL--3.0-yellow.svg)](https://opensource.org/licenses/GPL-3.0)
 

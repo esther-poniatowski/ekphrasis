@@ -1,13 +1,11 @@
 /**
  * Placement of the outline when the plugin loads: a new leaf of the right sidebar opens the
  * outline without taking the focus, unless a leaf restored with the workspace already holds it,
- * and only at the first load, as the data of the plugin records it.
+ * and only at the first load, as the local storage of the vault on the machine records it.
  */
 import { describe, expect, it } from "vitest";
 import { OUTLINE_VIEW_TYPE } from "../../src/adapters/obsidian/constants";
 import {
-  OUTLINE_PLACED_KEY,
-  outlinePlacedIn,
   placeOutline,
   placeOutlineAtFirstLoad,
   type OutlineWorkspace,
@@ -90,14 +88,5 @@ describe("placement of the outline at the first load", () => {
       return Promise.resolve();
     });
     expect(recorded).toBe(false);
-  });
-
-  it("reads the record of the placement from the stored data, absent or malformed as none", () => {
-    expect([
-      outlinePlacedIn({ [OUTLINE_PLACED_KEY]: true }),
-      outlinePlacedIn({ [OUTLINE_PLACED_KEY]: "yes" }),
-      outlinePlacedIn({}),
-      outlinePlacedIn(null),
-    ]).toEqual([true, false, false, false]);
   });
 });

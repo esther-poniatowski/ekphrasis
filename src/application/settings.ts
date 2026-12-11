@@ -21,7 +21,11 @@ export interface EkphrasisSettings {
   readonly excludedPaths: readonly string[];
   /** Pause of typing, in milliseconds, after which a text control commits its value. */
   readonly commitDelay: number;
-  /** Absolute path of the Python interpreter that runs registered custom checkers. */
+  /**
+   * Absolute path of the Python interpreter that runs registered custom checkers. The path
+   * belongs to one machine, so the machine store holds it, and the data file of the plugin holds
+   * it only under the legacy key of versions up to 0.6.0, as `SettingsPersistence` states.
+   */
   readonly pythonInterpreter: string;
   /** Maximum duration of one checker call, in milliseconds. */
   readonly customCheckerTimeout: number;

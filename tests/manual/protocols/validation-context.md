@@ -6,7 +6,7 @@ This presentation protocol verifies that a configured project checker can state 
 
 - [x] Run `npm run build` and `npm run test-vault` from the Ekphrasis repository root. Restart Obsidian, or run *Reload app without saving*. → The plugin loads successfully.
 - [ ] Run `<checker-python> <checker-command>` on `<example>`, so that the command writes a findings log. → The log holds one run, zero results and the run property `<context-property>` with a *Completion target* followed by a *Clean result*.
-- [ ] In the generated test-vault settings, set `pythonInterpreter` to `<checker-python>`. Register `ekphrasis_findings.findings_log` with `schemas` equal to `["research/schemas/trial.schema.yaml"]`. Set `command` to the command from the preceding step, `root` to `<example>` and `context_property` to `<context-property>`. Reload Obsidian. → `research/trial.yml` begins loading through the checker without a configuration warning.
+- [ ] In the settings tab of the test vault, set *Python interpreter* to `<checker-python>`, since the plugin stores the interpreter in the local storage of the vault on this machine, not in its data file. In the generated test-vault settings, register `ekphrasis_findings.findings_log` with `schemas` equal to `["research/schemas/trial.schema.yaml"]`. Set `command` to the command from the preceding step, `root` to `<example>` and `context_property` to `<context-property>`. Reload Obsidian. → `research/trial.yml` begins loading through the checker without a configuration warning.
 
 ## Read the target and findings
 

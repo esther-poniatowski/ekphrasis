@@ -178,7 +178,8 @@ export class EkphrasisSettingTab extends PluginSettingTab {
       .setName("Python interpreter")
       .setDesc(
         "Absolute path of the Python interpreter for the project environment. Leave empty to " +
-          "keep Python checkers and generated-view commands disabled.",
+          "keep Python checkers and generated-view commands disabled. The path is stored for " +
+          "this vault on this computer, outside the data file of the plugin.",
       )
       .addText((text) =>
         text

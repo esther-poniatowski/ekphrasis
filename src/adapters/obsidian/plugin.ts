@@ -21,17 +21,18 @@ import {
   DEFAULT_SETTINGS,
   FormService,
   InstanceCreationService,
-  readSettings,
   RecordIndexService,
   RegistryReader,
   resolveCustomCheckerModules,
   runSetupDiagnostic,
+  SettingsPersistence,
   ValidationService,
   type DiagnosticReport,
   type CustomCheckerRegistration,
   type EkphrasisSettings,
   type CustomCheckerRunner,
   type ReferenceLookup,
+  type SettingsReading,
   type TargetLookup,
 } from "../../application";
 import {
@@ -59,6 +60,7 @@ import { FieldLinkOpener } from "./field-link-opener";
 import { FieldPathSuggest } from "./field-path-suggest";
 import { OBSIDIAN_CHECKER_ENVIRONMENT } from "./formula-renderer";
 import { rebuildRecordIdentifiersSoon, watchRecordIdentifiers } from "./identifier-watcher";
+import { LocalStorageStore } from "./local-storage-store";
 import { EkphrasisSettingTab, type SettingsHost } from "./settings-tab";
 import { createDefaultRegistry } from "./ui/default-registry";
 import { VaultFileSource } from "./vault-file-source";
@@ -69,11 +71,7 @@ import { InstanceView } from "./views/instance-view";
 import { openInstanceCreator } from "./views/instance-creation-modal";
 import { openPrimaryViewTarget } from "./views/primary-view-modal";
 import { OutlineChannel } from "./views/outline-channel";
-import {
-  OUTLINE_PLACED_KEY,
-  outlinePlacedIn,
-  placeOutlineAtFirstLoad,
-} from "./views/outline-placement";
+import { placeOutlineAtFirstLoad } from "./views/outline-placement";
 import { OutlineView } from "./views/outline-view";
 
 /**
@@ -91,7 +89,15 @@ export default class EkphrasisPlugin extends Plugin implements SettingsHost {
   private identifiers: RecordIndexService | null = null;
   /** Python checker process configured for this vault; started lazily by its first call. */
   private checkerRunner: CustomCheckerRunner | null = null;
-  /** Whether the outline was placed at an earlier load, as the data of the plugin records. */
+  /**
+   * Storage of the settings by owner: the shared settings in the data file of the plugin, the
+   * machine values in the local storage of the vault on this machine.
+   */
+  private readonly persistence = new SettingsPersistence(
+    { load: () => this.loadData(), save: (data) => this.saveData(data) },
+    new LocalStorageStore(this.app),
+  );
+  /** Whether the outline was placed at an earlier load, in this vault on this machine. */
   private outlinePlaced = false;
   /** Time at which the plugin loaded, after which a change of an unindexed schema needs a restart. */
   private loadedAt = Date.now();
@@ -114,9 +120,9 @@ export default class EkphrasisPlugin extends Plugin implements SettingsHost {
   );
 
   override async onload(): Promise<void> {
-    const data: unknown = await this.loadData();
-    this.settings = this.readStoredSettings(data);
-    this.outlinePlaced = outlinePlacedIn(data);
+    const stored = await this.persistence.load();
+    this.settings = this.noticeDropped(stored);
+    this.outlinePlaced = stored.outlinePlaced;
     this.loadedAt = Date.now();
     this.replaceCheckerRunner(this.settings);
     this.register(() => this.closeCheckerRunner());
@@ -229,9 +235,10 @@ export default class EkphrasisPlugin extends Plugin implements SettingsHost {
     this.registerView(OUTLINE_VIEW_TYPE, (leaf) => new OutlineView(leaf, outline));
     // The outline opens in the right sidebar at the first load, once the workspace is restored.
     this.app.workspace.onLayoutReady(() => {
-      placeOutlineAtFirstLoad(this.app.workspace, this.outlinePlaced, async () => {
+      placeOutlineAtFirstLoad(this.app.workspace, this.outlinePlaced, () => {
         this.outlinePlaced = true;
-        await this.saveStoredData();
+        this.persistence.recordOutlinePlaced();
+        return Promise.resolve();
       }).catch((error: unknown) =>
         console.error("ekphrasis: the outline could not be opened.", error),
       );
@@ -341,15 +348,14 @@ export default class EkphrasisPlugin extends Plugin implements SettingsHost {
 
   /** Reloads the settings changed outside, for instance by a synchronization service. */
   override async onExternalSettingsChange(): Promise<void> {
-    this.applySettings(this.readStoredSettings(await this.loadData()));
+    this.applySettings(this.noticeDropped(await this.persistence.load()));
   }
 
   /**
-   * Settings read from the stored data, with a notice naming each malformed stored value that
-   * the reading replaced by its default or dropped, since the next saved change overwrites it.
+   * Settings of a reading, with a notice naming each malformed stored value that the reading
+   * replaced by its default or dropped, since the next saved change overwrites it.
    */
-  private readStoredSettings(data: unknown): EkphrasisSettings {
-    const reading = readSettings(data);
+  private noticeDropped(reading: SettingsReading): EkphrasisSettings {
     if (reading.dropped.length > 0) {
       new Notice(
         `Ekphrasis ignored malformed stored settings, and the next saved change of a setting overwrites them: ${reading.dropped.join("; ")}.`,
@@ -361,12 +367,7 @@ export default class EkphrasisPlugin extends Plugin implements SettingsHost {
 
   async updateSettings(settings: EkphrasisSettings): Promise<void> {
     this.applySettings(settings);
-    await this.saveStoredData();
-  }
-
-  /** Saves the settings, with the record of the placement of the outline. */
-  private async saveStoredData(): Promise<void> {
-    await this.saveData({ ...this.settings, [OUTLINE_PLACED_KEY]: this.outlinePlaced });
+    await this.persistence.save(this.settings);
   }
 
   /**

@@ -22,6 +22,8 @@ export type {
   InstanceStore,
   LinkFormatter,
   LocatedCheckerIssue,
+  MachineStore,
+  PluginDataFile,
   RecordIdentifiers,
   ReferenceLookup,
   ResourceMapping,
@@ -46,6 +48,7 @@ export {
   type GraphPresentationOverride,
   type SettingsReading,
 } from "./settings";
+export { SettingsPersistence, sharedSettings, type StoredSettings } from "./settings-persistence";
 export { FormService, type FormReady, type FormState } from "./form-service";
 export { CommitService, UNCONFIRMED, type CommitResult } from "./commit-service";
 export {

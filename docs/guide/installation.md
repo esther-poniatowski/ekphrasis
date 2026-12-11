@@ -11,7 +11,7 @@ Ekphrasis installs into the plugin folder of a vault by one of three routes: a p
 
 ## Prerequisites
 
-The plugin requires Obsidian 1.5.0 or later. Two further conditions apply to the vault:
+The plugin requires Obsidian 1.8.7 or later, since it keeps the values of one machine in the local storage of the vault, which Obsidian offers to plugins from that version. Two further conditions apply to the vault:
 
 - The vault must not enable another plugin that opens the files with the extension `.yaml` or `.yml`, such as YAML Editor or YAML Databases, because of the [conflict on these extensions](../adr/plain-yaml-instances.md#^extension-conflict). When such a plugin is enabled, a notice reports the conflict at startup, and the command *Open in ekphrasis* still opens a YAML file in the form.
 - Custom checkers require the desktop application of Obsidian and a Python interpreter declared in the settings of the plugin, as specified for [custom checkers](../features/custom-checkers.md).

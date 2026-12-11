@@ -12,7 +12,7 @@ Four layers divide the source code of ekphrasis, and each layer depends only on 
 | Layer | Folder | Responsibility | Admitted dependencies |
 | --- | --- | --- | --- |
 | Domain | `src/domain/` | Form model built from a schema and an instance, field kinds, matching of field paths against an instance, field links, unfilled values, predefined checkers, issues, scalar styles and text of an edited node | `@anagraphe/read`, `@kleisis/registry` |
-| Application | `src/application/` | Ports, use cases (opening a form, committing an edit, creating an instance, validating), model of the settings | Domain, `@anagraphe/read`, `@elenchos/profile`, `@kleisis/registry` |
+| Application | `src/application/` | Ports, use cases (opening a form, committing an edit, creating an instance, validating), model of the settings and their storage by owner | Domain, `@anagraphe/read`, `@elenchos/profile`, `@kleisis/registry` |
 | Infrastructure | `src/infrastructure/` | Port implementations that call third-party libraries or Node (e.g. the YAML parser, the JSON Schema validator, the Python process) | Domain, application |
 | Adapters | `src/adapters/` | Composition root, and every module that calls the API of Obsidian (e.g. views, commands, settings tab) | All layers |
 

@@ -49,6 +49,26 @@ export interface InstanceStore {
   create(path: string, value: JsonObject): Promise<void>;
 }
 
+/**
+ * Data file of the plugin, such as the file `data.json` of Obsidian: it holds the settings shared
+ * by every machine that opens the vault, which a repository may track.
+ */
+export interface PluginDataFile {
+  /** Data stored in the file, or `null` when the file holds none. */
+  load(): Promise<unknown>;
+  save(data: unknown): Promise<void>;
+}
+
+/**
+ * Store of the values that belong to one machine and one vault, kept outside the data file of the
+ * plugin, such as the local storage of Obsidian for the vault.
+ */
+export interface MachineStore {
+  /** Value stored under `key`, or `null` when the store holds none. */
+  load(key: string): unknown;
+  save(key: string, value: unknown): void;
+}
+
 /** Resolves the schema binding of an instance, including any configured schema registry. */
 export interface BindingResolver {
   resolve(path: string, text: string): Promise<BindingResult>;

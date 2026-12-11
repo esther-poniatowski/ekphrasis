@@ -4,6 +4,11 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking**: the Python interpreter and the record that the outline was placed are stored in the local storage that Obsidian keeps for the vault on each machine, under the keys `ekphrasis:python-interpreter` and `ekphrasis:outline-placed`, and no longer in the data file `data.json` of the plugin. Both values vary from one machine to another, so a repository that tracks the data file recorded the absolute path of one machine and a state of the interface. When the local storage lacks a value and the data file holds its legacy key, `pythonInterpreter` or `outlinePlaced`, the plugin copies the legacy value into the local storage; when both hold a value, the local storage wins. The plugin no longer writes either key into the data file, so its next save of the settings removes them. Each machine that opens a vault therefore sets its own interpreter, and the outline opens once per vault and machine. A data file that holds only shared settings stays byte-identical when the plugin saves its settings, whatever interpreter the machine sets.
+- **Breaking**: the plugin requires Obsidian 1.8.7, the first version that offers the local storage of a vault to plugins, instead of 1.5.0.
+
 ## [0.6.0] - 2026-12-11
 
 ### Added
