@@ -12,6 +12,10 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 - The projection writes each override of graphs in the form that the plugin stores, with its `categories`, `nodeKinds` and `edgeKinds`, empty when the file omits them, and without an empty `layouts`.
 
+### Fixed
+
+- A long value of a rendered kind, such as `markdown-line`, wraps within its column of a table. The table took the width of its widest content, so a rendered value stayed on one line and widened the table beyond the form. The table now takes the width of the form, and a cell that cannot break, such as a locked label or a formula, still widens the table, whose region scrolls.
+
 ## [0.5.1] - 2026-12-10
 
 ### Changed

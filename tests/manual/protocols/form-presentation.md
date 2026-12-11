@@ -67,6 +67,7 @@ The record `scenarios/presentation.yml` holds one field of each kind, bound to `
 
 - [x] Look at the field *abstract*. → Its value wraps onto several lines inside the input, which grows to show the whole value, and its end is visible.
 - [x] Narrow the pane by dragging the edge of the right sidebar to the left. → The value of *abstract* wraps again, and the input keeps showing the whole value. Restore the width.
+- [ ] Look at the cell *note* of the row *period* in the table *measures*. → The rendered value wraps onto several lines within its column, with *emphasis* in italics and **strong emphasis** in bold, and the table shows no horizontal scroll bar. Click the value. → The editor that opens keeps the width of the column and wraps the text again.
 - [x] Click at the end of the value of *abstract*, type ` More.`, then press `Enter`. → No line break is inserted, the cursor stays in the input, and the value ends with *More.*
 - [x] Click the rendered value of *prose*, select its two lines with the mouse in the editor that opens, and copy them with `Cmd+C`. Click at the end of the value of *title*, type a space, and paste with `Cmd+V`. → The pasted text joins the value on the same line: *Onset of oscillation First line of the prose. Second line of the prose.*
 - [x] Click the rendered value of *summary*, type ` again` at its end, and press `Enter`. → No line break is inserted, and the value is saved: leaving the field renders *A line with emphasis that the form renders again*, with *emphasis* in italics.

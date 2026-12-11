@@ -685,9 +685,11 @@ button.ekphrasis-fold:hover {
   outline-offset: 2px;
 }
 
+/* A table takes the width of the form, so a long value wraps within its column, rendered or in its
+   editor. A cell that cannot break, such as a locked label or a formula, widens the table instead,
+   and the region scrolls. */
 .ekphrasis-table {
-  width: max-content;
-  min-width: 100%;
+  width: 100%;
   border-collapse: collapse;
   font-size: var(--font-ui-small);
 }

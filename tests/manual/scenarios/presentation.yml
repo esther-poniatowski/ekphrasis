@@ -26,6 +26,7 @@ measures:
   - quantity: period
     unit: s
     accuracy: fine
+    note: A long remark with *emphasis* and **strong emphasis**, which runs well past the width of its column, so that the cell wraps it onto several lines instead of widening the table.
   - quantity: length
     unit: m
     accuracy: rough

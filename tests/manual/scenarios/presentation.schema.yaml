@@ -80,6 +80,10 @@ properties:
           oneOf:
             - { const: rough, description: Within an order of magnitude. }
             - { const: fine, description: Within a few percent. }
+        note:
+          type: string
+          x-kind: markdown-line
+          description: A remark on the measure, rendered as Markdown.
   steps:
     type: array
     items:
