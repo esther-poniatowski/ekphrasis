@@ -25,7 +25,7 @@
     "version": "node scripts/version-bump.mjs"
   },
   "dependencies": {
-    "@anagraphe/read": "https://github.com/esther-poniatowski/anagraphe/releases/download/v0.11.0/anagraphe-read-0.11.0.tgz",
+    "@anagraphe/read": "https://github.com/esther-poniatowski/anagraphe/releases/download/v0.15.0/anagraphe-read-0.15.0.tgz",
     "@codemirror/lang-yaml": "^6.1.3",
     "@elenchos/profile": "https://github.com/esther-poniatowski/elenchos/releases/download/v0.1.0/elenchos-profile-0.1.0.tgz",
     "@kleisis/registry": "https://github.com/esther-poniatowski/kleisis/releases/download/v0.1.0/kleisis-registry-0.1.0.tgz",

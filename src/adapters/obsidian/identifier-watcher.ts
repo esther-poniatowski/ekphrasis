@@ -11,6 +11,7 @@
  */
 import { Notice, TFile, type Plugin, type TAbstractFile } from "obsidian";
 import { IndexFailures, problemsNotice, type RecordIndexService } from "../../application";
+import { DeclaredFileWatch, type DeclaredFileState } from "./declared-file-watch";
 import { applyVaultChange, isRecordPath, type VaultChange } from "./identifier-events";
 import { noticeText } from "./notice-text";
 
@@ -21,6 +22,9 @@ function recordPathsOf(plugin: Plugin): string[] {
     .map((file) => file.path)
     .filter(isRecordPath);
 }
+
+/** Time between two checks of a record registry left out of the file index, in milliseconds. */
+const REGISTRY_CHECK_INTERVAL = 2000;
 
 /** Failures of the updates of each index, each kind reported once while it lasts. */
 const failures = new WeakMap<RecordIndexService, IndexFailures>();
@@ -57,10 +61,15 @@ async function reportIndexProblems(index: RecordIndexService, every = false): Pr
 }
 
 /**
- * Builds the index of `index` once the layout is ready, then follows the changes of the vault.
- * Returns a promise settled once the first build is complete, whether it succeeded or failed.
+ * Builds the index of `index` once the layout is ready, then follows the changes of the vault, and
+ * those of a record registry that Obsidian leaves out of its file index, whose state `stateOf`
+ * gives. Returns a promise settled once the first build is complete, whether it succeeded or failed.
  */
-export function watchRecordIdentifiers(plugin: Plugin, index: RecordIndexService): Promise<void> {
+export function watchRecordIdentifiers(
+  plugin: Plugin,
+  index: RecordIndexService,
+  stateOf: (path: string) => Promise<DeclaredFileState>,
+): Promise<void> {
   const { vault, workspace } = plugin.app;
   const apply = (change: VaultChange): void => {
     applyVaultChange(index, change, () => recordPathsOf(plugin))
@@ -76,11 +85,28 @@ export function watchRecordIdentifiers(plugin: Plugin, index: RecordIndexService
     folder: !(file instanceof TFile),
   });
 
+  const registry = new DeclaredFileWatch(() => index.registryPath, stateOf);
+  let checking = false;
+  const checkRegistry = (): void => {
+    if (checking) return;
+    checking = true;
+    registry
+      .check()
+      .then((change) => {
+        if (change !== null) apply(change);
+      })
+      .catch((error: unknown) => reportFailure(index, error))
+      .finally(() => {
+        checking = false;
+      });
+  };
+
   return new Promise((resolve) => {
     workspace.onLayoutReady(() => {
       rebuildRecordIdentifiers(plugin, index)
         .catch((error: unknown) => reportFailure(index, error))
         .finally(resolve);
+      plugin.registerInterval(window.setInterval(checkRegistry, REGISTRY_CHECK_INTERVAL));
       plugin.registerEvent(vault.on("create", (file) => apply(changeOf("create", file))));
       plugin.registerEvent(vault.on("modify", (file) => apply(changeOf("modify", file))));
       plugin.registerEvent(vault.on("delete", (file) => apply(changeOf("delete", file))));

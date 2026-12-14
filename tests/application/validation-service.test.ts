@@ -172,7 +172,7 @@ describe("defects of the schema", () => {
       {
         path: "",
         message:
-          'The schema `s.json` declares an invalid identifier at `/x-identifier`: x-identifier "[\\"id\\"]" is not a dotted path of property names, such as identity.id.',
+          'The schema `s.json` declares an invalid identifier at `/x-identifier`: x-identifier "[\\"id\\"]" is not a dotted path of property names, such as about.id.',
       },
     ]);
   });

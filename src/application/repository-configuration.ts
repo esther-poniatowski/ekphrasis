@@ -7,7 +7,9 @@
  * The read package validates the section `repository` and derives the identity. Ekphrasis reads
  * only the key `path` of the section `records`, whose default the package exports, and refuses
  * the section as the command line of Anagraphe does: a value other than a mapping, or a path that
- * is empty or leaves the vault. Obsidian holds no Git, so the name of the remote `origin` is not
+ * is empty or leaves the vault. A section without the key `path` also has a defect when the vault
+ * holds only the former default file, since its retired identifiers would otherwise be lost without
+ * a word. Obsidian holds no Git, so the name of the remote `origin` is not
  * supplied.
  *
  * A problem is reported when the named file cannot be read whole, and when the vault ends without
@@ -15,6 +17,7 @@
  */
 import {
   deriveIdentity,
+  FORMER_REGISTRY_FILE,
   IdentityError,
   readDeclaredIdentity,
   readYaml,
@@ -41,6 +44,14 @@ const isMapping = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /**
+ * Text of the record registry at the vault path `registry`, or `null` when no such file exists.
+ * The default registry is a hidden file, which the host may leave out of its file index.
+ */
+export function readRecordRegistry(files: FileSource, registry: string): Promise<string | null> {
+  return files.readDeclared === undefined ? files.read(registry) : files.readDeclared(registry);
+}
+
+/**
  * Reads the configuration at the vault path `path`, empty when the vault declares none, for the
  * vault whose folder is named `folder`.
  */
@@ -62,6 +73,10 @@ export async function readRepositoryConfiguration(
       const records = recordRegistryOf(reading.value);
       if (typeof records === "string" || records === null) registry = records;
       else problem = `the configuration \`${path}\`: ${records.defect}`;
+      if (registry !== null && !declaresPath(reading.value["records"])) {
+        const defect = await formerDefault(files);
+        if (defect !== null) problem = `the configuration \`${path}\`: ${defect}`;
+      }
       try {
         declared = readDeclaredIdentity(reading.value["repository"]);
       } catch (error) {
@@ -99,6 +114,24 @@ function recordRegistryOf(
     return { defect: "records.path must be a non-empty path inside the vault" };
   }
   return path;
+}
+
+/** Whether the section `records` names the file of the registry. */
+const declaresPath = (records: unknown): boolean => isMapping(records) && "path" in records;
+
+/**
+ * Why a section without the key `path` leaves the registry unread: the vault holds the former
+ * default file alone; `null` otherwise. The registry keeps its default path, so the index reads the
+ * file as soon as it is renamed.
+ */
+async function formerDefault(files: FileSource): Promise<string | null> {
+  if ((await readRecordRegistry(files, REGISTRY_FILE)) !== null) return null;
+  if ((await files.read(FORMER_REGISTRY_FILE)) === null) return null;
+  return (
+    `records declares no path, and the default registry is \`${REGISTRY_FILE}\`: rename ` +
+    `\`${FORMER_REGISTRY_FILE}\` to \`${REGISTRY_FILE}\`, or declare ` +
+    `\`records: {path: ${FORMER_REGISTRY_FILE}}\``
+  );
 }
 
 /** Why a vault whose folder is named `folder` has no identity, and no configuration gives one. */

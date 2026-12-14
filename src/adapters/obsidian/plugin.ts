@@ -175,7 +175,7 @@ export default class EkphrasisPlugin extends Plugin implements SettingsHost {
     const links = new FieldLinkOpener(
       this.app,
       identifiers,
-      watchRecordIdentifiers(this, identifiers),
+      watchRecordIdentifiers(this, identifiers, (path) => files.stateOf(path)),
     );
     const commits = new CommitService(parser, new YamlSourceEditor(), validation);
     const registry = createDefaultRegistry();

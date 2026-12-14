@@ -586,7 +586,7 @@ describe("the setup diagnostic", () => {
       expect(check(report, "index.configuration")).toMatchObject({
         status: "pass",
         observed:
-          "`anagraphe.yml` names the record registry `record-registry.yml`, and the vault has the " +
+          "`anagraphe.yml` names the record registry `.record-registry.yml`, and the vault has the " +
           "identity `lab`.",
       });
     });
@@ -596,14 +596,14 @@ describe("the setup diagnostic", () => {
       const files = {
         ...FILES,
         "anagraphe.yml": "repository: {id: lab}\nrecords: {}\n",
-        "record-registry.yml": "repository: lab\n",
+        ".record-registry.yml": "repository: lab\n",
       };
       const report = await diagnose({ settings, vault: { files } });
       expect(check(report, "index.record-registry")).toMatchObject({
         status: "fail",
         consequence: "degraded",
         observed:
-          "The record registry `record-registry.yml` is invalid, so the index follows no retired " +
+          "The record registry `.record-registry.yml` is invalid, so the index follows no retired " +
           "identifier.",
         details: [
           "the registry violates anagraphe:record-registry@1: must have required property '_schema'",
@@ -621,12 +621,12 @@ describe("the setup diagnostic", () => {
         "",
       ].join("\n");
       const configuration = "repository: {id: lab}\nrecords: {}\n";
-      const files = { ...FILES, "anagraphe.yml": configuration, "record-registry.yml": registry };
+      const files = { ...FILES, "anagraphe.yml": configuration, ".record-registry.yml": registry };
       const report = await diagnose({ settings, vault: { files } });
       expect(check(report, "index.record-registry")).toMatchObject({
         status: "pass",
         observed:
-          "The record registry `record-registry.yml` follows the contract " +
+          "The record registry `.record-registry.yml` follows the contract " +
           "`anagraphe:record-registry@1`.",
       });
       const absent = await diagnose({
@@ -634,8 +634,21 @@ describe("the setup diagnostic", () => {
         vault: { files: { ...FILES, "anagraphe.yml": configuration } },
       });
       expect(check(absent, "index.record-registry").observed).toBe(
-        "The record registry `record-registry.yml` is absent, so no identifier is retired.",
+        "The record registry `.record-registry.yml` is absent, so no identifier is retired.",
       );
+    });
+
+    it("fails on a registry at the former default that no path declares", async () => {
+      const settings = { ...SETTINGS, anagrapheConfiguration: "anagraphe.yml" };
+      const files = {
+        ...FILES,
+        "anagraphe.yml": "repository: {id: lab}\nrecords: {}\n",
+        "record-registry.yml": "repository: lab\n",
+      };
+      const report = await diagnose({ settings, vault: { files } });
+      const found = check(report, "index.configuration");
+      expect(found.status).toBe("fail");
+      expect(found.observed).toContain("rename `record-registry.yml` to `.record-registry.yml`");
     });
 
     it("passes without a configuration when the folder gives the identity", async () => {

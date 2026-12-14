@@ -77,6 +77,7 @@ import type {
   TargetDestination,
 } from "./protocols";
 import {
+  readRecordRegistry,
   readRepositoryConfiguration,
   type RepositoryConfiguration,
 } from "./repository-configuration";
@@ -151,6 +152,14 @@ export class RecordIndexService implements RecordIdentifiers {
    */
   get configurationProblem(): string | null {
     return this.configuration.problem;
+  }
+
+  /**
+   * Vault path of the record registry, `null` when the vault declares none. The host follows the
+   * changes of that file even when its events leave out a hidden file.
+   */
+  get registryPath(): string | null {
+    return this.configuration.registry;
   }
 
   /**
@@ -380,9 +389,14 @@ export class RecordIndexService implements RecordIdentifiers {
   }
 
   private createIndex(): RepositoryIndex {
+    const { registry, repository } = this.configuration;
+    const files = {
+      read: (path: string): Promise<string | null> =>
+        path === registry ? readRecordRegistry(this.files, path) : this.files.read(path),
+    };
     return new RepositoryIndex(
-      { files: this.files, bindings: this.binding, schemas: this.schemaLoading },
-      { registry: this.configuration.registry, repository: this.configuration.repository },
+      { files, bindings: this.binding, schemas: this.schemaLoading },
+      { registry, repository },
     );
   }
 

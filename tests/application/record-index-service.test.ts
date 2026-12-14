@@ -463,7 +463,7 @@ describe("RecordIndexService", () => {
         pointer: "/x-identifier",
         message:
           "The schema `s/a.schema.yaml` holds a defect at `/x-identifier`: x-identifier 3 is not " +
-          "a dotted path of property names, such as identity.id. The records `q.yml`, `r.yml` " +
+          "a dotted path of property names, such as about.id. The records `q.yml`, `r.yml` " +
           "follow it.",
       },
       {
@@ -511,7 +511,7 @@ describe("RecordIndexService", () => {
 describe("destinations of logical targets", () => {
   const vault = (): Record<string, string> => ({
     "anagraphe.yml": "repository: {id: lab, retired: [old-lab]}\nrecords: {}\n",
-    "record-registry.yml": [
+    ".record-registry.yml": [
       "_schema: anagraphe:record-registry@1",
       "repository: lab",
       "records:",
@@ -592,20 +592,20 @@ describe("destinations of logical targets", () => {
   });
 
   it("reports an invalid record registry, and names it as the cause of an unknown target", async () => {
-    const files = { ...vault(), "record-registry.yml": "repository: lab\nrecords: 3\n" };
+    const files = { ...vault(), ".record-registry.yml": "repository: lab\nrecords: 3\n" };
     const index = service(files, settings);
     await index.rebuild(PATHS);
     const cause =
-      "the record registry `record-registry.yml` is invalid, so the index follows no retired " +
+      "the record registry `.record-registry.yml` is invalid, so the index follows no retired " +
       "identifier";
     expect(await index.indexProblems()).toEqual([
       {
         kind: INVALID_RECORD_REGISTRY,
-        path: "record-registry.yml",
+        path: ".record-registry.yml",
         schema: null,
         pointer: "",
         message:
-          "The record registry `record-registry.yml` is invalid, so the index follows no retired " +
+          "The record registry `.record-registry.yml` is invalid, so the index follows no retired " +
           "identifier: the registry violates anagraphe:record-registry@1: must have required " +
           "property '_schema'; at `/records`, the registry violates " +
           "anagraphe:record-registry@1: must be object.",
@@ -618,10 +618,63 @@ describe("destinations of logical targets", () => {
       cause,
     });
 
-    files["record-registry.yml"] = vault()["record-registry.yml"] ?? "";
-    await index.indexFile("record-registry.yml");
+    files[".record-registry.yml"] = vault()[".record-registry.yml"] ?? "";
+    await index.indexFile(".record-registry.yml");
     expect(await index.indexProblems()).toEqual([]);
     expect(index.registryDefect()).toBeNull();
+    expect(index.destination({ id: "item.old" })?.status).toBe("found");
+  });
+
+  it("reads a registry that the host leaves out of its file index", async () => {
+    const all = vault();
+    // As in Obsidian, the ordinary read misses each hidden file.
+    const files: FileSource = {
+      read: (path) => Promise.resolve(path.startsWith(".") ? null : (all[path] ?? null)),
+      readDeclared: (path) => Promise.resolve(all[path] ?? null),
+    };
+    const index = service(all, settings, files);
+    await index.rebuild(PATHS);
+    expect(index.registryPath).toBe(".record-registry.yml");
+    expect(index.configurationProblem).toBeNull();
+    expect(index.destination({ id: "item.old" })?.status).toBe("found");
+
+    all[".record-registry.yml"] = (all[".record-registry.yml"] ?? "").replace(
+      "item.old:",
+      "item.older:",
+    );
+    await index.indexFile(".record-registry.yml");
+    expect(index.destination({ id: "item.old" })?.status).toBe("unknown");
+    expect(index.destination({ id: "item.older" })?.status).toBe("found");
+  });
+
+  it("reports a registry at the former default, and reads it once renamed", async () => {
+    const { ".record-registry.yml": registry = "", ...others } = vault();
+    const files: Record<string, string> = { ...others, "record-registry.yml": registry };
+    const index = service(files, settings);
+    await index.rebuild(PATHS);
+    expect(index.configurationProblem).toBe(
+      "the configuration `anagraphe.yml`: records declares no path, and the default registry is " +
+        "`.record-registry.yml`: rename `record-registry.yml` to `.record-registry.yml`, or " +
+        "declare `records: {path: record-registry.yml}`",
+    );
+
+    files[".record-registry.yml"] = registry;
+    await index.indexFile(".record-registry.yml");
+    expect(index.destination({ id: "item.old" })?.status).toBe("found");
+    await index.rebuild(PATHS);
+    expect(index.configurationProblem).toBeNull();
+  });
+
+  it("reads the registry at the path that the section records declares", async () => {
+    const { ".record-registry.yml": registry = "", ...others } = vault();
+    const files = {
+      ...others,
+      "anagraphe.yml": "repository: {id: lab}\nrecords: {path: record-registry.yml}\n",
+      "record-registry.yml": registry,
+    };
+    const index = service(files, settings);
+    await index.rebuild(PATHS);
+    expect(index.configurationProblem).toBeNull();
     expect(index.destination({ id: "item.old" })?.status).toBe("found");
   });
 

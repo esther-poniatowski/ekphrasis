@@ -11,7 +11,7 @@
 import { readRegistry, REGISTRY_CONTRACT } from "@anagraphe/read";
 import { capitalized, registryCause, registryDefects } from "../index-problems";
 import type { FileSource } from "../protocols";
-import { readRepositoryConfiguration } from "../repository-configuration";
+import { readRecordRegistry, readRepositoryConfiguration } from "../repository-configuration";
 import type { EkphrasisSettings } from "../settings";
 import { notPassed, passed, type CheckSubject, type DiagnosticCheck } from "./report";
 
@@ -74,7 +74,7 @@ export async function indexChecks(
 
 /** Check of the record registry at the vault path `registry`, as the read package reads it. */
 async function registryChecked(files: FileSource, registry: string): Promise<DiagnosticCheck> {
-  const reading = readRegistry(await files.read(registry));
+  const reading = readRegistry(await readRecordRegistry(files, registry));
   if (reading.problems.length > 0) {
     const defects = registryDefects(reading.problems);
     return notPassed(

@@ -4,6 +4,14 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking**: the read package `@anagraphe/read` is raised to its release 0.15.0, whose default record registry is the hidden file `.record-registry.yml`. A vault whose section `records` names no path and that holds only `record-registry.yml` has a configuration problem, reported by a notice and by the setup diagnostic with its two remedies: rename the file, or declare `records: {path: record-registry.yml}`.
+
+### Fixed
+
+- The index of records and the setup diagnostic read a record registry kept in a hidden file, which Obsidian leaves out of its file index. The registry counted as absent, so a link to a renamed identifier reported an unknown one. A change of that file is noticed by its modification time and its size, compared every two seconds, since Obsidian reports no event for it.
+
 ## [0.7.0] - 2026-12-11
 
 ### Changed

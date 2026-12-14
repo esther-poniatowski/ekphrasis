@@ -41,6 +41,12 @@ export interface FileSource {
   read(path: string): Promise<string | null>;
   /** Host-guarded schema read; `admitted` authorizes an exact path in the current closure. */
   readSchema?(path: string, admitted: boolean): Promise<string | null>;
+  /**
+   * Text of the file at the exact vault path `path`, named by the configuration of the vault, or
+   * `null` when no such file exists. Unlike `read`, it reaches a file that the host leaves out of
+   * its file index, such as a hidden file.
+   */
+  readDeclared?(path: string): Promise<string | null>;
 }
 
 /** Creation of a new YAML instance without overwriting a host file. */

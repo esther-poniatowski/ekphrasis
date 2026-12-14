@@ -4,6 +4,7 @@
 import { normalizePath, TFile, type Vault } from "obsidian";
 import type { FileSource } from "../../application";
 import { resolveVaultPath } from "../../domain";
+import type { DeclaredFileState } from "./declared-file-watch";
 
 function admittedHiddenPath(path: string): string | null {
   const resolved = resolveVaultPath("", path);
@@ -28,11 +29,25 @@ export class VaultFileSource implements FileSource {
   async readSchema(path: string, admitted: boolean): Promise<string | null> {
     const normalizedPath = admittedHiddenPath(path);
     if (normalizedPath === null) return null;
+    return admitted ? this.readDeclared(normalizedPath) : this.read(normalizedPath);
+  }
+
+  async readDeclared(path: string): Promise<string | null> {
+    const normalizedPath = admittedHiddenPath(path);
+    if (normalizedPath === null) return null;
     const indexed = await this.read(normalizedPath);
     if (indexed !== null) return indexed;
-    if (!admitted) return null;
     return (await this.vault.adapter.exists(normalizedPath))
       ? this.vault.adapter.read(normalizedPath)
       : null;
+  }
+
+  /** State of the file at `path`, by which a change that no event reports is noticed. */
+  async stateOf(path: string): Promise<DeclaredFileState> {
+    const normalizedPath = admittedHiddenPath(path);
+    if (normalizedPath === null) return "absent";
+    if (this.vault.getAbstractFileByPath(normalizedPath) instanceof TFile) return "indexed";
+    const stat = await this.vault.adapter.stat(normalizedPath);
+    return stat?.type === "file" ? `${stat.mtime}:${stat.size}` : "absent";
   }
 }

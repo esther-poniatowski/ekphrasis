@@ -33,14 +33,14 @@ describe("problemsNotice", () => {
       problem(UNREADABLE_SCHEMA, "c.yml"),
       problem(INVALID_BINDING, "d.yml"),
       problem(INVALID_BINDING, "e.yml"),
-      problem(INVALID_RECORD_REGISTRY, "record-registry.yml"),
+      problem(INVALID_RECORD_REGISTRY, ".record-registry.yml"),
     ];
     expect(problemsNotice(problems)).toBe(
       [
         "Ekphrasis: the index of records holds 6 new problems.",
         "- 5 records read without the schema that their binding names: `a.yml`, `b.yml`, " +
           "`c.yml` and 2 more",
-        "- 1 invalid record registry: `record-registry.yml`",
+        "- 1 invalid record registry: `.record-registry.yml`",
         "The developer console lists every problem.",
       ].join("\n"),
     );
