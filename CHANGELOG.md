@@ -4,6 +4,8 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-14
+
 ### Changed
 
 - **Breaking**: the read package `@anagraphe/read` is raised to its release 0.15.0, whose default record registry is the hidden file `.record-registry.yml`. A vault whose section `records` names no path and that holds only `record-registry.yml` has a configuration problem, reported by a notice and by the setup diagnostic with its two remedies: rename the file, or declare `records: {path: record-registry.yml}`.
