@@ -16,6 +16,7 @@ export type DeclaredFileState = "indexed" | "absent" | `${number}:${number}`;
 
 export class DeclaredFileWatch {
   private seen: { readonly path: string; readonly state: DeclaredFileState } | null = null;
+  private started = false;
 
   /**
    * @param path Vault path of the declared file, `null` when the vault declares none.
@@ -27,11 +28,21 @@ export class DeclaredFileWatch {
   ) {}
 
   /**
-   * Change of the declared file since the previous check, or `null` when there is none or when the
-   * vault reports it. The first check of a path reports the file as changed, since a change may
-   * have followed its first reading.
+   * Lets the checks report changes, once the first reading of the file is complete and its problems
+   * are reported. A check that ran during that reading would apply a change to an index still being
+   * built, whose problems it would then report as new before the build reports them all.
+   */
+  start(): void {
+    this.started = true;
+  }
+
+  /**
+   * Change of the declared file since the previous check, or `null` when there is none, when the
+   * vault reports it, or before `start`. The first check of a path reports the file as changed,
+   * since a change may have followed its first reading.
    */
   async check(): Promise<VaultChange | null> {
+    if (!this.started) return null;
     const path = this.path();
     if (path === null) {
       this.seen = null;

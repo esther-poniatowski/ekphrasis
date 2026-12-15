@@ -63,7 +63,8 @@ async function reportIndexProblems(index: RecordIndexService, every = false): Pr
 /**
  * Builds the index of `index` once the layout is ready, then follows the changes of the vault, and
  * those of a record registry that Obsidian leaves out of its file index, whose state `stateOf`
- * gives. Returns a promise settled once the first build is complete, whether it succeeded or failed.
+ * gives. The checks of that registry start once the first build has reported its problems. Returns
+ * a promise settled once the first build is complete, whether it succeeded or failed.
  */
 export function watchRecordIdentifiers(
   plugin: Plugin,
@@ -105,7 +106,10 @@ export function watchRecordIdentifiers(
     workspace.onLayoutReady(() => {
       rebuildRecordIdentifiers(plugin, index)
         .catch((error: unknown) => reportFailure(index, error))
-        .finally(resolve);
+        .finally(() => {
+          registry.start();
+          resolve();
+        });
       plugin.registerInterval(window.setInterval(checkRegistry, REGISTRY_CHECK_INTERVAL));
       plugin.registerEvent(vault.on("create", (file) => apply(changeOf("create", file))));
       plugin.registerEvent(vault.on("modify", (file) => apply(changeOf("modify", file))));

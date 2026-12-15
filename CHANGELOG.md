@@ -4,6 +4,10 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+### Fixed
+
+- The console lists each problem of the index once when Obsidian starts. The first check of a hidden record registry ran during the first build of a large vault, and listed every problem as new before the build listed them all again. The checks of the registry now start once that build has reported its problems.
+
 ## [0.8.0] - 2026-12-14
 
 ### Changed
