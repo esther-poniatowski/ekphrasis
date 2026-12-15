@@ -116,6 +116,14 @@ The development setup and the commit conventions are described in the [contribut
 
 For academic use, the GitHub feature "Cite this repository" generates citations in several formats, such as APA and BibTeX, from the [citation metadata](CITATION.cff).
 
+### Packages of related tools
+
+Ekphrasis reads three formats owned by other tools of the same author through their TypeScript packages, and holds no copy of their rules. The build bundles each package into `main.js`, so the installed plugin requires none of these tools. The [layer rule](docs/architecture/layers.md) fixes the layers that may import each package.
+
+- **[`@anagraphe/read`](https://github.com/esther-poniatowski/anagraphe)**: read package of Anagraphe. It supplies the grammar of field paths, logical targets and record identifiers, the index of records, and the reading of `anagraphe.yml`. Each build writes the specification versions that the bundled package implements under the key `anagrapheRead` of `manifest.json`.
+- **[`@kleisis/registry`](https://github.com/esther-poniatowski/kleisis)**: registry package of Kleisis, which owns the grammar of contract identifiers.
+- **[`@elenchos/profile`](https://github.com/esther-poniatowski/elenchos)**: findings profile of Elenchos, which resolves the location of a custom checker issue and checks the SARIF logs of findings routes.
+
 ### Third-party dependencies
 
 - **[Obsidian API](https://github.com/obsidianmd/obsidian-api)**: interface between the plugin and Obsidian.
