@@ -105,11 +105,38 @@ class FormModelBuilder {
     const { node, lock } = resolveAliases(site.node, site.lock);
     // A read-only ancestor passes its lock down through `site.lock`, which an alias would replace.
     const readOnly = site.lock === "read-only" || site.schema?.readOnly === true;
-    const located = { ...site, node, lock: readOnly ? ("read-only" as const) : lock };
+    const schema = this.schemaForValue(site.schema, node);
+    const located = { ...site, schema, node, lock: readOnly ? ("read-only" as const) : lock };
     const kind = this.kindOf(located);
     if (isScalarKind(kind)) return this.scalarField(located, kind);
     if (isMappingKind(kind)) return this.mappingField(located, kind);
     return this.sequenceField(located, kind);
+  }
+
+  /** Choose a branch by YAML shape when there is no dedicated control for the union. */
+  private schemaForValue(schema: SchemaView | null, node: YamlNode | null): SchemaView | null {
+    if (schema === null || resolveKind(schema).kind !== null) return schema;
+    const branches = schema
+      .oneOf()
+      .filter((branch) => branch.types.some((type) => type !== "null"));
+    const shape =
+      node?.kind === "mapping"
+        ? "object"
+        : node?.kind === "sequence"
+          ? "array"
+          : node?.kind === "scalar" && node.value !== null
+            ? typeof node.value
+            : null;
+    const matches =
+      shape === null
+        ? branches.slice(0, 1)
+        : branches.filter(
+            (branch) =>
+              branch.types.includes(shape) ||
+              (shape === "number" && branch.types.includes("integer")),
+          );
+    const branch = matches.length === 1 ? matches[0] : undefined;
+    return branch === undefined ? schema : SchemaView.conjoin([schema, branch]);
   }
 
   private kindOf(site: FieldSite): FieldKind {
@@ -210,6 +237,7 @@ class FormModelBuilder {
     ): Field[] =>
       properties.flatMap(({ key, schema: property }) => {
         if (site.path.length === 0 && key === this.bindingKey) return [];
+        if (property.rejectsAll) return [];
         const entry = byKey.get(key);
         return [
           this.field({
@@ -223,13 +251,15 @@ class FormModelBuilder {
         ];
       });
     const children = declaredFields(declared, required);
-    const declaredKeys = new Set(declared.map(({ key }) => key));
+    const declaredKeys = new Set(
+      declared.filter(({ schema }) => !schema.rejectsAll).map(({ key }) => key),
+    );
     const extraEntries: ExtraEntry[] = [];
     for (const entry of entries) {
       if (declaredKeys.has(entry.key)) continue;
       const path = [...site.path, entry.key];
       const property = schema?.schemaOfKey(entry.key) ?? null;
-      if (property === null) {
+      if (property === null || property.rejectsAll) {
         extraEntries.push({
           id: printFieldPath(path),
           key: entry.key,

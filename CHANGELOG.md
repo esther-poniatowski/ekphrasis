@@ -4,6 +4,10 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+### Fixed
+
+- Forms show editable fields for structured values in mixed-type schemas. A field forbidden by its schema is unavailable as an editing control.
+
 ## [0.8.1] - 2026-12-15
 
 ### Fixed

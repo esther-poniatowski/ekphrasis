@@ -17,6 +17,43 @@ function build(schema: JsonValue, text: string): FormModel {
 }
 
 describe("form model", () => {
+  it("uses the schema of a structured union branch and keeps legacy scalar input editable", () => {
+    const model = build(
+      {
+        properties: {
+          target: {
+            oneOf: [
+              {
+                type: "object",
+                properties: { id: { type: "string", title: "record" }, unit: false },
+              },
+              { type: "string" },
+            ],
+          },
+          legacy: { oneOf: [{ type: "array", items: { type: "string" } }, { type: "string" }] },
+          absent: {
+            oneOf: [
+              { type: "null" },
+              { type: "object", properties: { question: { type: "string" } } },
+            ],
+          },
+        },
+      },
+      "target: {id: argument.result, unit: unexpected}\nlegacy: earlier prose\nabsent: null\n",
+    );
+    const target = fieldAt(model.root, "target");
+    expect(target).toMatchObject({
+      kind: "group",
+      children: [{ label: "record", value: "argument.result" }],
+      extraEntries: [{ key: "unit", text: "unexpected" }],
+    });
+    expect(fieldAt(model.root, "legacy")).toMatchObject({ kind: "text", value: "earlier prose" });
+    expect(fieldAt(model.root, "absent")).toMatchObject({
+      kind: "group",
+      children: [{ label: "question" }],
+    });
+  });
+
   it("follows the order of the schema, with labels, requirements and values", () => {
     const model = build(
       {
