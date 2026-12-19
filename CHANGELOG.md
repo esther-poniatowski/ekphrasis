@@ -4,6 +4,14 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+### Changed
+
+- A long item name in a heading is cut after two lines, and its tooltip displays it whole.
+
+### Fixed
+
+- A filled field that the schema excludes, such as by the schema `false` in a branch `else`, is reported as a field that must stay unfilled. Its message was *boolean schema is false*.
+
 ## [0.14.0] - 2026-12-30
 
 ### Added

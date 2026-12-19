@@ -248,6 +248,14 @@ ul.ekphrasis-path-messages,
   min-width: 0;
 }
 
+/* The name of an item can be a long text, so its heading holds at most two lines of it. */
+.ekphrasis-field-name:has(> .ekphrasis-item-name) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .ekphrasis-field-icon {
   display: inline-flex;
   flex: none;

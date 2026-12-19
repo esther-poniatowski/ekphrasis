@@ -97,6 +97,50 @@ describe("list", () => {
   });
 });
 
+describe("heading of an item", () => {
+  const RECORDS = `
+type: object
+properties:
+  findings:
+    type: array
+    items:
+      type: object
+      properties:
+        status: { enum: [met, not-met] }
+        id: { type: string, x-kind: label }
+        reasons: { type: array, items: { type: string } }
+`;
+  const render = (text: string): Promise<RenderedForm> =>
+    renderForm(
+      new MemoryFileSource({ "s.yaml": RECORDS }),
+      [{ pattern: "*.yml", schema: "s.yaml" }],
+      "r.yml",
+      text,
+    );
+  const heading = (container: Element, path: string): string | null =>
+    element(container, `[data-path="${path}"] > .ekphrasis-group-heading .ekphrasis-field-name`)
+      .textContent;
+
+  it("adds the name that the outline gives to the item, and keeps it while the item is folded", async () => {
+    const { container } = await render("findings:\n  - id: wrong-sign\n  - status: met\n");
+    expect(heading(container, "findings[0]")).toBe("#1 wrong-sign");
+    expect(heading(container, "findings[1]")).toBe("#2");
+    expect(heading(container, "findings")).toBe("findings");
+    fireEvent.click(button(container, "Collapse #1 wrong-sign"));
+    expect(heading(container, "findings[0]")).toBe("#1 wrong-sign");
+    expect(button(container, "Expand #1 wrong-sign").getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("follows the name written in the item", async () => {
+    const { container } = await render("findings:\n  - id: wrong-sign\n");
+    type(
+      element<HTMLInputElement>(container, '[data-path="findings[0].id"] input'),
+      "missing-control",
+    );
+    expect(heading(container, "findings[0]")).toBe("#1 missing-control");
+  });
+});
+
 describe("checkboxes", () => {
   it("inserts a checked value in the order of the admitted values, and removes an unchecked one", async () => {
     const { container, session } = await renderCollections();

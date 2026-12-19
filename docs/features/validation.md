@@ -34,7 +34,7 @@ The validator locates each error of a standard keyword at a node of the instance
 
 - a missing required key, a key outside the schema and a key rejected by `propertyNames` are reported at the *key*;
 - the failures of the alternatives of one `oneOf` or `anyOf` merge into one issue, and its message lists the admitted values when each alternative fixes a value by `const` or `enum`;
-- the failure of an `if` is reported through the keywords of its `then` or its `else` only.
+- the failure of an `if` is reported through the keywords of its `then` or its `else` only. A field that a branch excludes by the schema `false` is reported as a field that must stay unfilled.
 
 The keyword `format` is checked for the formats of JSON Schema, such as `date`, `date-time`, `email` and `uri`, and a date must also lie in its calendar range. A format unknown to the validator is ignored. The message of a failed `date` or `duration`, the formats of the kinds of the same names, states the expected form, such as `YYYY-MM-DD`. A duration follows ISO 8601 as the validator reads it: a week stands alone, as `P2W`, and seconds are whole. When the validator refuses a schema, for instance for a pattern that is no valid regular expression, the refusal is reported as a [schema defect](form-view.md), and the rules still run.
 

@@ -181,6 +181,8 @@ function messageOf(error: ValidatorError, alternatives: readonly ValidatorError[
       const positions = [Number(params["i"]), Number(params["j"])].sort((a, b) => a - b);
       return `Items #${positions[0]! + 1} and #${positions[1]! + 1} are identical.`;
     }
+    case "false schema":
+      return "This field must stay unfilled, since the schema admits no value here.";
     case "not":
       return "The value matches a schema that the field excludes.";
     default:

@@ -140,6 +140,7 @@ describe("messages", () => {
       { property: "a", missingProperty: "b" },
       "This field is required when `a` is present.",
     ],
+    ["false schema", {}, "This field must stay unfilled, since the schema admits no value here."],
     ["contains", {}, "The value fails the keyword `contains` of the schema: fails contains."],
   ] as const)("phrases the keyword %s", (keyword, params, message) => {
     const [issue] = issuesFromValidatorErrors([error("/v", keyword, params)], { v: 1 });

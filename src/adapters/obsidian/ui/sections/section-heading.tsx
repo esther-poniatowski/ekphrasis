@@ -6,6 +6,9 @@
  * column of the controls. The fold button stands in the margin at the left of the label, so the
  * icon and the name align with those of the fields at the same depth. The instructions of the
  * field follow the heading while they are shown, also when the section is folded.
+ *
+ * The heading of an item states its position, then the name that the outline gives to the item,
+ * so a folded item stays recognizable.
  */
 import type { ComponentChildren, JSX } from "preact";
 import { entryName, type Field } from "../../../../domain";
@@ -46,7 +49,8 @@ export function SectionHeading({
 }): JSX.Element {
   const { issues } = useFormContext();
   const name = entryName(field);
-  const label = name === field.label ? field.label : `${field.label} ${name}`;
+  const itemName = name === field.label ? null : name;
+  const title = itemName === null ? field.label : `${field.label} ${itemName}`;
   return (
     <>
       <div class="ekphrasis-group-heading">
@@ -54,12 +58,12 @@ export function SectionHeading({
           type="button"
           class="ekphrasis-fold"
           aria-expanded={!fold.folded}
-          aria-label={fold.folded ? `Expand ${label}` : `Collapse ${label}`}
+          aria-label={fold.folded ? `Expand ${title}` : `Collapse ${title}`}
           onClick={fold.toggle}
         >
           <ChevronIcon />
         </button>
-        <FieldLabel field={field} disclosure={disclosure} label={label} />
+        <FieldLabel field={field} disclosure={disclosure} itemName={itemName} />
         <div class="ekphrasis-group-tail">
           <IssueCount count={issues.countWithin(field.path)} mark={issues.markWithin(field.path)} />
           <LogicalTargetLink field={field} />
