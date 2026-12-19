@@ -10,6 +10,7 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ### Fixed
 
+- The selector *+ Add a field* offers an absent field only while the current values let it hold a value, and follows each edit. The selector offered a field excluded by the schema `false` in a branch `then` or `else`, or forbidden by a rule `forbidden-when`, so the author learned of the exclusion only after filling or revealing the field.
 - A filled field that the schema excludes, such as by the schema `false` in a branch `else`, is reported as a field that must stay unfilled. Its message was *boolean schema is false*.
 
 ## [0.14.0] - 2026-12-30

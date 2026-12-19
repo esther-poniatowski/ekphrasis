@@ -218,6 +218,7 @@ function EditableForm({
         errors: snapshot.errors,
         issues,
         constraints,
+        admission: form.report.admission,
         folds,
         help,
         optionalFields,

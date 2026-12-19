@@ -1,6 +1,9 @@
 /**
  * Fields of a mapping, its way to reveal an absent optional property, then its extra keys.
  *
+ * The selector offers an absent optional field only while the schema and the rules
+ * `forbidden-when` let it hold a value under the current values of the record.
+ *
  * An optional field present in the file carries an action removing its key with its whole value,
  * scalar or collection, so a field without an empty state, such as a toggle, can leave the file. A field required by the schema or by a current conditional rule offers no removal.
  */
@@ -19,7 +22,8 @@ export function FieldList({
   readonly field: MappingField;
   readonly readOnly?: boolean;
 }): JSX.Element {
-  const { constraints, edit, issues, optionalFields, reveal, choicesFor } = useFormContext();
+  const { admission, constraints, edit, issues, optionalFields, reveal, choicesFor } =
+    useFormContext();
   const remove = (child: Field): void => {
     // A mapping left without keys holds an empty value, so its next field is written in block form.
     edit({ kind: "remove-entry", path: child.path, emptyAsNull: true });
@@ -33,9 +37,16 @@ export function FieldList({
     issues.countWithin(child.path) > 0;
   const children = choicesFor ? field.children.flatMap(choicesFor) : field.children;
   const displayed = children.filter(isCurrent);
-  const available = children.filter(
-    (child) => !isCurrent(child) && child.node === null && child.lock === null,
-  );
+  const available = readOnly
+    ? []
+    : children.filter(
+        (child) =>
+          !isCurrent(child) &&
+          child.node === null &&
+          child.lock === null &&
+          constraints.forbidding(child.path) === null &&
+          admission.admits(child),
+      );
   return (
     <>
       {displayed.map((child) => {
@@ -77,7 +88,7 @@ export function FieldList({
           raw
         );
       })}
-      {!readOnly && available.length > 0 && (
+      {available.length > 0 && (
         <OptionalFieldAdder parent={field} fields={available} onChoose={reveal} />
       )}
       <ExtraEntries entries={field.extraEntries} />

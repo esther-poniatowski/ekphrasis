@@ -2,9 +2,9 @@
  * Context shared by the components of one form: the registry of controls, the commits of values
  * and of structural edits, the confirmation of a loss of values, the commit delay, the reasons of
  * the refused commits, the issues of validation, the constraints of the conditional rules, the
- * folded state of the sections, the shown instructions, the rendering of values, the painter of
- * icons, the entries that references may name, the records that logical targets name, and the
- * move of the form to a field.
+ * absent fields that the schema admits, the folded state of the sections, the shown instructions,
+ * the rendering of values, the painter of icons, the entries that references may name, the records
+ * that logical targets name, and the move of the form to a field.
  */
 import { createContext } from "preact";
 import { useContext } from "preact/hooks";
@@ -19,6 +19,7 @@ import type {
   Commit,
   ConstraintIndex,
   Field,
+  FieldAdmission,
   IssueIndex,
   RecordLinks,
   ScalarValue,
@@ -63,6 +64,8 @@ export interface FormContextValue {
   readonly issues: IssueIndex;
   /** Fields required or forbidden by the conditional rules under the current values. */
   readonly constraints: ConstraintIndex;
+  /** Absent fields in which the schema admits a value under the current values. */
+  readonly admission: FieldAdmission;
   readonly folds: FoldState;
   readonly help: HelpState;
   /** Absent optional fields selected as drafts in the open instance. */

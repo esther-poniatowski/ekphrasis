@@ -41,6 +41,19 @@ const KEY_PARAMETERS: Readonly<Record<string, string>> = {
 };
 
 /**
+ * Keywords whose failure rejects every value of the field that they locate: the schema `false`
+ * applied to the field itself, or to the keys that `properties` does not declare. The keyword
+ * `unevaluatedProperties` stands apart, since its failure may follow from another constraint: a
+ * branch that fails declares no key.
+ */
+const REJECTING_KEYWORDS: ReadonlySet<string> = new Set(["false schema", "additionalProperties"]);
+
+/** Whether `item`, converted from an error of the validator, rejects every value at its path. */
+export function rejectsEveryValue(item: Issue): boolean {
+  return REJECTING_KEYWORDS.has(item.checker);
+}
+
+/**
  * Issues of the errors reported on `instance`, the value given to the validator, in the order
  * of the errors. The errors must keep the order of the validator, in which the errors of the
  * alternatives of a `oneOf` immediately precede the error of the `oneOf`.

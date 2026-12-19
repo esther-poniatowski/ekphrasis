@@ -19,6 +19,7 @@ import {
   admittedUnfilledValues,
   checkRules,
   compositionConflicts,
+  FieldAdmission,
   InstanceData,
   issue,
   issuesFromValidatorErrors,
@@ -55,6 +56,8 @@ export interface ValidationReport {
    * the form can mark a field required or disable it before any issue arises.
    */
   readonly constraints: readonly Constraint[];
+  /** Absent fields in which the schema admits a value under the current values. */
+  readonly admission: FieldAdmission;
   /**
    * Defects of the schema found while validating: a schema refused by the validator, a required
    * property absent from the properties, a value declared unfilled but admitted by a field,
@@ -79,7 +82,8 @@ export class ValidationService {
 
   /** Report of the instance `tree`, whose form model under `schemas` is `model`. */
   validate(schemas: SchemaSet, model: FormModel, tree: YamlNode): ValidationReport {
-    const data = InstanceData.fromTree(tree, new UnfilledValues(model.unfilled));
+    const unfilled = new UnfilledValues(model.unfilled);
+    const data = InstanceData.fromTree(tree, unfilled);
     const defects = this.defectsOf(schemas, model.bindingKey);
     const rootUnfilled = data.unfilled.has(data.value);
     if (rootUnfilled && !("children" in model.root)) {
@@ -88,6 +92,7 @@ export class ValidationService {
         contexts: [],
         constraints: [],
         choices: new Map(),
+        admission: new FieldAdmission(data.value, unfilled, () => []),
         schemaIssues: defects,
       };
     }
@@ -95,13 +100,14 @@ export class ValidationService {
     const instance: JsonValue = rootUnfilled ? {} : pruneUnfilled(data.value, data.unfilled);
 
     const schemaIssues: SchemaIssue[] = [...defects];
-    let standard: Issue[] = [];
+    let check: (value: JsonValue) => readonly Issue[] = () => [];
     const validator = this.validatorOf(schemas);
     if (validator instanceof SchemaCompileError) {
       schemaIssues.push({ path: "", message: validator.message });
     } else {
-      standard = issuesFromValidatorErrors(validator.validate(instance), instance);
+      check = (value) => issuesFromValidatorErrors(validator.validate(value), value);
     }
+    const standard = check(instance);
 
     const rules = checkRules(
       model.root,
@@ -115,6 +121,7 @@ export class ValidationService {
       contexts: [],
       constraints: rules.constraints,
       choices: rules.choices,
+      admission: new FieldAdmission(instance, unfilled, check),
       schemaIssues: [...schemaIssues, ...rules.problems],
     };
   }
