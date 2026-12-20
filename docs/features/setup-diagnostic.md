@@ -105,15 +105,13 @@ The run of a findings route executes the configured command once, through the Py
 
 The interpreter of the diagnostic runs with the option `-B`, so that Python writes no bytecode cache. The configured command runs once, as in one validation, so its side effects are those of the tool alone.
 
-The same configured interpreter runs primary-view and post-creation commands. When either command is
-present, the diagnostic checks this runtime even without a custom checker. The runtime checks cover:
+The same configured interpreter runs primary-view and post-creation commands. When either command is present, the diagnostic checks this runtime even without a custom checker. The runtime checks cover:
 
 - the desktop platform;
 - the interpreter file;
 - the start of the interpreter.
 
-The diagnostic does not run either project command. If a runtime check fails, the report names the
-unavailable primary-view and post-creation capabilities. Record editing remains available.
+The diagnostic does not run either project command. If a runtime check fails, the report names the unavailable primary-view and post-creation capabilities. Record editing remains available.
 
 ## Duration
 

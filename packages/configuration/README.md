@@ -1,10 +1,6 @@
 # @ekphrasis/configuration
 
-The package `@ekphrasis/configuration` implements the configuration of Ekphrasis in TypeScript, for
-a tool that writes the settings of the plugin from a repository. It checks a file `ekphrasis.yml`
-of format `ekphrasis:configuration@1` against its schema, and projects it onto the settings keys of
-the plugin. The specification is the [configuration](../../docs/features/configuration.md) page,
-and the [cases](../../specs/cases/configuration.yml) fix the verdicts.
+The package `@ekphrasis/configuration` implements the configuration of Ekphrasis in TypeScript, for a tool that writes the settings of the plugin from a repository. It checks a file `ekphrasis.yml` of format `ekphrasis:configuration@1` against its schema, and projects it onto the settings keys of the plugin. The specification is the [configuration](../../docs/features/configuration.md) page, and the [cases](../../specs/cases/configuration.yml) fix the verdicts.
 
 | Name | Returns |
 | --- | --- |
