@@ -14,6 +14,7 @@ import type { MappingEntry, ScalarValue, YamlNode, YamlPath } from "../model";
  */
 export type CommitEffect =
   | { readonly kind: "set"; readonly value: ScalarValue }
+  | { readonly kind: "replace-node"; readonly node: YamlNode }
   | { readonly kind: "remove"; readonly emptyAsNull?: boolean }
   | { readonly kind: "insert-item"; readonly index: number; readonly value: YamlNode }
   | { readonly kind: "move-item"; readonly from: number; readonly to: number };
@@ -69,6 +70,8 @@ function atTarget(tree: YamlNode, effect: CommitEffect): YamlNode {
   switch (effect.kind) {
     case "set":
       return scalar(effect.value);
+    case "replace-node":
+      return effect.node;
     case "remove":
       return scalar(null);
     case "insert-item": {

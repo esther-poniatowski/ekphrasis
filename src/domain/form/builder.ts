@@ -3,11 +3,18 @@
  */
 import type { YamlNode, YamlPath } from "../model";
 import { DEFAULT_BINDING_KEY } from "../schema/binding-key";
-import { referenceOf } from "../links/entry-reference";
-import { printFieldPath } from "@anagraphe/read";
+import { entryIdentifiers, referenceOf } from "../links/entry-reference";
+import {
+  FieldPathError,
+  parseFieldPath,
+  printFieldPath,
+  readContracts,
+  readTarget,
+} from "@anagraphe/read";
+import { instanceValue } from "../validation/instance-data";
 import type { PropertySchema } from "../schema/schema-view";
 import { SchemaView } from "../schema/schema-view";
-import type { JsonValue } from "../schema/json";
+import { isJsonObject, type JsonValue } from "../schema/json";
 import type { SchemaSet } from "../schema/schema-set";
 import { UnfilledValues } from "../validation/unfilled";
 import { effectiveEntries, resolveAliases } from "./entries";
@@ -19,6 +26,7 @@ import {
   isScalarKind,
   isTreeRole,
   resolveKind,
+  targetReferenceBranches,
   type FieldKind,
   type MappingKind,
   type ScalarKind,
@@ -73,6 +81,8 @@ interface FieldSite {
 class FormModelBuilder {
   private readonly issues: SchemaIssue[] = [];
   private unfilled = new UnfilledValues([]);
+  private rootSchema: SchemaView | null = null;
+  private rootValue: JsonValue = null;
 
   constructor(
     private readonly source: string,
@@ -82,6 +92,8 @@ class FormModelBuilder {
 
   build(schema: SchemaView, tree: YamlNode): FormModel {
     this.unfilled = new UnfilledValues(schema.unfilledValues);
+    this.rootSchema = schema;
+    this.rootValue = instanceValue(tree);
     const root = this.field({
       path: [],
       identity: [],
@@ -207,7 +219,13 @@ class FormModelBuilder {
 
   private scalarField(site: FieldSite, kind: ScalarKind): ScalarField {
     const node = site.node;
-    const scalar = node === null || node.kind === "scalar";
+    const branches =
+      kind === "target-reference" && site.schema ? targetReferenceBranches(site.schema) : null;
+    const target = node?.kind === "mapping" ? readTarget(instanceValue(node)) : null;
+    const scalar =
+      node === null ||
+      node.kind === "scalar" ||
+      (branches !== null && target?.ok === true && target.target.unit !== undefined);
     const value = node?.kind === "scalar" ? node.value : null;
     const options = kind === "choice" && site.schema ? (choiceOptions(site.schema) ?? []) : [];
     return {
@@ -217,6 +235,14 @@ class FormModelBuilder {
       options: options.filter((option) => !this.unfilled.has(option.value)),
       align: kind === "latex" && site.schema?.declaredAlign === "left" ? "left" : "center",
       reference: site.schema === null ? null : referenceOf(site.schema),
+      ...(branches === null
+        ? {}
+        : {
+            targetReference: {
+              local: this.localTargets(branches.local.declaredUnits),
+              contracts: this.targetContracts(branches.target),
+            },
+          }),
     };
   }
 
@@ -301,6 +327,53 @@ class FormModelBuilder {
       entryTemplate: this.entryTemplate(site, kind),
       collapsed: schema?.collapsed ?? false,
     };
+  }
+
+  private targetContracts(schema: SchemaView): readonly string[] {
+    const contracts = readContracts(schema.targetContracts);
+    return contracts.ok ? contracts.entries : [];
+  }
+
+  private localTargets(paths: JsonValue | null): string[] {
+    const counts = new Map<string, number>();
+    if (!Array.isArray(paths)) return [];
+    for (const value of paths) {
+      if (typeof value !== "string") continue;
+      let collection: YamlPath;
+      try {
+        collection = parseFieldPath(value);
+      } catch (error) {
+        if (error instanceof FieldPathError) continue;
+        throw error;
+      }
+      const schema = collection.reduce<SchemaView | null>(
+        (parent, segment) =>
+          (typeof segment === "string"
+            ? (parent?.properties().find(({ key }) => key === segment)?.schema ??
+              parent?.schemaOfKey(segment))
+            : parent?.items()) ?? null,
+        this.rootSchema,
+      );
+      const itemIdentifier = schema?.items()?.declaredIdentifier;
+      const singleIdentifier = schema?.declaredIdentifier;
+      const identifiers =
+        typeof itemIdentifier === "string"
+          ? entryIdentifiers(this.rootValue, {
+              schema: "",
+              collection,
+              key: itemIdentifier.split("."),
+            })
+          : typeof singleIdentifier === "string"
+            ? this.singleUnitIdentifier(collection, singleIdentifier)
+            : [];
+      for (const id of identifiers) counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    return [...counts].filter(([, count]) => count === 1).map(([id]) => id);
+  }
+
+  private singleUnitIdentifier(collection: YamlPath, identifier: string): string[] {
+    const value = valueAtPath(this.rootValue, [...collection, ...identifier.split(".")]);
+    return typeof value === "string" && value !== "" ? [value] : [];
   }
 
   /** Site of the entry `key` of the mapping at `site`, before its schema and its node. */
@@ -457,4 +530,14 @@ function mergeProperties(
     }),
     ...alternative.filter(({ key }) => !keys.has(key)),
   ];
+}
+
+function valueAtPath(value: JsonValue, path: YamlPath): JsonValue | undefined {
+  return path.reduce<JsonValue | undefined>((current, segment) => {
+    if (typeof segment === "number")
+      return Array.isArray(current) ? (current as readonly JsonValue[])[segment] : undefined;
+    return isJsonObject(current) && Object.prototype.hasOwnProperty.call(current, segment)
+      ? current[segment]
+      : undefined;
+  }, value);
 }

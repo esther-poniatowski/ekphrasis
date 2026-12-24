@@ -157,6 +157,16 @@ export class SchemaView {
     return this.keyword("x-reference")?.value ?? null;
   }
 
+  /** Unit collections admitted by a local reference, before reading their paths. */
+  get declaredUnits(): JsonValue | null {
+    return this.keyword("x-units")?.value ?? null;
+  }
+
+  /** Contracts admitted by a logical target, before validating their identifiers. */
+  get targetContracts(): JsonValue | null {
+    return this.keyword("x-target-contract")?.value ?? null;
+  }
+
   /** Name written under the keyword `format`, read as an annotation, unchecked. */
   get format(): string | null {
     return this.string("format");

@@ -31,6 +31,7 @@ export const KIND_ICONS: Readonly<Record<FieldKind, string>> = {
   date: "calendar",
   duration: "timer",
   reference: "crosshair",
+  "target-reference": "link",
   choices: "list-checks",
   list: "list",
   group: "braces",

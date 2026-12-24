@@ -28,6 +28,7 @@
  * with the records that follow the schema.
  */
 import {
+  admits,
   IDENTIFIER_KEY,
   RepositoryIndex,
   UNREADABLE_SCHEMA,
@@ -118,6 +119,7 @@ export class RecordIndexService implements RecordIdentifiers {
   private ready = false;
   private readonly queried = new Map<string, QueriedReference>();
   private readonly queriedTargets = new Map<string, QueriedTarget>();
+  private targetChoicesRead = false;
   private readonly listeners = new Set<() => void>();
   /** Vault paths of the files given to the index, outside the excluded paths. */
   private readonly indexed = new Set<string>();
@@ -195,6 +197,25 @@ export class RecordIndexService implements RecordIdentifiers {
       answer: JSON.stringify(destination),
     });
     return destination;
+  }
+
+  /** Unique record units available for selection through the live Anagraphe index. */
+  targetChoices(contracts: readonly string[], from: string): readonly Target[] | null {
+    if (!this.ready) return null;
+    this.targetChoicesRead = true;
+    const choices: Target[] = [];
+    for (const path of [...this.indexed].sort()) {
+      if (path === from) continue;
+      const record = this.index.record(path);
+      if (record?.identifier.status !== "valid") continue;
+      if (contracts.length > 0 && !admits(contracts, record.contracts)) continue;
+      const id = record.identifier.value;
+      if (this.index.pathsOf(id).length !== 1) continue;
+      const counts = new Map<string, number>();
+      for (const unit of record.units) counts.set(unit, (counts.get(unit) ?? 0) + 1);
+      for (const [unit, count] of counts) if (count === 1) choices.push({ id, unit });
+    }
+    return choices;
   }
 
   identifierOf(path: string): string | null {
@@ -487,7 +508,8 @@ export class RecordIndexService implements RecordIdentifiers {
     if (!this.ready) return;
     const entries = this.entriesChanged(contracts);
     const targets = this.targetsChanged();
-    if (entries || targets) this.listeners.forEach((listener) => listener());
+    if (entries || targets || this.targetChoicesRead)
+      this.listeners.forEach((listener) => listener());
   }
 
   private entriesChanged(contracts: readonly (string | null)[]): boolean {

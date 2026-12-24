@@ -1,3 +1,4 @@
+import type { Target as LogicalTarget } from "@anagraphe/read";
 /**
  * Plan of a commit: the edits of the source text that write a commit, and the tree that the new
  * text must parse to, as the feature note on saving specifies.
@@ -37,7 +38,7 @@ import type {
 import { isJsonScalar } from "../schema/json";
 import { UnfilledValues } from "../validation/unfilled";
 import { CollectionEdits, Unplaceable } from "./collection-edits";
-import { expectedTree, type CommitEffect } from "./expected-tree";
+import { expectedTree, sameContent, type CommitEffect } from "./expected-tree";
 import type { ScalarContext, WrittenValue } from "./scalar-style";
 import { SiblingForms } from "./sibling-form";
 import { INDENT_STEP, scalarPart, splice, type SourceEdit, type TextPart } from "./source-edit";
@@ -48,6 +49,7 @@ import {
   flowText,
   itemLines,
   nestedValue,
+  newMapping,
   newScalar,
   scalarText,
 } from "./value-text";
@@ -92,7 +94,14 @@ export interface EntryRemoval {
   readonly emptyAsNull?: boolean;
 }
 
-export type Commit = ScalarCommit | ItemInsertion | ItemRemoval | ItemMove | EntryRemoval;
+export interface ReferenceCommit {
+  readonly kind: "set-reference";
+  readonly path: YamlPath;
+  readonly value: string | LogicalTarget;
+}
+
+export type Commit =
+  ScalarCommit | ReferenceCommit | ItemInsertion | ItemRemoval | ItemMove | EntryRemoval;
 
 /** Change of the items of the sequence of identity `sequence`, made by a commit. */
 export interface SequenceChange {
@@ -192,6 +201,8 @@ class CommitPlanner {
   /** Change of `commit` at the field `field` ending `chain`, or `null` when it changes nothing. */
   private changeOf(commit: Commit, chain: readonly Field[], field: Field): Change | null {
     switch (commit.kind) {
+      case "set-reference":
+        return this.setReference(chain, field, commit.value);
       case "insert-item":
         return this.insertItem(chain, field, commit.index, commit.value);
       case "remove-item":
@@ -203,6 +214,43 @@ class CommitPlanner {
       default:
         return this.setScalar(chain, field, commit.value);
     }
+  }
+
+  private setReference(
+    chain: readonly Field[],
+    field: Field,
+    target: string | LogicalTarget,
+  ): Change | null {
+    if (field.kind !== "target-reference") return refuse(REFUSALS.notScalar);
+    editable(field);
+    const node = field.node;
+    if (typeof target === "string" && node?.kind !== "mapping") {
+      return this.setScalar(chain, field, target);
+    }
+    const value =
+      typeof target === "string"
+        ? newScalar(target)
+        : newMapping([
+            ...(target.repository === undefined
+              ? []
+              : [["repository", newScalar(target.repository)] as const]),
+            ["id", newScalar(target.id ?? null)],
+            ["unit", newScalar(target.unit ?? null)],
+          ]);
+    const effect: CommitEffect = { kind: "replace-node", node: value };
+    if (node === null) return { ...this.insertBelow(chain, [], value), path: field.path, effect };
+    if (sameContent(node, value)) return null;
+    const range = node.range ?? refuse(REFUSALS.unlocated);
+    if (this.source.commentsIn(range.start, range.end).length > 0) return refuse(REFUSALS.comment);
+    const original = this.source.text.slice(range.start, range.end);
+    const leading = range.start === range.end ? [" "] : [];
+    const trailing = original.endsWith("\r\n") ? ["\r\n"] : original.endsWith("\n") ? ["\n"] : [];
+    return {
+      path: field.path,
+      effect,
+      itemChanges: [],
+      edits: [splice(range.start, range.end, [...leading, ...flowText(value), ...trailing])],
+    };
   }
 
   // --- Scalar fields -----------------------------------------------------------------------------

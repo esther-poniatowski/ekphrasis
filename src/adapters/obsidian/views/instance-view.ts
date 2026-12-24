@@ -34,6 +34,7 @@ import {
   type ReferenceLookup,
   type SessionHost,
   type TargetLookup,
+  type TargetChoices,
 } from "../../../application";
 import { fieldChain, IssueIndex, type JsonValue, type YamlPath } from "../../../domain";
 import { ICONS, INSTANCE_VIEW_TYPE, isYamlExtension } from "../constants";
@@ -80,6 +81,7 @@ export interface InstanceViewServices {
   readonly references: ReferenceLookup;
   /** Files of the records of the vault that a logical target names. */
   readonly targets: TargetLookup;
+  readonly targetChoices?: TargetChoices;
   readonly loadCompositionSource: (link: string, from: string) => Promise<JsonValue>;
   /** Follows a URI clicked in a rendered value, and returns whether it was a URI of ekphrasis. */
   readonly followUri: (uri: string, newLeaf: boolean) => boolean;
@@ -474,6 +476,8 @@ export class InstanceView extends TextFileView implements SessionHost, OutlineSo
           paintIcon: setIcon,
           references: this.services.references,
           targets: this.services.targets,
+          targetChoices: (contracts) =>
+            this.services.targetChoices?.(contracts, this.file?.path ?? "") ?? null,
           loadCompositionSource: this.loadCompositionSource,
           graphPresentationOverrides: this.services.settings().graphPresentationOverrides,
           bindingKey: this.services.settings().bindingKey,

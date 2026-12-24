@@ -6,6 +6,7 @@ import { BooleanControl } from "./controls/boolean-control";
 import { ChoiceControl } from "./controls/choice-control";
 import { ChoicesControl } from "./controls/choices-control";
 import { DateControl } from "./controls/date-control";
+import { TargetReferenceControl } from "./controls/target-reference-control";
 import { ReferenceControl } from "./controls/reference-control";
 import { RenderedControl } from "./controls/rendered-control";
 import { NumberControl, TextControl } from "./controls/text-control";
@@ -25,6 +26,7 @@ export function createDefaultRegistry(): ControlRegistry {
     .registerScalar(["label", "text", "duration"], TextControl)
     .registerScalar(["date"], DateControl)
     .registerScalar(["reference"], ReferenceControl)
+    .registerScalar(["target-reference"], TargetReferenceControl)
     .registerScalar(["markdown-line", "markdown", "latex"], RenderedControl)
     .registerScalar(["number"], NumberControl)
     .registerScalar(["boolean"], BooleanControl)

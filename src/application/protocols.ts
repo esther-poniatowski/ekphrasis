@@ -299,6 +299,12 @@ export type ReferenceLookup = (reference: EntryReference) => ReferenceEntries | 
  */
 export type TargetLookup = (target: Target) => TargetDestination | null;
 
+/** Live units admitted by the contracts of a field, excluding the current file. */
+export type TargetChoices = (
+  contracts: readonly string[],
+  from: string,
+) => readonly Target[] | null;
+
 /** Writer of links in the link format set in the host, Markdown link or wikilink. */
 export interface LinkFormatter {
   /**

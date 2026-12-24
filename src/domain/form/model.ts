@@ -98,6 +98,11 @@ export interface ScalarField extends FieldBase {
    * a reference is checked against the entries found; the kind `reference` also suggests them.
    */
   readonly reference: EntryReference | null;
+  /** Choices from the current record and contracts admitted for external units. */
+  readonly targetReference?: {
+    readonly local: readonly string[];
+    readonly contracts: readonly string[];
+  };
 }
 
 export interface MappingField extends FieldBase {

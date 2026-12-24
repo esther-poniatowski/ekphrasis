@@ -34,7 +34,7 @@ import { CheckerContexts } from "./checker-context";
 import { FieldHelp, guidanceOf, HelpButton, hasGuidance } from "./field-help";
 import { FieldView } from "./field-view";
 import type { FoldState } from "./fold-state";
-import { FormContext, type LossRequest } from "./form-context";
+import { FormContext, type FormContextValue, type LossRequest } from "./form-context";
 import type { HelpState } from "./help-state";
 import type { IconPainter } from "./icon";
 import { InlineText } from "./inline-text";
@@ -68,6 +68,7 @@ export interface FormPanelProps {
   readonly references: ReferenceLookup;
   /** Files of the records of the vault that a logical target names. */
   readonly targets: TargetLookup;
+  readonly targetChoices?: FormContextValue["targetChoices"];
   readonly loadCompositionSource?: (link: string) => Promise<JsonValue>;
   /** Safe vault-local visual overrides for producer graph-presentation profiles. */
   readonly graphPresentationOverrides: readonly GraphPresentationOverride[];
@@ -185,6 +186,7 @@ function EditableForm({
   paintIcon,
   references,
   targets,
+  targetChoices,
   loadCompositionSource,
   graphPresentationOverrides,
   reveal,
@@ -219,6 +221,7 @@ function EditableForm({
         paintIcon,
         references,
         targets,
+        ...(targetChoices === undefined ? {} : { targetChoices }),
         ...(loadCompositionSource === undefined ? {} : { loadCompositionSource }),
         graphPresentationOverrides,
         reveal: revealField,

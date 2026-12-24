@@ -19,6 +19,7 @@ export const SCALAR_KINDS = [
   "date",
   "duration",
   "reference",
+  "target-reference",
 ] as const;
 
 /**
@@ -229,6 +230,7 @@ function kindAt(schema: SchemaView, depth: number): FieldKind | null {
 function deriveKind(schema: SchemaView, depth: number): FieldKind | null {
   if (depth > MAX_DEPTH) return null;
   if (choiceOptions(schema) !== null) return "choice";
+  if (targetReferenceBranches(schema) !== null) return "target-reference";
   const types = schema.types.filter((type) => type !== "null");
   const untyped = types.length === 0;
   if (types.includes("array") || (untyped && schema.items() !== null)) {
@@ -269,6 +271,24 @@ function mappingKind(schema: SchemaView, depth: number): MappingKind {
   if (rows === "table") return "keyed-table";
   if (rows === "records") return "keyed-records";
   return "group";
+}
+
+/** A local unit label and a logical target share one selector when declared as a union. */
+export function targetReferenceBranches(
+  schema: SchemaView,
+): { readonly local: SchemaView; readonly target: SchemaView } | null {
+  const branches = schema.oneOf();
+  if (branches.length !== 2) return null;
+  const local = branches.find(
+    (branch) =>
+      branch.types.includes("string") &&
+      Array.isArray(branch.declaredUnits) &&
+      branch.declaredUnits.length > 0,
+  );
+  const target = branches.find(
+    (branch) => branch.isLogicalTarget && branch.required.has("id") && branch.required.has("unit"),
+  );
+  return local && target ? { local, target } : null;
 }
 
 /** Whether `schema` holds a `oneOf` of object schemas, each declaring properties. */
