@@ -1,3 +1,4 @@
+import { TARGET_REFERENCE } from "@anagraphe/read";
 import { describe, expect, it } from "vitest";
 import {
   buildFormModel,
@@ -17,6 +18,58 @@ function build(schema: JsonValue, text: string): FormModel {
 }
 
 describe("form model", () => {
+  it("offers an annotated reference for a new item and preserves saved local labels", () => {
+    const local = { type: "string", "x-units": ["claims"] };
+    const schema = {
+      properties: {
+        claims: { type: "array", items: { type: "object", "x-identifier": "id" } },
+        premises: {
+          type: "array",
+          items: {
+            oneOf: [
+              local,
+              {
+                type: "object",
+                required: ["premise"],
+                properties: {
+                  premise: {
+                    oneOf: [local, { $ref: TARGET_REFERENCE, required: ["id", "unit"] }],
+                  },
+                  role: { enum: ["definition", "assumption"] },
+                  origin: { enum: ["stated", "supplied"] },
+                },
+              },
+            ],
+          },
+        },
+      },
+    };
+    const text = "claims: [{id: rule}, {id: example}]\npremises: [rule]\n";
+    const schemas = schemaSet({
+      "record.json": schema,
+      "addressing.json": {
+        $id: TARGET_REFERENCE.slice(0, TARGET_REFERENCE.indexOf("#")),
+        $defs: { target: { type: "object" } },
+      },
+    });
+    const model = buildFormModel(schemas, parser.parse(text), text);
+    expect(fieldAt(model.root, "premises")).toMatchObject({
+      items: [{ kind: "text", value: "rule" }],
+      next: {
+        kind: "group",
+        children: [
+          {
+            label: "premise",
+            kind: "target-reference",
+            targetReference: { local: ["rule", "example"] },
+          },
+          { label: "role", required: false },
+          { label: "origin", required: false },
+        ],
+      },
+    });
+  });
+
   it("uses the schema of a structured union branch and keeps legacy scalar input editable", () => {
     const model = build(
       {

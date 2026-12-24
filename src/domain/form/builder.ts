@@ -14,7 +14,7 @@ import {
 import { instanceValue } from "../validation/instance-data";
 import type { PropertySchema } from "../schema/schema-view";
 import { SchemaView } from "../schema/schema-view";
-import { isJsonObject, type JsonValue } from "../schema/json";
+import { isJsonObject, jsonEquals, type JsonValue } from "../schema/json";
 import type { SchemaSet } from "../schema/schema-set";
 import { UnfilledValues } from "../validation/unfilled";
 import { effectiveEntries, resolveAliases } from "./entries";
@@ -141,7 +141,7 @@ class FormModelBuilder {
             : null;
     const matches =
       shape === null
-        ? branches.slice(0, 1)
+        ? [draftBranch(branches)]
         : branches.filter(
             (branch) =>
               branch.types.includes(shape) ||
@@ -470,6 +470,25 @@ class FormModelBuilder {
   private textOf(node: YamlNode | null): string {
     return node?.range ? this.source.slice(node.range.start, node.range.end) : "";
   }
+}
+
+/**
+ * A local label can abbreviate a reference with optional annotations. For a new entry, expose
+ * the selector and annotations when the required reference admits the same local units.
+ */
+function draftBranch(branches: readonly SchemaView[]): SchemaView | undefined {
+  const [first, second] = branches;
+  if (
+    branches.length !== 2 ||
+    !first?.types.includes("string") ||
+    !second?.types.includes("object")
+  ) {
+    return first;
+  }
+  if (second.required.size !== 1) return first;
+  const reference = second.properties().find(({ key }) => second.required.has(key));
+  const local = reference && targetReferenceBranches(reference.schema)?.local;
+  return local && jsonEquals(first.declaredUnits, local.declaredUnits) ? second : first;
 }
 
 /**
