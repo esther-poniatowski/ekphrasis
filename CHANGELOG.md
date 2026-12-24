@@ -4,6 +4,8 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-24
+
 ### Added
 
 - A single inline selector accepts a claim from the current record or a unit from the live Anagraphe index when the schema admits both.
