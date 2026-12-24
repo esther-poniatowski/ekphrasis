@@ -564,6 +564,27 @@ describe("destinations of logical targets", () => {
     });
   });
 
+  it("reports the collection and kind of a resolved unit from a bound record", async () => {
+    const index = service(
+      {
+        "schemas.yml": "schema_version: 1\nschemas:\n  'vault:record@1': steps.schema.yaml\n",
+        "steps.schema.yaml": STEPS_SCHEMA.replace(
+          "properties:",
+          "properties:\n  _schema: {const: 'vault:record@1'}",
+        ),
+        "unit.yml":
+          "_schema: vault:record@1\nid: item.a\nsteps: [{id: step-1, kind: observation}]\n",
+      },
+      () => ({ ...DEFAULT_SETTINGS, schemaRegistry: "schemas.yml" }),
+    );
+    await index.rebuild(["unit.yml"]);
+    expect(index.destination({ id: "item.a", unit: "step-1" })).toMatchObject({
+      status: "found",
+      subpath: "#steps[0]",
+      unit: { collection: "steps", fields: { id: "step-1", kind: "observation" } },
+    });
+  });
+
   it("reports a target into another repository as unverified", async () => {
     const index = service(vault(), settings);
     await index.rebuild(PATHS);

@@ -70,6 +70,23 @@ describe("form model", () => {
     });
   });
 
+  it("reports choice declarations with unknown options or ambiguous unit sources", () => {
+    const source = { contract: "example:record@1", collection: "entries", field: "type" };
+    for (const rule of [
+      { reference: "entry", sources: [source], by_kind: { a: ["other"] } },
+      { reference: "entry", sources: [source, source], by_kind: { a: ["yes"] } },
+      { reference: "entry", sources: [{ ...source, value: "a" }], by_kind: { a: ["yes"] } },
+    ]) {
+      const model = build(
+        { properties: { answer: { enum: ["yes", "no"], "x-unit-choices": rule } } },
+        "",
+      );
+      expect(model.schemaIssues).toEqual([
+        { path: "answer", message: "Invalid x-unit-choices declaration." },
+      ]);
+    }
+  });
+
   it("uses the schema of a structured union branch and keeps legacy scalar input editable", () => {
     const model = build(
       {

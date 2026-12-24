@@ -157,6 +157,11 @@ export class SchemaView {
     return this.keyword("x-reference")?.value ?? null;
   }
 
+  /** Filter of choices by the unit named by another field. */
+  get unitChoices(): JsonValue | undefined {
+    return this.keyword("x-unit-choices")?.value;
+  }
+
   /** Unit collections admitted by a local reference, before reading their paths. */
   get declaredUnits(): JsonValue | null {
     return this.keyword("x-units")?.value ?? null;

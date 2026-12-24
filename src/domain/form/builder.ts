@@ -19,6 +19,7 @@ import type { SchemaSet } from "../schema/schema-set";
 import { UnfilledValues } from "../validation/unfilled";
 import { effectiveEntries, resolveAliases } from "./entries";
 import { ItemIdentities } from "./item-identities";
+import { readUnitChoices } from "./unit-choices";
 import {
   choiceOptions,
   isGraphRole,
@@ -228,11 +229,20 @@ class FormModelBuilder {
       (branches !== null && target?.ok === true && target.target.unit !== undefined);
     const value = node?.kind === "scalar" ? node.value : null;
     const options = kind === "choice" && site.schema ? (choiceOptions(site.schema) ?? []) : [];
+    const rule = site.schema?.unitChoices;
+    const unitChoices = rule === undefined ? null : readUnitChoices(rule, options);
+    if (rule !== undefined && unitChoices === null) {
+      this.issues.push({
+        path: printFieldPath(site.path),
+        message: "Invalid x-unit-choices declaration.",
+      });
+    }
     return {
       ...this.base(site, scalar),
       kind,
       value,
       options: options.filter((option) => !this.unfilled.has(option.value)),
+      ...(unitChoices ? { unitChoices } : {}),
       align: kind === "latex" && site.schema?.declaredAlign === "left" ? "left" : "center",
       reference: site.schema === null ? null : referenceOf(site.schema),
       ...(branches === null

@@ -50,6 +50,7 @@ export {
   type SettingsReading,
 } from "./settings";
 export { SettingsPersistence, sharedSettings, type StoredSettings } from "./settings-persistence";
+export { unitOptions } from "./unit-options";
 export { FormService, type FormReady, type FormState } from "./form-service";
 export { CommitService, UNCONFIRMED, type CommitResult } from "./commit-service";
 export {

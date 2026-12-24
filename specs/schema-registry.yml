@@ -20,4 +20,5 @@ keywords:
   "x-target-link-label": "the visible label of the action that opens a logical target"
   "x-tree-role": "the presentation role of a scalar property of an item of kind tree"
   "x-unfilled": "the values counted as unfilled beside the null value, at the root"
+  "x-unit-choices": "the choices admitted by the unit named by a sibling reference"
   "x-version": "the version of a schema, at its root"

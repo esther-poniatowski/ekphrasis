@@ -19,7 +19,7 @@ export function FieldList({
   readonly field: MappingField;
   readonly readOnly?: boolean;
 }): JSX.Element {
-  const { constraints, edit, issues, optionalFields, reveal } = useFormContext();
+  const { constraints, edit, issues, optionalFields, reveal, choicesFor } = useFormContext();
   const remove = (child: Field): void => {
     // A mapping left without keys holds an empty value, so its next field is written in block form.
     edit({ kind: "remove-entry", path: child.path, emptyAsNull: true });
@@ -31,8 +31,9 @@ export function FieldList({
     optionalFields.isShown(child.uid) ||
     constraints.requires(child.id) ||
     issues.countWithin(child.path) > 0;
-  const displayed = field.children.filter(isCurrent);
-  const available = field.children.filter(
+  const children = choicesFor ? field.children.flatMap(choicesFor) : field.children;
+  const displayed = children.filter(isCurrent);
+  const available = children.filter(
     (child) => !isCurrent(child) && child.node === null && child.lock === null,
   );
   return (

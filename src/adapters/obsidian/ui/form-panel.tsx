@@ -10,6 +10,7 @@
  * names the fields holding them, and lists those whose path designates no field of the form.
  */
 import type { ComponentChildren, JSX } from "preact";
+import { unitOptions } from "../../../application";
 import type {
   FormReady,
   GraphPresentationOverride,
@@ -195,6 +196,7 @@ function EditableForm({
   readonly notice: JSX.Element | null;
 }): JSX.Element {
   const issues = IssueIndex.of(form.model, form.report.issues);
+  const choicesFor = unitOptions(form, targets);
   const constraints = new ConstraintIndex(form.report.constraints);
   const revealField = (path: YamlPath): void => {
     const chain = fieldChain(form.model.root, path);
@@ -205,6 +207,7 @@ function EditableForm({
     <FormContext.Provider
       value={{
         registry,
+        choicesFor,
         commit: (path, value) => commit({ path, value }),
         edit: commit,
         editAll: commitAll,

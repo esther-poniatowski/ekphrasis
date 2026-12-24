@@ -493,8 +493,8 @@ export class RecordIndexService implements RecordIdentifiers {
         if (found.unit === "unknown-unit" || found.unit === "ambiguous-unit") {
           return { status: found.unit, path: found.path, unit: unit ?? "" };
         }
-        const subpath = unit === undefined ? "" : unitSubpath(found.record, unit);
-        return { status: "found", path: found.path, subpath };
+        const details = unit === undefined ? { subpath: "" } : unitDetails(found.record, unit);
+        return { status: "found", path: found.path, ...details };
       }
     }
   }
@@ -581,16 +581,37 @@ function unreadableProblem(path: string, problem: SchemaProblem): IndexProblem {
 }
 
 /**
- * Subpath of a link opening the record `record` at its unit `unit`: the field path of the unit
+ * Subpath and unit metadata of a link opening the record `record` at its unit `unit`: the field path of the unit
  * that a declaration of units of its schema names, else the block anchor of a note; empty when the
  * unit is found nowhere.
  */
-function unitSubpath(record: RecordReading, unit: string): string {
+function unitDetails(record: RecordReading, unit: string) {
   for (const declaration of record.declarations?.units ?? []) {
     const field: KeyPath = declaration.identifier.map((name) => ({ kind: "property", name }));
     for (const { keys, value } of valuesAt(record.data, declaration.path)) {
-      if (valuesAt(value, field)[0]?.value === unit) return printSubpath(keys);
+      if (valuesAt(value, field)[0]?.value !== unit) continue;
+      const subpath = printSubpath(keys);
+      const fields =
+        value !== null && typeof value === "object"
+          ? Object.fromEntries(
+              Object.entries(value).filter(
+                (entry): entry is [string, string] => typeof entry[1] === "string",
+              ),
+            )
+          : {};
+      const collection = keys[0];
+      if (record.contract && typeof collection === "string") {
+        return {
+          subpath,
+          unit: {
+            contract: record.contract,
+            collection,
+            fields,
+          },
+        };
+      }
+      return { subpath };
     }
   }
-  return record.format === "markdown" ? `#^${unit}` : "";
+  return { subpath: record.format === "markdown" ? `#^${unit}` : "" };
 }

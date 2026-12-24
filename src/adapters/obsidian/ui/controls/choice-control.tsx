@@ -31,7 +31,9 @@ export function ChoiceControl({ field, readOnly, onCommit }: ScalarControlProps)
       }}
     >
       <option value={UNSET}>{UNFILLED_MARK}</option>
-      {outside && <option value={OUTSIDE}>{`${formatScalar(field.value)} (not admitted)`}</option>}
+      {outside && (
+        <option value={OUTSIDE} disabled>{`${formatScalar(field.value)} (not admitted)`}</option>
+      )}
       {field.options.map((option, position) => (
         <option key={position} value={String(position)}>
           {optionLabel(option)}

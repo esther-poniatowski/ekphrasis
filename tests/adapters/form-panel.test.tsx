@@ -11,6 +11,7 @@ import {
   DEFAULT_SETTINGS,
   FormService,
   type FormState,
+  type TargetLookup,
   type SessionSnapshot,
 } from "../../src/application";
 import { createDefaultRegistry } from "../../src/adapters/obsidian/ui/default-registry";
@@ -51,6 +52,7 @@ async function stateOf(text: string, schema = SCHEMA): Promise<FormState> {
 function renderPanel(
   state: FormState,
   reveal: (path: YamlPath) => void = () => undefined,
+  targets: TargetLookup = () => null,
 ): Element {
   const snapshot: SessionSnapshot = {
     state,
@@ -72,13 +74,150 @@ function renderPanel(
       scheduler={IMMEDIATE_SCHEDULER}
       paintIcon={NO_ICONS}
       references={() => null}
-      targets={() => null}
+      targets={targets}
       graphPresentationOverrides={[]}
       reveal={reveal}
       onOpenSource={() => undefined}
     />,
   ).container;
 }
+
+describe("roles on a selected argument premise", () => {
+  const schema = `
+type: object
+properties:
+  _schema: {const: "example:record@1"}
+  claims:
+    type: array
+    items:
+      x-identifier: id
+      type: object
+      properties:
+        id: {type: string}
+        kind: {type: string}
+  reasonings:
+    type: array
+    items:
+      type: object
+      properties:
+        role: {enum: [counterexample, witness]}
+        premises:
+          type: array
+          x-kind: records
+          items:
+            type: object
+            required: [premise]
+            properties:
+              premise: {oneOf: [{type: string}, {type: object}]}
+              role:
+                enum: [definition, assumption]
+                x-unit-choices:
+                  reference: premise
+                  sources:
+                    - {contract: "example:record@1", collection: claims, field: kind}
+                    - {contract: "example:proof@1", collection: posits, value: posit}
+                  by_kind:
+                    proposition: [definition, assumption]
+                    posit: [assumption]
+              origin: {enum: [stated, supplied]}
+`;
+  const text = `
+claims:
+  - {id: rule, kind: proposition}
+  - {id: sample, kind: observation}
+  - {id: count, kind: measurement}
+  - {id: model, kind: construction}
+reasonings:
+  - role: counterexample
+    premises:
+      - {premise: rule}
+      - {premise: sample}
+      - {premise: count}
+      - {premise: model}
+      - {premise: sample, role: assumption}
+      - {premise: rule, role: assumption}
+`;
+
+  it("offers a role only for a proposition and keeps origin independent", async () => {
+    const panel = renderPanel(await stateOf(text, schema));
+    const options = (index: number) =>
+      Array.from(
+        panel.querySelectorAll(
+          `[data-path="reasonings[0].premises[${index}]"] .ekphrasis-optional-field-adder option`,
+        ),
+        (option) => option.textContent,
+      );
+    expect(options(0)).toEqual(["+ Add a field", "role", "origin"]);
+    for (const index of [1, 2, 3]) expect(options(index)).toEqual(["+ Add a field", "origin"]);
+    expect(panel.querySelector('[data-path="reasonings[0].role"]')?.textContent).toContain(
+      "counterexample",
+    );
+    const stale = panel.querySelector('[data-path="reasonings[0].premises[4].role"]');
+    expect(stale?.textContent).toContain("assumption (not admitted)");
+    expect(stale?.querySelector('[aria-label="Remove role"]')).not.toBeNull();
+    expect(stale?.textContent).not.toContain("definition");
+    const role = panel.querySelector('[data-path="reasonings[0].premises[5].role"] select');
+    expect(
+      Array.from(role?.querySelectorAll("option") ?? [], (option) => option.textContent),
+    ).toEqual(["—", "definition", "assumption"]);
+  });
+
+  it("restricts qualified references by their resolved collection and claim kind", async () => {
+    const qualified = text
+      .replace("premise: rule", "premise: {id: argument.other, unit: a}")
+      .replace("premise: sample}", "premise: {id: argument.other, unit: b}}")
+      .replace("premise: count}", "premise: {id: proof.other, unit: c}, role: assumption}");
+    const state = await stateOf(qualified, schema);
+    const panel = renderPanel(state, undefined, ({ unit }) => ({
+      status: "found",
+      path: "other.yml",
+      subpath: "#unit",
+      unit:
+        unit === "c"
+          ? { contract: "example:proof@1", collection: "posits", fields: {} }
+          : {
+              contract: "example:record@1",
+              collection: "claims",
+              fields: { kind: unit === "a" ? "proposition" : "observation" },
+            },
+    }));
+    expect(panel.querySelector('[data-path="reasonings[0].premises[0]"]')?.textContent).toContain(
+      "role",
+    );
+    expect(
+      panel.querySelector('[data-path="reasonings[0].premises[1]"]')?.textContent,
+    ).not.toContain("role");
+    const posit = panel.querySelector('[data-path="reasonings[0].premises[2].role"]');
+    expect(posit?.textContent).toContain("assumption");
+    expect(posit?.textContent).not.toContain("definition");
+  });
+
+  it("changes the options when the declaration changes, without changing code", async () => {
+    const changed = schema.replace(
+      "proposition: [definition, assumption]",
+      "proposition: [definition]",
+    );
+    const panel = renderPanel(await stateOf(text, changed));
+    const role = panel.querySelector('[data-path="reasonings[0].premises[5].role"] select');
+    expect(role?.textContent).toContain("assumption (not admitted)");
+    expect(role?.textContent).toContain("definition");
+  });
+
+  it("leaves a field with no declaration alone", async () => {
+    const panel = renderPanel(
+      await stateOf(
+        text,
+        schema.replace(
+          /                x-unit-choices:[\s\S]*?                posit: \[assumption\]\n/,
+          "",
+        ),
+      ),
+    );
+    expect(panel.querySelector('[data-path="reasonings[0].premises[1]"]')?.textContent).toContain(
+      "role",
+    );
+  });
+});
 
 describe("boxes at the top of the form", () => {
   it("lists one line per kind of issue, naming the fields that a click reaches", async () => {

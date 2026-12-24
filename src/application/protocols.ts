@@ -267,7 +267,16 @@ export interface RecordIdentifiers {
  * (empty for the whole record), or the reason why it leads nowhere.
  */
 export type TargetDestination =
-  | { readonly status: "found"; readonly path: string; readonly subpath: string }
+  | {
+      readonly status: "found";
+      readonly path: string;
+      readonly subpath: string;
+      readonly unit?: {
+        readonly contract: string;
+        readonly collection: string;
+        readonly fields: Readonly<Record<string, string>>;
+      };
+    }
   /** The target names another repository, whose records the vault does not hold. */
   | { readonly status: "unverified"; readonly repository: string }
   /** The target names the vault itself, and no record. */

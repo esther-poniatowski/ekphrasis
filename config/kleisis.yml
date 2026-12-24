@@ -17,6 +17,7 @@ keywords:
   x-rules: the rules checked on a field, or on the root, beside the standard keywords
   x-composition: the template and value fields used to compose copyable text
   x-collapsed: whether a group or a collection is folded when the form opens
+  x-unit-choices: the choices admitted by the unit named by a sibling reference
   x-target-link-label: the visible label of the action that opens a logical target
   x-align: the alignment of a formula in its control or its cell
   x-image-width: the width of each image of a field of kind image
