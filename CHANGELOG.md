@@ -4,6 +4,8 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-24
+
 ### Added
 
 - A choice field can use `x-unit-choices` to offer values according to the unit selected in a sibling reference. A saved value outside the permitted choices stays visible for removal.
