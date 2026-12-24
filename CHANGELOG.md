@@ -4,6 +4,8 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-24
+
 ### Fixed
 
 - When a schema admits a local label or an annotated reference to the same units, adding an item opens the inline selector and offers the optional annotations. Existing labels remain editable.
