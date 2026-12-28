@@ -11,7 +11,7 @@ keywords:
   "x-align": "the alignment of a formula in its control or its cell"
   "x-collapsed": "whether a group or a collection is folded when the form opens"
   "x-composition": "the template and value fields used to compose copyable text"
-  "x-graph-role": "the role of an array of a field of kind graph, which holds its nodes or its edges"
+  "x-graph-role": "the role of a collection or field in a graph or in navigation between records"
   "x-image-width": "the width of each image of a field of kind image"
   "x-kind": "the field kind, which fixes the control through which the field is filled"
   "x-list-layout": "the initial layout of a field of kind list, compact or expanded"

@@ -237,20 +237,27 @@ class FormModelBuilder {
         message: "Invalid x-unit-choices declaration.",
       });
     }
+    const base = this.base(site, scalar);
+    // A compact local reference has no external branch and therefore no selector.
+    const local =
+      branches?.local.declaredUnits ??
+      (base.graphRole === "edge-source" || base.graphRole === "edge-target"
+        ? site.schema?.declaredUnits
+        : null);
     return {
-      ...this.base(site, scalar),
+      ...base,
       kind,
       value,
       options: options.filter((option) => !this.unfilled.has(option.value)),
       ...(unitChoices ? { unitChoices } : {}),
       align: kind === "latex" && site.schema?.declaredAlign === "left" ? "left" : "center",
       reference: site.schema === null ? null : referenceOf(site.schema),
-      ...(branches === null
+      ...(local == null && branches === null
         ? {}
         : {
             targetReference: {
-              local: this.localTargets(branches.local.declaredUnits),
-              contracts: this.targetContracts(branches.target),
+              local: this.localTargets(local ?? null),
+              contracts: branches ? this.targetContracts(branches.target) : [],
             },
           }),
     };

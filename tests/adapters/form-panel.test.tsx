@@ -82,6 +82,80 @@ function renderPanel(
   ).container;
 }
 
+describe("navigation by declared graph roles", () => {
+  const schema = `
+type: object
+properties:
+  items:
+    type: array
+    x-kind: records
+    x-graph-role: nodes
+    items:
+      type: object
+      x-identifier: code
+      properties:
+        code: {type: string, x-graph-role: node-id}
+  rules:
+    type: array
+    x-kind: records
+    x-graph-role: edges
+    items:
+      type: object
+      properties:
+        name: {type: string}
+        given:
+          type: array
+          items:
+            oneOf:
+              - {type: string, x-units: [items], x-graph-role: edge-source}
+              - type: object
+                properties:
+                  input: {type: string, x-units: [items], x-graph-role: edge-source}
+        result: {type: string, x-units: [items], x-graph-role: edge-target}
+        note: {type: string, x-graph-role: edge-label}
+        comment: {type: string, x-units: [items]}
+`;
+  const record = `
+items: [{code: A}, {code: B}, {code: C}]
+rules:
+  - {name: first, given: [A, {input: B}], result: C, note: under P, comment: C}
+  - {name: second, given: [B], result: C}
+`;
+  it("preserves joint inputs and independent rows, and reveals their original fields", async () => {
+    const called: YamlPath[] = [];
+    const panel = renderPanel(await stateOf(record, schema), (path) => called.push(path));
+    const target = panel.querySelector('[data-path="items[2]"] .ekphrasis-record-links');
+    expect(Array.from(target?.querySelectorAll("li") ?? [], (row) => row.textContent)).toEqual([
+      "firstA + B → Cunder P",
+      "secondB → C",
+    ]);
+    expect(target?.textContent).not.toContain("Used in");
+    const buttons = target?.querySelectorAll("button");
+    buttons?.[0]?.click();
+    buttons?.[2]?.click();
+    expect(called).toEqual([
+      ["rules", 0],
+      ["items", 1, "code"],
+    ]);
+    expect(
+      panel.querySelector('[data-path="items[1]"] .ekphrasis-record-links')?.textContent,
+    ).toContain("Used in");
+  });
+  it("takes direction from the schema and ignores undeclared references", async () => {
+    const changed = schema.replace("x-graph-role: edge-target", "");
+    const panel = renderPanel(await stateOf(record, changed));
+    expect(panel.querySelector(".ekphrasis-record-links")).toBeNull();
+  });
+  it("does not link ambiguous identifiers", async () => {
+    const panel = renderPanel(await stateOf(record.replace("code: B", "code: A"), schema));
+    expect(
+      panel
+        .querySelector('[data-path="items[2]"] .ekphrasis-record-links')
+        ?.querySelectorAll("button").length,
+    ).toBe(2);
+  });
+});
+
 describe("roles on a selected argument premise", () => {
   const schema = `
 type: object

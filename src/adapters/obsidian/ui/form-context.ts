@@ -20,6 +20,7 @@ import type {
   ConstraintIndex,
   Field,
   IssueIndex,
+  RecordLinks,
   ScalarValue,
   YamlPath,
 } from "../../../domain";
@@ -42,6 +43,7 @@ export interface LossRequest {
 export interface FormContextValue {
   readonly registry: ControlRegistry;
   readonly choicesFor?: (field: Field) => readonly Field[];
+  readonly links?: ReadonlyMap<string, RecordLinks>;
   /** Commits `value` at the field of path `path`; the value `null` clears the field. */
   readonly commit: (path: YamlPath, value: ScalarValue) => void;
   /** Commits a structural edit: an item inserted, removed or moved, or an entry removed. */

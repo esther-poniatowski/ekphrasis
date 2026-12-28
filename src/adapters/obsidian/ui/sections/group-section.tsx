@@ -18,6 +18,7 @@ import { LockNote, useLockDisclosure } from "../field-label";
 import { useFormContext } from "../form-context";
 import { IssueList } from "../issue-list";
 import { FieldList } from "./field-list";
+import { LinkRows } from "./link-rows";
 import { SectionHeading, useFold } from "./section-heading";
 
 export function GroupSection({
@@ -26,7 +27,8 @@ export function GroupSection({
   actions,
 }: ControlProps<MappingField>): JSX.Element {
   const disclosure = useLockDisclosure();
-  const { issues, errors, editAll, confirmLoss } = useFormContext();
+  const { issues, errors, editAll, confirmLoss, links } = useFormContext();
+  const linked = links?.get(field.uid);
   const disabling = useDisabling(field);
   const fold = useFold(field);
   const error = errors.get(field.id) ?? null;
@@ -67,6 +69,7 @@ export function GroupSection({
       <IssueList issues={issues.at(field.id)} />
       {!fold.folded && (
         <div class="ekphrasis-group-body">
+          {linked && <LinkRows links={linked} current={field.uid} />}
           {field.kind === "alternatives" && (
             <AlternativeSelector
               field={field}

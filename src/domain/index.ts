@@ -27,6 +27,7 @@ export * from "./form/kinds";
 export * from "./form/model";
 export { buildFormModel } from "./form/builder";
 export { fieldChain } from "./form/navigation";
+export { recordLinks, type RecordLinks, type LinkRow } from "./form/record-links";
 export {
   buildOutline,
   entryName,

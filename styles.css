@@ -1664,6 +1664,23 @@ button.ekphrasis-field-link:hover {
   cursor: pointer;
 }
 
+.ekphrasis-record-links {
+  font-size: var(--font-ui-small);
+  overflow-wrap: anywhere;
+  margin-block: var(--size-4-2);
+}
+.ekphrasis-record-links ul {
+  margin-block: var(--size-2-2) var(--size-4-3);
+  padding-inline-start: var(--size-4-5);
+}
+.ekphrasis-record-links li + li {
+  margin-top: var(--size-4-2);
+}
+.ekphrasis-record-links button.ekphrasis-field-link {
+  white-space: normal;
+  text-align: start;
+}
+
 /* Outline: one line per entry, with the mark of its issues and the count within a section. */
 .ekphrasis-outline-toolbar {
   display: flex;

@@ -23,6 +23,7 @@ import {
   DEFAULT_BINDING_KEY,
   fieldChain,
   IssueIndex,
+  recordLinks,
   type JsonValue,
   type Commit,
   type SchemaBinding,
@@ -208,6 +209,7 @@ function EditableForm({
       value={{
         registry,
         choicesFor,
+        links: recordLinks(form.model.root),
         commit: (path, value) => commit({ path, value }),
         edit: commit,
         editAll: commitAll,

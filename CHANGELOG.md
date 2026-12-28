@@ -4,6 +4,10 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+### Added
+
+- Forms can show links between records through `x-graph-role`. Each node lists the records that lead to it and those that use it, with all inputs grouped by record.
+
 ## [0.10.0] - 2026-12-24
 
 ### Added

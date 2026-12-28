@@ -24,4 +24,4 @@ keywords:
   x-unfilled: the values counted as unfilled beside the null value, at the root
   x-version: the version of a schema, at its root
   x-reference: the entries of other records that a string field names
-  x-graph-role: the role of an array of a field of kind graph, which holds its nodes or its edges
+  x-graph-role: the role of a collection or field in a graph or in navigation between records
