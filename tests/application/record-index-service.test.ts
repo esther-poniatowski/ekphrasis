@@ -440,6 +440,45 @@ describe("RecordIndexService", () => {
     expect((await index.indexProblems()).map(({ path }) => path)).toEqual(["n.md"]);
   });
 
+  it.each(["messages", "exchanges"])("resolves moves nested in %s", async (collection) => {
+    const vault = {
+      "nested.schema.yaml": `
+type: object
+properties:
+  ${collection}:
+    type: array
+    items:
+      type: object
+      properties:
+        moves:
+          type: array
+          items:
+            type: object
+            x-identifier: id
+            properties:
+              id: {type: string}
+              refers-to:
+                type: array
+                items: {type: string}
+                x-units: ["${collection}[*].moves"]
+`,
+      "record.yml": `${MODELINE("nested.schema.yaml")}
+id: item.a
+${collection}:
+  - moves: [{id: first}]
+  - moves: [{id: second}, {id: reply, refers-to: [second, missing]}]
+`,
+    };
+    const index = service(vault);
+    await index.rebuild(Object.keys(vault));
+    expect(await index.indexProblems()).toMatchObject([
+      {
+        kind: UNKNOWN_UNIT_REFERENCE,
+        pointer: `/${collection}/1/moves/1/refers-to/1`,
+      },
+    ]);
+  });
+
   it("reports each other defect of a schema once, with the records that follow it", async () => {
     const vault: Record<string, string> = {
       "s/a.schema.yaml": [

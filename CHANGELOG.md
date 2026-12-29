@@ -4,6 +4,11 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+### Fixed
+
+- The Anagraphe reader now resolves references to moves nested in messages
+  and exchanges. The index reports an unknown move at its reference.
+
 ## [0.12.0] - 2026-12-29
 
 ### Added
