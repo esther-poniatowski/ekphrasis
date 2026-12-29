@@ -4,6 +4,8 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-29
+
 ### Fixed
 
 - The Anagraphe reader now resolves references to moves nested in messages
