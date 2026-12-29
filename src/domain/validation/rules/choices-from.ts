@@ -95,7 +95,8 @@ function poolOf(
         if (!jsonEquals(data.at([...row, ...key]), expected)) continue;
         matched = true;
         const list = data.at([...row, ...values]);
-        if (Array.isArray(list)) for (const label of list as readonly JsonValue[]) labels.add(label);
+        if (Array.isArray(list))
+          for (const label of list as readonly JsonValue[]) labels.add(label);
       }
     }
     return (path, label, match) => {
