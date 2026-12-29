@@ -4,6 +4,8 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-29
+
 ### Added
 
 - Checklists can follow schema-declared record links to filter choices
