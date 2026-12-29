@@ -41,6 +41,7 @@ import {
 } from "@anagraphe/read";
 import {
   EntryIndex,
+  asJsonValue,
   exclusionOf,
   instanceValue,
   printSubpath,
@@ -119,6 +120,7 @@ export class RecordIndexService implements RecordIdentifiers {
   private ready = false;
   private readonly queried = new Map<string, QueriedReference>();
   private readonly queriedTargets = new Map<string, QueriedTarget>();
+  private readonly linkedContracts = new Set<string>();
   private targetChoicesRead = false;
   private readonly listeners = new Set<() => void>();
   /** Vault paths of the files given to the index, outside the excluded paths. */
@@ -197,6 +199,20 @@ export class RecordIndexService implements RecordIdentifiers {
       answer: JSON.stringify(destination),
     });
     return destination;
+  }
+
+  /** Read only an unambiguous record of the requested contract. */
+  linkedRecord(target: Target, contract: string): JsonValue | null {
+    this.linkedContracts.add(contract);
+    const result = this.resolve(target);
+    if (
+      result?.status !== "resolved" ||
+      result.record.contract !== contract ||
+      result.unit === "unknown-unit" ||
+      result.unit === "ambiguous-unit"
+    )
+      return null;
+    return asJsonValue(result.record.data);
   }
 
   /** Unique record units available for selection through the live Anagraphe index. */
@@ -508,7 +524,12 @@ export class RecordIndexService implements RecordIdentifiers {
     if (!this.ready) return;
     const entries = this.entriesChanged(contracts);
     const targets = this.targetsChanged();
-    if (entries || targets || this.targetChoicesRead)
+    if (
+      entries ||
+      targets ||
+      this.targetChoicesRead ||
+      contracts.some((contract) => contract !== null && this.linkedContracts.has(contract))
+    )
       this.listeners.forEach((listener) => listener());
   }
 

@@ -6,7 +6,12 @@
  * arguments when it binds a declaration, so a malformed declaration is reported once, before the
  * rule runs on any field.
  */
-import { FieldPathError, parseFieldPathPattern, type PatternSegment } from "@anagraphe/read";
+import {
+  FieldPathError,
+  parseFieldPathPattern,
+  type PatternSegment,
+  type Target,
+} from "@anagraphe/read";
 import { EkphrasisError } from "../../../errors";
 import type { EntryReference, ReferenceEntries } from "../../links/entry-reference";
 import type { YamlPath } from "../../model";
@@ -21,6 +26,8 @@ export class RuleDeclarationError extends EkphrasisError {
 
 /** Capabilities of the host that a checker may need, such as rendering a formula. */
 export interface CheckerEnvironment {
+  /** Read a uniquely resolved record of the declared contract through the host index. */
+  linkedRecord?(target: Target, contract: string): JsonValue | null;
   /**
    * Error raised by rendering the LaTeX formula `source`, or `null` when it renders, or when no
    * renderer is available.

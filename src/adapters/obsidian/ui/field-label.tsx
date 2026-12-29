@@ -37,9 +37,11 @@ export function useLockDisclosure(): LockDisclosure {
 export function FieldLabel({
   field,
   disclosure,
+  label = field.label,
 }: {
   readonly field: Field;
   readonly disclosure: LockDisclosure;
+  readonly label?: string;
 }): JSX.Element {
   const { constraints, issues, paintIcon } = useFormContext();
   const required =
@@ -49,7 +51,7 @@ export function FieldLabel({
   return (
     <div class="ekphrasis-field-label">
       <Icon icon={KIND_ICONS[field.kind]} paint={paintIcon} class="ekphrasis-field-icon" />
-      <span class="ekphrasis-field-name">{field.label}</span>
+      <span class="ekphrasis-field-name">{label}</span>
       {required && (
         <span class="ekphrasis-required" aria-label="required">
           *

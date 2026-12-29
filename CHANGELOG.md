@@ -4,6 +4,15 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+### Added
+
+- Checklists can follow schema-declared record links to filter choices
+  using a selected unit and a separate collection of candidates.
+
+### Fixed
+
+- Folded entries display their names alongside their positions.
+
 ## [0.12.1] - 2026-12-29
 
 ### Fixed

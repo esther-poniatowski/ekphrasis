@@ -153,7 +153,11 @@ export default class EkphrasisPlugin extends Plugin implements SettingsHost {
     this.register(identifiers.onReferencesChanged(() => this.refreshViewsSoon()));
     const validation = new ValidationService(
       new AjvSchemaValidator(),
-      { ...OBSIDIAN_CHECKER_ENVIRONMENT, referenceEntries: references },
+      {
+        ...OBSIDIAN_CHECKER_ENVIRONMENT,
+        referenceEntries: references,
+        linkedRecord: (target, contract) => identifiers.linkedRecord(target, contract),
+      },
       () => customCheckers.checkerNames,
     );
     const forms = new FormService(

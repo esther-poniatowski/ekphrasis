@@ -47,7 +47,12 @@ export function unitOptions(
   return (field) => {
     const admitted = form.report.choices.get(field.id);
     if (admitted && field.kind === "choices" && field.next?.kind === "choice") {
-      const options = field.next.options.filter(
+      const offered =
+        field.next.options.length ||
+        !field.rules.some((rule) => isJsonObject(rule) && Array.isArray(rule.linked))
+          ? field.next.options
+          : [...admitted].map((value) => ({ value, title: null, description: null }));
+      const options = offered.filter(
         ({ value }) => typeof value === "string" && admitted.has(value),
       );
       if (!options.length && !field.node) return [];

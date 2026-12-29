@@ -8,7 +8,7 @@
  * field follow the heading while they are shown, also when the section is folded.
  */
 import type { ComponentChildren, JSX } from "preact";
-import type { Field } from "../../../../domain";
+import { entryName, type Field } from "../../../../domain";
 import { FieldHelp, guidanceOf } from "../field-help";
 import { FieldLabel, type LockDisclosure } from "../field-label";
 import { useFormContext } from "../form-context";
@@ -45,6 +45,8 @@ export function SectionHeading({
   readonly actions?: ComponentChildren;
 }): JSX.Element {
   const { issues } = useFormContext();
+  const name = entryName(field);
+  const label = name === field.label ? field.label : `${field.label} ${name}`;
   return (
     <>
       <div class="ekphrasis-group-heading">
@@ -52,12 +54,12 @@ export function SectionHeading({
           type="button"
           class="ekphrasis-fold"
           aria-expanded={!fold.folded}
-          aria-label={fold.folded ? `Expand ${field.label}` : `Collapse ${field.label}`}
+          aria-label={fold.folded ? `Expand ${label}` : `Collapse ${label}`}
           onClick={fold.toggle}
         >
           <ChevronIcon />
         </button>
-        <FieldLabel field={field} disclosure={disclosure} />
+        <FieldLabel field={field} disclosure={disclosure} label={label} />
         <div class="ekphrasis-group-tail">
           <IssueCount count={issues.countWithin(field.path)} mark={issues.markWithin(field.path)} />
           <LogicalTargetLink field={field} />

@@ -22,7 +22,7 @@ import { NO_ICONS } from "../../src/adapters/obsidian/ui/icon";
 import { OptionalFieldState } from "../../src/adapters/obsidian/ui/optional-field-state";
 import { IMMEDIATE_SCHEDULER } from "../../src/adapters/obsidian/ui/rendering/render-queue";
 import { TEXT_RENDERER } from "../../src/adapters/obsidian/ui/rendering/value-renderer";
-import type { YamlPath } from "../../src/domain";
+import type { CheckerEnvironment, YamlPath } from "../../src/domain";
 import { FileSchemaLoader, YamlDocumentParser } from "../../src/infrastructure";
 import { MemoryFileSource } from "../support/fixture-vault";
 import { createValidation } from "../support/validation";
@@ -39,11 +39,15 @@ const SCHEMA = [
 
 afterEach(cleanup);
 
-async function stateOf(text: string, schema = SCHEMA): Promise<FormState> {
+async function stateOf(
+  text: string,
+  schema = SCHEMA,
+  host: Partial<CheckerEnvironment> = {},
+): Promise<FormState> {
   const forms = new FormService(
     new YamlDocumentParser(),
     new FileSchemaLoader(new MemoryFileSource({ "s.yaml": schema })),
-    createValidation(),
+    createValidation(host),
     () => ({ ...DEFAULT_SETTINGS, pathRules: [{ pattern: "bound/*.yml", schema: "s.yaml" }] }),
   );
   return forms.open(text === "" ? "free.yml" : "bound/r.yml", text);
@@ -81,6 +85,81 @@ function renderPanel(
     />,
   ).container;
 }
+
+it("keeps a named record identifiable while folded", async () => {
+  const state = await stateOf(
+    "rows: [{id: first}]",
+    `
+type: object
+properties:
+  rows:
+    type: array
+    x-kind: records
+    items:
+      type: object
+      x-collapsed: true
+      properties:
+        id: {type: string, x-kind: label}
+`,
+  );
+  expect(renderPanel(state).querySelector('button[aria-label="Expand #1 first"]')).not.toBeNull();
+});
+
+describe("checklists from linked records", () => {
+  const schema = `
+type: object
+properties:
+  catalogue: {type: object}
+  selection: {type: object}
+  picked:
+    type: array
+    x-kind: choices
+    items: {type: string, x-kind: choice}
+    x-rules:
+      - check: choices-from
+        reference: selection
+        linked:
+          - {path: catalogue, contract: test:catalogue@1}
+          - {path: inventory, contract: test:inventory@1}
+        candidates: items[*].id
+        sources:
+          - {key: "groups[*].id", values: "fixed[*]"}
+          - {key: "groups[*].id", values: "axes[*]", match: axis}
+`;
+  const record = "catalogue: {id: first}\nselection: {id: first, unit: pair}\npicked: [a, b]";
+  const catalogue = {
+    inventory: { id: "stock" },
+    groups: [{ id: "pair", fixed: ["a"], axes: ["size"] }],
+  };
+  const inventory = {
+    items: [
+      { id: "a", axis: "color" },
+      { id: "b", axis: "size" },
+      { id: "c", axis: "color" },
+    ],
+  };
+  const host: Partial<CheckerEnvironment> = {
+    linkedRecord: (target, contract) => {
+      if (target.id === "first" && contract === "test:catalogue@1") return catalogue;
+      if (target.id === "stock" && contract === "test:inventory@1") return inventory;
+      return null;
+    },
+  };
+  it("offers the linked labels, preserving fixed selections", async () => {
+    const state = await stateOf(record, schema, host);
+    if (state.status !== "form") throw Error(state.status);
+    expect(state.report.schemaIssues).toEqual([]);
+    expect(state.report.issues).toEqual([]);
+    const labels = renderPanel(state).querySelectorAll('[data-path="picked"] label');
+    expect(Array.from(labels, (label) => label.textContent)).toEqual(["a", "b"]);
+  });
+  it("rejects a unit from a different record even with the same label", async () => {
+    const state = await stateOf(record.replace("first, unit", "other, unit"), schema, host);
+    if (state.status !== "form") throw Error(state.status);
+    expect(state.report.choices.get("picked")?.size).toBe(0);
+    expect(state.report.issues.length).toBeGreaterThan(0);
+  });
+});
 
 describe("checklists from related rows", () => {
   const schema = `
