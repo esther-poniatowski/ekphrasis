@@ -45,6 +45,8 @@ import type { InstanceValidator, SchemaValidator } from "./protocols";
 import type { CheckerContext } from "./protocols";
 
 export interface ValidationReport {
+  /** Checklist labels selected by the rules of the current instance. */
+  readonly choices: ReadonlyMap<string, ReadonlySet<string>>;
   readonly issues: readonly Issue[];
   /** Context reported by external checkers beside their issues. */
   readonly contexts: readonly CheckerContext[];
@@ -85,6 +87,7 @@ export class ValidationService {
         issues: [issue([], "required", MISSING_MESSAGE, { missing: true })],
         contexts: [],
         constraints: [],
+        choices: new Map(),
         schemaIssues: defects,
       };
     }
@@ -111,6 +114,7 @@ export class ValidationService {
       issues: [...standard, ...withoutRepeatedMissing(standard, rules.issues)],
       contexts: [],
       constraints: rules.constraints,
+      choices: rules.choices,
       schemaIssues: [...schemaIssues, ...rules.problems],
     };
   }

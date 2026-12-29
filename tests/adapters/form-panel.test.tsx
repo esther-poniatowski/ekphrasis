@@ -82,6 +82,99 @@ function renderPanel(
   ).container;
 }
 
+describe("checklists from related rows", () => {
+  const schema = `
+type: object
+properties:
+  items:
+    type: array
+    x-kind: records
+    items:
+      type: object
+      x-identifier: id
+      properties:
+        id: {type: string}
+        axis: {type: string}
+        source: {type: string}
+  groups:
+    type: array
+    x-kind: records
+    items:
+      type: object
+      x-identifier: id
+      properties:
+        id: {type: string}
+        axes: {type: array, items: {type: string}}
+  rows:
+    type: array
+    x-kind: records
+    items:
+      type: object
+      properties:
+        group: {type: string, x-kind: choice, x-units: [groups]}
+        inputs:
+          type: array
+          x-kind: records
+          items:
+            type: object
+            properties:
+              role: {type: string}
+              selected: {type: array, items: {type: string}}
+        result:
+          type: array
+          x-kind: choices
+          items: {type: string, x-kind: choice, x-units: [items]}
+          x-rules:
+            - check: choices-from
+              reference: group
+              candidates: items[*].id
+              within:
+                rows: rows[*].inputs[*]
+                when: {field: role, equals: witness}
+                values: selected
+                otherwise_without: source
+              sources:
+                - {key: "groups[*].id", values: "axes[*]", match: axis}
+`;
+  const record = `
+items:
+  - {id: first, axis: device, source: A}
+  - {id: second, axis: device, source: B}
+  - {id: generic, axis: device}
+  - {id: parameter, axis: input}
+  - {id: fixed, axis: input, source: B}
+groups: [{id: pair, axes: [device, input]}]
+rows:
+  - group: pair
+    inputs: [{role: witness, selected: [first]}]
+    result: [first, parameter]
+  - group: pair
+    inputs: [{role: witness, selected: [second, fixed]}]
+    result: [second, fixed]
+`;
+  it("limits each axis independently and keeps the two rows separate", async () => {
+    const state = await stateOf(record, schema);
+    if (state.status !== "form") throw Error(state.status);
+    expect(state.report.issues).toEqual([]);
+    const panel = renderPanel(state);
+    const labels = (index: number) =>
+      Array.from(
+        panel.querySelectorAll(`[data-path="rows[${index}].result"] label`),
+        (el) => el.textContent,
+      );
+    expect(labels(0)).toEqual(["first", "parameter"]);
+    expect(labels(1)).toEqual(["second", "fixed"]);
+  });
+  it("keeps a foreign selection visible and locates the error on its item", async () => {
+    const state = await stateOf(record.replace("first, parameter", "second, parameter"), schema);
+    if (state.status !== "form") throw Error(state.status);
+    expect(state.report.issues).toMatchObject([
+      { id: "rows[0].result[0]", checker: "choices-from" },
+    ]);
+    expect(renderPanel(state).textContent).toContain("second (not admitted)");
+  });
+});
+
 describe("navigation by declared graph roles", () => {
   const schema = `
 type: object

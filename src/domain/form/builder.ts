@@ -228,7 +228,15 @@ class FormModelBuilder {
       node.kind === "scalar" ||
       (branches !== null && target?.ok === true && target.target.unit !== undefined);
     const value = node?.kind === "scalar" ? node.value : null;
-    const options = kind === "choice" && site.schema ? (choiceOptions(site.schema) ?? []) : [];
+    const options =
+      kind === "choice" && site.schema
+        ? (choiceOptions(site.schema) ??
+          this.localTargets(site.schema.declaredUnits).map((value) => ({
+            value,
+            title: null,
+            description: null,
+          })))
+        : [];
     const rule = site.schema?.unitChoices;
     const unitChoices = rule === undefined ? null : readUnitChoices(rule, options);
     if (rule !== undefined && unitChoices === null) {

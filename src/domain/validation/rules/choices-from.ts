@@ -1,0 +1,167 @@
+/**
+ * Project a referenced row onto a checklist. A source may supply labels directly or match
+ * its values against a property of candidate rows. The schema chooses all paths.
+ */
+import { ANY_ITEM } from "@anagraphe/read";
+import type { YamlPath } from "../../model";
+import { jsonEquals, type JsonValue } from "../../schema/json";
+import { hasWildcard, type InstanceData } from "../instance-data";
+import { RuleArguments, type Checker, type RuleContext, type RulePath } from "./declaration";
+
+interface Source {
+  readonly key: RulePath;
+  readonly values: RulePath;
+  readonly match: YamlPath | null;
+}
+
+/** Read a single path from a row, or from the mapping containing the checklist. */
+function relative(args: RuleArguments, name: string): YamlPath {
+  const path = args.requiredPath(name);
+  if (!path.text || hasWildcard(path.segments)) args.fail(`\`${name}\` must name one field`);
+  return path.segments as YamlPath;
+}
+
+/** Bind the source paths once, rejecting incomplete or ambiguous declarations. */
+function sourcesOf(args: RuleArguments): Source[] {
+  const items = args.value("sources");
+  if (!Array.isArray(items) || !items.length) return args.fail("it requires a list of sources");
+  return items.map((item: JsonValue) => {
+    const source = new RuleArguments(args.check, { item }).mapping("item");
+    const key = source.requiredPath("key");
+    const values = source.requiredPath("values");
+    const match = source.value("match") === undefined ? null : relative(source, "match");
+    if (!key.text || !values.text) source.fail("its source must name a key and values");
+    source.finish();
+    return { key, values, match };
+  });
+}
+
+/** Bind the enclosing item indices before expanding any nested rows. */
+function enclosingPath(base: YamlPath, path: RulePath): YamlPath | null {
+  const address: (string | number)[] = [];
+  for (const [index, segment] of path.segments.entries()) {
+    const bound = base[index];
+    if (segment === ANY_ITEM && typeof bound === "number") {
+      address.push(bound);
+    } else if (typeof segment === "string" || typeof segment === "number") {
+      address.push(segment);
+    } else return null;
+  }
+  return address;
+}
+
+type CandidateFilter = (path: YamlPath, label: string, match: YamlPath) => boolean;
+
+/** Project a list of labels, or the union of lists in matching rows of the enclosing record. */
+function poolOf(
+  args: RuleArguments,
+  candidates: RulePath,
+): (context: RuleContext) => CandidateFilter {
+  const raw = args.value("within");
+  if (raw === undefined) return () => () => true;
+  if (typeof raw === "string") {
+    const path = args.requiredPath("within");
+    return ({ data, base }) => {
+      const address = enclosingPath(base, path);
+      if (!address) return () => false;
+      const value = data.at(address);
+      if (value === undefined) return () => true;
+      const labels = new Set(Array.isArray(value) ? value : []);
+      return (_, label) => labels.has(label);
+    };
+  }
+  const pool = args.mapping("within");
+  const rows = pool.requiredPath("rows");
+  const when = pool.mapping("when");
+  const key = relative(when, "field");
+  const expected = when.value("equals");
+  if (expected === undefined) when.fail("it requires an equality value");
+  when.finish();
+  const values = relative(pool, "values");
+  const fallback = relative(pool, "otherwise_without");
+  pool.finish();
+  const last = rows.segments.length - 1;
+  if (rows.segments[last] !== ANY_ITEM) pool.fail("the row path must end in an item wildcard");
+  const parent = { text: rows.text, segments: rows.segments.slice(0, last) };
+  return ({ data, base }) => {
+    const address = enclosingPath(base, parent);
+    if (!address) return () => false;
+    const sequence = data.at(address);
+    const labels = new Set<JsonValue>();
+    let matched = false;
+    if (Array.isArray(sequence)) {
+      for (let index = 0; index < sequence.length; index++) {
+        const row = [...address, index];
+        if (!jsonEquals(data.at([...row, ...key]), expected)) continue;
+        matched = true;
+        const list = data.at([...row, ...values]);
+        if (Array.isArray(list)) for (const label of list as readonly JsonValue[]) labels.add(label);
+      }
+    }
+    return (path, label, match) => {
+      if (labels.has(label)) return true;
+      if (data.isFilled([...path.slice(0, -1), ...fallback])) return false;
+      if (!matched) return true;
+      const property = data.at([...path.slice(0, -1), ...match]);
+      return !data
+        .expand([], candidates.segments)
+        .some(
+          (other) =>
+            labels.has(data.at(other) ?? null) &&
+            jsonEquals(data.at([...other.slice(0, -1), ...match]), property),
+        );
+    };
+  };
+}
+
+/** Resolve one row by key, refusing duplicate identifiers. */
+function selectedValues(data: InstanceData, source: Source, selected: string): Set<string> {
+  const rows = data.expand([], source.key.segments).filter((path) => data.at(path) === selected);
+  const row = rows[0];
+  const values = new Set<string>();
+  if (rows.length !== 1 || !row) return values;
+  for (const path of data.expand(row.slice(0, -1), source.values.segments)) {
+    const value = data.at(path);
+    if (typeof value === "string") values.add(value);
+  }
+  return values;
+}
+
+/** Resolve labels from local data only. Fixed labels remain available outside the enclosing set. */
+export const choicesFrom: Checker = {
+  name: "choices-from",
+  bind(args) {
+    const reference = relative(args, "reference");
+    const candidates = args.requiredPath("candidates");
+    const pool = poolOf(args, candidates);
+    const sources = sourcesOf(args);
+    if (!candidates.text) args.fail("its candidates must name a field");
+    args.finish();
+    const choices = (context: RuleContext): ReadonlySet<string> => {
+      const { data, base } = context;
+      const selected = data.at([...base.slice(0, -1), ...reference]);
+      const allowed = new Set<string>();
+      if (typeof selected !== "string") return allowed;
+      const accepts = pool(context);
+      const paths = data.expand([], candidates.segments);
+      const labels = new Set(paths.map((path) => data.at(path)));
+      for (const source of sources) {
+        const values = selectedValues(data, source, selected);
+        if (!source.match) {
+          for (const label of values) {
+            if (labels.has(label)) allowed.add(label);
+          }
+          continue;
+        }
+        for (const path of paths) {
+          const label = data.at(path);
+          const key = data.at([...path.slice(0, -1), ...source.match]);
+          if (typeof label !== "string" || typeof key !== "string") continue;
+          if (values.has(key) && accepts(path, label, source.match)) allowed.add(label);
+        }
+      }
+      return allowed;
+    };
+    return Object.assign(() => [], { choices });
+  },
+};

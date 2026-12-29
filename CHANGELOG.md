@@ -4,6 +4,12 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+### Added
+
+- Checklists can use `choices-from` to select labels from related records.
+  A witness can fix one variable while another admits a general parameter.
+  The form keeps an excluded selection visible for removal.
+
 ## [0.11.0] - 2026-12-28
 
 ### Added

@@ -45,6 +45,14 @@ export function unitOptions(
   }
 
   return (field) => {
+    const admitted = form.report.choices.get(field.id);
+    if (admitted && field.kind === "choices" && field.next?.kind === "choice") {
+      const options = field.next.options.filter(
+        ({ value }) => typeof value === "string" && admitted.has(value),
+      );
+      if (!options.length && !field.node) return [];
+      return [{ ...field, next: { ...field.next, options } }];
+    }
     if (field.kind !== "choice" || !field.unitChoices) return [field];
     const { reference, sources, byKind } = field.unitChoices;
     const sibling = fieldChain(root, [...field.path.slice(0, -1), reference])?.at(-1);

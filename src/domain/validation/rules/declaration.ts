@@ -73,6 +73,8 @@ export interface Constraint {
  */
 export type BoundRule = ((context: RuleContext) => readonly Finding[]) & {
   readonly constraints?: (context: RuleContext) => readonly Constraint[];
+  /** Admitted labels for a checklist, including when the field is still empty. */
+  readonly choices?: (context: RuleContext) => ReadonlySet<string>;
 };
 
 export interface Checker {

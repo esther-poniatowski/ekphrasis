@@ -25,12 +25,17 @@ import { RELATIONAL_CHECKERS } from "./relational-checkers";
 import { SEQUENCE_CHECKERS } from "./sequence-checkers";
 import { TEXT_CHECKERS } from "./text-checkers";
 import { VALUE_CHECKERS } from "./value-checkers";
+import { choicesFrom } from "./choices-from";
 
 /** Predefined checkers, by name. */
 export const PREDEFINED_CHECKERS: ReadonlyMap<string, Checker> = new Map(
-  [...TEXT_CHECKERS, ...SEQUENCE_CHECKERS, ...RELATIONAL_CHECKERS, ...VALUE_CHECKERS].map(
-    (checker) => [checker.name, checker],
-  ),
+  [
+    ...TEXT_CHECKERS,
+    ...SEQUENCE_CHECKERS,
+    ...RELATIONAL_CHECKERS,
+    ...VALUE_CHECKERS,
+    choicesFrom,
+  ].map((checker) => [checker.name, checker]),
 );
 
 /**
@@ -46,6 +51,7 @@ const IMPLICIT_RULES: Readonly<Partial<Record<FieldKind, { rejects: RegExp; mess
 };
 
 export interface RuleReport {
+  readonly choices: ReadonlyMap<string, ReadonlySet<string>>;
   readonly issues: readonly Issue[];
   /** Constraints of the conditional rules whose condition holds, in the order of the fields. */
   readonly constraints: readonly Constraint[];
@@ -71,6 +77,7 @@ export function checkRules(
   const bindings = new Map<JsonValue, Binding>();
   const issues: Issue[] = [];
   const constraints: Constraint[] = [];
+  const choices = new Map<string, ReadonlySet<string>>();
   const problems = new Map<string, SchemaIssue>();
 
   const bind = (raw: JsonValue): Binding => {
@@ -102,9 +109,33 @@ export function checkRules(
         if (!problems.has(binding.problem)) {
           problems.set(binding.problem, { path: field.id, message: binding.problem });
         }
-      } else if (filled && !("external" in binding)) {
+      } else if (!("external" in binding)) {
         const { declaration, rule } = binding;
         const context = { base: field.path, data, environment };
+        if (rule.choices) {
+          const admitted = rule.choices(context);
+          const previous = choices.get(field.id);
+          const allowed = previous
+            ? new Set([...previous].filter((value) => admitted.has(value)))
+            : admitted;
+          choices.set(field.id, allowed);
+          if (field.kind === "choices") {
+            for (const item of field.items) {
+              const value = data.at(item.path);
+              if (typeof value !== "string" || allowed.has(value)) continue;
+              issues.push(
+                issue(
+                  item.path,
+                  declaration.check,
+                  declaration.message ??
+                    `The selection \`${value}\` is outside the admitted choices.`,
+                  { severity: declaration.severity },
+                ),
+              );
+            }
+          }
+        }
+        if (!filled) continue;
         constraints.push(...(rule.constraints?.(context) ?? []));
         for (const finding of rule(context)) {
           issues.push(
@@ -135,5 +166,5 @@ export function checkRules(
   };
 
   visit(root);
-  return { issues, constraints, problems: [...problems.values()] };
+  return { issues, constraints, choices, problems: [...problems.values()] };
 }
