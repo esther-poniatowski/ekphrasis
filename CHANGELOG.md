@@ -4,9 +4,14 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+### Added
+
+- The field of a logical target accepts a typed label, such as `obelos / criteria.obelos.claim-checks#stated-assumptions`, after the key Enter. A record of another repository, which the choices of the vault do not list, can therefore be cited.
+
 ### Changed
 
 - A long item name in a heading is cut after two lines, and its tooltip displays it whole.
+- A logical target of another repository is reported as unverified, with the name of its repository, instead of a reference that cannot be resolved. The index of the vault holds no record of that repository, and the check of that repository verifies the target.
 
 ### Fixed
 

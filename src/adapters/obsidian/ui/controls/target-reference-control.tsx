@@ -6,11 +6,7 @@ import { instanceValue } from "../../../../domain";
 import type { ScalarControlProps } from "../control-registry";
 import { useFormContext } from "../form-context";
 import { LogicalTargetLink } from "../logical-target-link";
-
-function labelOf(target: Target): string {
-  const repository = target.repository === undefined ? "" : target.repository + " / ";
-  return repository + target.id + "#" + target.unit;
-}
+import { labelOf, parseTargetLabel, referenceState } from "./target-text";
 
 export function TargetReferenceControl({ field, readOnly }: ScalarControlProps): JSX.Element {
   const { edit, targetChoices, targets } = useFormContext();
@@ -20,9 +16,7 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
   const current = reading?.ok ? labelOf(reading.target) : String(field.value ?? "");
   const destination = reading?.ok ? targets(reading.target) : null;
   const local = reference?.local ?? [];
-  const invalid = reading?.ok
-    ? destination !== null && destination.status !== "found"
-    : current !== "" && !local.includes(current);
+  const state = referenceState(current, local, destination, reading?.ok === true);
   const search = query?.trim().toLowerCase() ?? "";
   const matches = (label: string) => label.toLowerCase().includes(search);
   const external = query === null ? [] : (targetChoices?.(reference?.contracts ?? []) ?? []);
@@ -60,10 +54,17 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
         onInput={(event) => setQuery(event.currentTarget.value)}
         onKeyDown={(event) => {
           if (event.key === "Escape") setQuery(null);
-          if (event.key === "Enter" && query !== null && choices.length === 1) {
-            event.preventDefault();
-            const [only] = choices;
-            if (only !== undefined) pick(only.value);
+          if (event.key === "Enter" && query !== null) {
+            const typed = parseTargetLabel(query);
+            if (choices.length === 1) {
+              event.preventDefault();
+              const [only] = choices;
+              if (only !== undefined) pick(only.value);
+            } else if (typed !== null) {
+              // A record of another repository is absent from the choices, so its label is typed.
+              event.preventDefault();
+              pick(typed);
+            }
           }
         }}
       />
@@ -79,10 +80,21 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
               {context}
             </div>
           ))}
-          {choices.length === 0 && <span>No matching claim or record unit.</span>}
+          {choices.length === 0 && (
+            <span>
+              No matching claim or record unit. Type a target as repository / id#unit, then press
+              Enter.
+            </span>
+          )}
         </div>
       )}
-      {invalid && <div role="status">This reference cannot be resolved.</div>}
+      {state.kind === "invalid" && <div role="status">This reference cannot be resolved.</div>}
+      {state.kind === "unverified" && (
+        <div role="status">
+          This reference names the repository {state.repository}, whose records the vault does not
+          hold. The check of that repository verifies it.
+        </div>
+      )}
     </div>
   );
 }
