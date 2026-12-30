@@ -24,7 +24,7 @@ A registration can also name the schemas whose instances its checker checks as a
 - *Instance schemas*: glob patterns matched against the reference that binds the instance, such as `project:*`. The reference is the logical identifier of the field `_schema`, or the schema path of a path rule or a modeline.
 - *Arguments*: a JSON object whose keys are passed to each call, since no rule declaration carries them.
 
-An instance checker runs once per validation of a matching instance, after the rules declared by the schema. Its issues display at their own fields, as located issues below specify.
+An instance checker runs once per validation of a matching instance, after the rules declared by the schema. Its issues display at their own fields, as located issues below specify. Saving another indexed record refreshes open forms because the checker can read that record even when its identifier stays the same.
 
 ## Function contract
 
@@ -62,7 +62,9 @@ A located issue may hold the key `controlled_by`, whose value is a JSON Pointer 
 
 A located issue may finally hold the keys `rule` and `source_file`, each a string, and the key `properties`, a mapping of names to strings. The form displays the rule below the message, then each property on its own line, its name followed by its value, as the tool wrote them. The names and the values belong to the tool, so the form interprets none of them and displays the properties of every tool in the same way. An issue whose place designates no field of the form displays in the summary at the top of the form, with its location as the tool wrote it; the plugin moves no issue to a neighbouring field. An error located at a field left unfilled is reported as a missing field, and any other error as an invalid value, as for the [built-in checks](validation.md#issues). An exception raised by the function is reported as one issue at the declaring field, with the message of the exception.
 
-A mapping with `kind` equal to `context` and string fields `label` and `value` states context for the current checker run. It may also hold a string field `description` and a mapping `properties` of names to strings, displayed as the properties of an issue are. The form displays every supplied context below the schema binding and above the findings. Context remains outside the issue list, so it changes neither issue counts nor issue marks. The checker owns the meaning of each context; Ekphrasis does not derive a clean-result claim from an empty issue list.
+A mapping with `kind` equal to `context` and string fields `label` and `value` states context for the current checker run. The form displays it below the schema binding and above the findings. A string field `description` and a mapping `properties` of names to strings can add details there. Context remains outside the issue list, so it changes neither issue counts nor issue marks.
+
+To display a link beside an inline reference, the checker supplies the field `path` and an Anagraphe `target`. The form displays the label beside the reference and links the value to the target through the current record index. The link leaves the saved reference intact. A checker can also supply the path alone to display the value as text at the same field.
 
 ## Tools publishing a findings log
 

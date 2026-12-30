@@ -875,6 +875,22 @@ describe("entries named by references", () => {
     expect(index.referenceEntries(REFERENCE)?.identifiers).toEqual(["no", "yes"]);
   });
 
+  it("refreshes instance checkers when a record changes without changing its address", async () => {
+    const files = vault();
+    const index = service(files, () => ({
+      ...settings(),
+      customCheckers: [
+        { name: "links", module: "test", function: "links", schemas: ["ex:review@1"] },
+      ],
+    }));
+    await index.rebuild(PATHS);
+    let calls = 0;
+    index.onReferencesChanged(() => (calls += 1));
+    files["catalog.yml"] += "title: Revised\n";
+    await index.indexFile("catalog.yml");
+    expect(calls).toBe(1);
+  });
+
   it("notifies a change of the entries of a reference asked for, and no other change", async () => {
     const files = vault();
     const index = service(files, settings);

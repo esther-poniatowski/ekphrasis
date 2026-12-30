@@ -5,11 +5,12 @@ import { useState } from "preact/hooks";
 import { instanceValue } from "../../../../domain";
 import type { ScalarControlProps } from "../control-registry";
 import { useFormContext } from "../form-context";
-import { LogicalTargetLink } from "../logical-target-link";
+import { LogicalTargetLink, RecordLink } from "../logical-target-link";
 import { labelOf, parseTargetLabel, referenceState } from "./target-text";
 
 export function TargetReferenceControl({ field, readOnly }: ScalarControlProps): JSX.Element {
-  const { edit, targetChoices, targets } = useFormContext();
+  const { edit, targetChoices, targets, fieldContexts } = useFormContext();
+  const contexts = fieldContexts?.filter((item) => item.path === field.id) ?? [];
   const [query, setQuery] = useState<string | null>(null);
   const reference = field.targetReference;
   const reading = field.node?.kind === "mapping" ? readTarget(instanceValue(field.node)) : null;
@@ -69,6 +70,17 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
         }}
       />
       {query === null && <LogicalTargetLink field={field} />}
+      {query === null && contexts.length > 0 && (
+        <div>
+          {contexts.map((item, index) => (
+            <div key={index}>
+              {(contexts[index - 1]?.label !== item.label ||
+                contexts[index - 1]?.checker !== item.checker) && <span>{item.label} </span>}
+              {item.target ? <RecordLink target={item.target} label={item.value} /> : item.value}
+            </div>
+          ))}
+        </div>
+      )}
       {query !== null && (
         <div>
           {choices.map(({ value, label, context }) => (

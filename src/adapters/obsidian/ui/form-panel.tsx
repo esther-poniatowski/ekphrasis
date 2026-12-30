@@ -209,6 +209,7 @@ function EditableForm({
       value={{
         registry,
         choicesFor,
+        fieldContexts: form.report.contexts.filter((item) => item.path !== undefined),
         links: recordLinks(form.model.root),
         commit: (path, value) => commit({ path, value }),
         edit: commit,
@@ -268,7 +269,9 @@ function FormRoot({
             ? ", resolved from the logical contract."
             : `, named by ${BINDING_SOURCES[binding.source]}.`}
         </div>
-        <CheckerContexts contexts={form.report.contexts} />
+        <CheckerContexts
+          contexts={form.report.contexts.filter((item) => item.path === undefined)}
+        />
       </div>
       {notice}
       {schemaIssues.length > 0 && (

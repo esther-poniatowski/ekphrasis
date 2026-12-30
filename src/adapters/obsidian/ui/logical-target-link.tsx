@@ -1,4 +1,4 @@
-import { readTarget } from "@anagraphe/read";
+import { readTarget, type Target } from "@anagraphe/read";
 import type { JSX } from "preact";
 import type { TargetDestination } from "../../../application";
 import { instanceValue, type Field } from "../../../domain";
@@ -10,12 +10,23 @@ export type TargetLink =
 
 /** Follow a logical target without changing the mapping that holds it. */
 export function LogicalTargetLink({ field }: { readonly field: Field }): JSX.Element | null {
-  const { targets, renderer } = useFormContext();
   if (!("logicalTarget" in field) || !field.logicalTarget || field.node === null || field.unfilled)
     return null;
   const reading = readTarget(instanceValue(field.node));
   if (!reading.ok) return null;
-  const destination = targets(reading.target);
+  return <RecordLink target={reading.target} label={field.logicalTarget.label ?? "Open"} />;
+}
+
+/** Resolve a stored or derived address through the same live record index. */
+export function RecordLink({
+  target,
+  label,
+}: {
+  readonly target: Target;
+  readonly label: string;
+}): JSX.Element | null {
+  const { targets, renderer } = useFormContext();
+  const destination = targets(target);
   if (destination === null) return null;
 
   const link = destinationLink(destination);
@@ -26,8 +37,7 @@ export function LogicalTargetLink({ field }: { readonly field: Field }): JSX.Ele
       </span>
     );
   }
-  const { id, unit } = reading.target;
-  const label = field.logicalTarget.label ?? "Open";
+  const { id, unit } = target;
   const destinationName = unit === undefined ? "record " + id : "unit " + unit + " in " + id;
   return (
     <a

@@ -2,7 +2,7 @@
 import { ADDRESSING_ID, TARGET_REFERENCE } from "@anagraphe/read";
 import { cleanup, fireEvent, within } from "@testing-library/preact";
 import { afterEach, expect, it } from "vitest";
-import type { TargetLookup } from "../../src/application";
+import { CustomCheckerService, type TargetLookup } from "../../src/application";
 import { MemoryFileSource } from "../support/fixture-vault";
 import { renderForm } from "../support/rendered-form";
 
@@ -56,7 +56,7 @@ const targets: TargetLookup = (target) => {
 
 afterEach(cleanup);
 
-function show(lookup: TargetLookup) {
+function show(lookup: TargetLookup, checkers: CustomCheckerService | null = null) {
   return renderForm(
     new MemoryFileSource({
       "thread.schema.yml": SCHEMA,
@@ -71,13 +71,48 @@ function show(lookup: TargetLookup) {
     TEXT,
     true,
     { schemaRegistry: "registry.yml" },
-    null,
+    checkers,
     () => null,
     lookup,
     undefined,
     (contracts) => (contracts.includes("example:thread@1") ? [{ id: "call", unit: "result" }] : []),
   );
 }
+
+it("opens a checker-supplied link at the selected field without editing YAML", async () => {
+  const checkers = new CustomCheckerService(
+    () => [{ name: "links", module: "test", function: "links", schemas: ["*"] }],
+    () => ({
+      call: () =>
+        Promise.resolve([
+          {
+            kind: "context",
+            path: "selection",
+            label: "Related",
+            value: "Evidence",
+            target: { id: "call", unit: "result" },
+          },
+          {
+            kind: "context",
+            path: "selection",
+            label: "Related",
+            value: "Second",
+            target: { id: "call", unit: "second" },
+          },
+        ]),
+      close: async () => {},
+      restart: async () => {},
+    }),
+    (path) => path,
+  );
+  const { container, follows, session } = await show(targets, checkers);
+  const field = container.querySelector('[data-path="selection"]') as HTMLElement;
+  expect(within(field).getAllByText("Related")).toHaveLength(1);
+  expect(within(field).getByRole("link", { name: "Second · unit second in call" })).toBeTruthy();
+  fireEvent.click(within(field).getByRole("link", { name: "Evidence · unit result in call" }));
+  expect(follows).toEqual([{ href: "conversations/call.yml#moves[27]", newLeaf: false }]);
+  expect(session.text).toBe(TEXT);
+});
 
 it("follows a record and a move from table rows without editing YAML", async () => {
   const { container, follows, session } = await show(targets);

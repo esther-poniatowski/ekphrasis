@@ -10,6 +10,7 @@ import { createContext } from "preact";
 import { useContext } from "preact/hooks";
 import type {
   GraphPresentationOverride,
+  CheckerContext,
   ReferenceLookup,
   TargetLookup,
   TargetChoices,
@@ -42,6 +43,7 @@ export interface LossRequest {
 }
 
 export interface FormContextValue {
+  readonly fieldContexts?: readonly CheckerContext[];
   readonly registry: ControlRegistry;
   readonly choicesFor?: (field: Field) => readonly Field[];
   readonly links?: ReadonlyMap<string, RecordLinks>;

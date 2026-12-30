@@ -6,6 +6,7 @@
  * of the runner: the commands that its calls started and their descendants stop with it.
  */
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
+import { readTarget } from "@anagraphe/read";
 import type {
   CustomCheckerCall,
   CustomCheckerContext,
@@ -284,6 +285,8 @@ function isCheckerContext(value: unknown): value is CustomCheckerContext {
   const context = value as Record<string, unknown>;
   return (
     context["kind"] === "context" &&
+    (context["path"] === undefined || typeof context["path"] === "string") &&
+    (context["target"] === undefined || readTarget(context["target"]).ok) &&
     typeof context["label"] === "string" &&
     typeof context["value"] === "string" &&
     (context["description"] === undefined || typeof context["description"] === "string") &&

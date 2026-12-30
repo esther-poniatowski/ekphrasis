@@ -518,7 +518,8 @@ export class RecordIndexService implements RecordIdentifiers {
   /**
    * Notifies the listeners when the entries of a reference already asked for, among those of the
    * logical contracts `contracts`, or the destination of a target already asked for, differ from
-   * the answer last given.
+   * the answer last given. An instance checker can also read other saved records,
+   * even when a change leaves their addresses intact.
    */
   private changed(contracts: readonly (string | null)[]): void {
     if (!this.ready) return;
@@ -528,6 +529,8 @@ export class RecordIndexService implements RecordIdentifiers {
       entries ||
       targets ||
       this.targetChoicesRead ||
+      (contracts.some((contract) => contract !== null) &&
+        this.settings().customCheckers.some(({ schemas }) => schemas && schemas.length > 0)) ||
       contracts.some((contract) => contract !== null && this.linkedContracts.has(contract))
     )
       this.listeners.forEach((listener) => listener());

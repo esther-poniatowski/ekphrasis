@@ -172,7 +172,9 @@ export class CustomCheckerService {
         issues: returned
           .filter((item): item is CustomCheckerIssue => !isContext(item))
           .map((item) => convert(item, placement, root, data)),
-        contexts: returned.filter(isContext).map((item) => contextOf(item, placement.checker)),
+        contexts: returned
+          .filter(isContext)
+          .map((item) => contextOf(item, placement.checker, root)),
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -200,9 +202,19 @@ function isContext(item: CustomCheckerItem): item is CustomCheckerContext {
 }
 
 /** Context of one checker in the naming convention of the application layer. */
-function contextOf(item: CustomCheckerContext, checker: string): CheckerContext {
+function contextOf(item: CustomCheckerContext, checker: string, root: Field): CheckerContext {
+  if (item.path !== undefined) {
+    const field = fieldChain(root, parseFieldPath(item.path))?.at(-1);
+    if (!field || !("targetReference" in field) || !field.targetReference) {
+      throw new Error(`Expected a target reference for checker context at ${item.path}`);
+    }
+  } else if (item.target !== undefined) {
+    throw new Error("A checker link requires the path of a target reference");
+  }
   return {
     checker,
+    ...(item.path === undefined ? {} : { path: item.path }),
+    ...(item.target === undefined ? {} : { target: item.target }),
     label: item.label,
     value: item.value,
     ...(item.description === undefined ? {} : { description: item.description }),

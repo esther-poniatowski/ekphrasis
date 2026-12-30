@@ -178,6 +178,9 @@ export type CustomCheckerIssue = string | LocatedCheckerIssue;
 /** Context reported by a custom checker beside its issues, without becoming an issue itself. */
 export interface CustomCheckerContext {
   readonly kind: "context";
+  /** Field to which the context belongs and an optional destination in another record. */
+  readonly path?: string;
+  readonly target?: Target;
   readonly label: string;
   readonly value: string;
   readonly description?: string;
@@ -191,6 +194,8 @@ export type CustomCheckerItem = CustomCheckerIssue | CustomCheckerContext;
 /** Checker context prepared for display in a validation report. */
 export interface CheckerContext {
   readonly checker: string;
+  readonly path?: string;
+  readonly target?: Target;
   readonly label: string;
   readonly value: string;
   readonly description?: string;
