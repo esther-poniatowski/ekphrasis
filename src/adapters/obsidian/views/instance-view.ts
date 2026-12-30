@@ -476,8 +476,8 @@ export class InstanceView extends TextFileView implements SessionHost, OutlineSo
           paintIcon: setIcon,
           references: this.services.references,
           targets: this.services.targets,
-          targetChoices: (contracts) =>
-            this.services.targetChoices?.(contracts, this.file?.path ?? "") ?? null,
+          targetChoices: (contracts, scopes) =>
+            this.services.targetChoices?.(contracts, this.file?.path ?? "", scopes) ?? null,
           loadCompositionSource: this.loadCompositionSource,
           graphPresentationOverrides: this.services.settings().graphPresentationOverrides,
           bindingKey: this.services.settings().bindingKey,

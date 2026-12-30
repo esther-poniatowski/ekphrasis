@@ -222,7 +222,8 @@ export default class EkphrasisPlugin extends Plugin implements SettingsHost {
           outline,
           references,
           targets,
-          targetChoices: (contracts, from) => identifiers.targetChoices(contracts, from),
+          targetChoices: (contracts, from, scopes) =>
+            identifiers.targetChoices(contracts, from, scopes),
           loadCompositionSource: async (written, from) => {
             const link = parseFieldLink(written);
             if (link?.target.kind !== "path" || link.field.length !== 0 || !link.target.linkpath) {

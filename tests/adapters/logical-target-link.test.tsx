@@ -79,6 +79,35 @@ function show(lookup: TargetLookup, checkers: CustomCheckerService | null = null
   );
 }
 
+it("rejects a typed unit outside the permitted records", async () => {
+  const checkers = new CustomCheckerService(
+    () => [{ name: "scope", module: "test", function: "scope", schemas: ["*"] }],
+    () => ({
+      call: () =>
+        Promise.resolve([
+          {
+            kind: "context",
+            path: "selection",
+            label: "Set",
+            value: "call",
+            choice_scope: { contracts: ["example:thread@1"], records: ["call"] },
+          },
+        ]),
+      close: async () => {},
+      restart: async () => {},
+    }),
+    (path) => path,
+  );
+  const { container, session } = await show(targets, checkers);
+  const field = container.querySelector('[data-path="selection"]') as HTMLElement;
+  const input = within(field).getByLabelText("Select selection");
+  fireEvent.focus(input);
+  fireEvent.input(input, { target: { value: "other#result" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(session.text).toBe(TEXT);
+  expect(within(field).getByRole("status").textContent).toContain("outside");
+});
+
 it("opens a checker-supplied link at the selected field without editing YAML", async () => {
   const checkers = new CustomCheckerService(
     () => [{ name: "links", module: "test", function: "links", schemas: ["*"] }],

@@ -175,9 +175,16 @@ export interface CustomCheckerCall {
 /** Issue returned by a custom checker; a string stays at the declaring field. */
 export type CustomCheckerIssue = string | LocatedCheckerIssue;
 
+/** Restrict records of the named contracts at one field, leaving other contracts available. */
+export interface ChoiceScope {
+  readonly contracts: readonly string[];
+  readonly records: readonly string[];
+}
+
 /** Context reported by a custom checker beside its issues, without becoming an issue itself. */
 export interface CustomCheckerContext {
   readonly kind: "context";
+  readonly choice_scope?: ChoiceScope;
   /** Field to which the context belongs and an optional destination in another record. */
   readonly path?: string;
   readonly target?: Target;
@@ -194,6 +201,7 @@ export type CustomCheckerItem = CustomCheckerIssue | CustomCheckerContext;
 /** Checker context prepared for display in a validation report. */
 export interface CheckerContext {
   readonly checker: string;
+  readonly choiceScope?: ChoiceScope;
   readonly path?: string;
   readonly target?: Target;
   readonly label: string;
@@ -317,6 +325,7 @@ export type TargetLookup = (target: Target) => TargetDestination | null;
 export type TargetChoices = (
   contracts: readonly string[],
   from: string,
+  scopes?: readonly ChoiceScope[],
 ) => readonly Target[] | null;
 
 /** Writer of links in the link format set in the host, Markdown link or wikilink. */

@@ -82,7 +82,10 @@ export interface FormContextValue {
   readonly references: ReferenceLookup;
   /** Files of the records of the vault that a logical target names. */
   readonly targets: TargetLookup;
-  readonly targetChoices?: (contracts: readonly string[]) => ReturnType<TargetChoices>;
+  readonly targetChoices?: (
+    contracts: readonly string[],
+    scopes?: Parameters<TargetChoices>[2],
+  ) => ReturnType<TargetChoices>;
   readonly loadCompositionSource?: (link: string) => Promise<JsonValue>;
   /** Safe vault-local visual overrides for producer graph-presentation profiles. */
   readonly graphPresentationOverrides: readonly GraphPresentationOverride[];

@@ -72,6 +72,7 @@ import {
   type IndexProblem,
 } from "./index-problems";
 import type {
+  ChoiceScope,
   DocumentParser,
   FileSource,
   RecordIdentifiers,
@@ -216,7 +217,11 @@ export class RecordIndexService implements RecordIdentifiers {
   }
 
   /** Unique record units available for selection through the live Anagraphe index. */
-  targetChoices(contracts: readonly string[], from: string): readonly Target[] | null {
+  targetChoices(
+    contracts: readonly string[],
+    from: string,
+    scopes: readonly ChoiceScope[] = [],
+  ): readonly Target[] | null {
     if (!this.ready) return null;
     this.targetChoicesRead = true;
     const choices: Target[] = [];
@@ -226,6 +231,12 @@ export class RecordIndexService implements RecordIdentifiers {
       if (record?.identifier.status !== "valid") continue;
       if (contracts.length > 0 && !admits(contracts, record.contracts)) continue;
       const id = record.identifier.value;
+      if (
+        scopes.some(
+          (scope) => admits(scope.contracts, record.contracts) && !scope.records.includes(id),
+        )
+      )
+        continue;
       if (this.index.pathsOf(id).length !== 1) continue;
       const counts = new Map<string, number>();
       for (const unit of record.units) counts.set(unit, (counts.get(unit) ?? 0) + 1);

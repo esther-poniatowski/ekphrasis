@@ -280,11 +280,26 @@ function isCheckerItem(value: unknown): value is CustomCheckerItem {
   return isCheckerIssue(value) || isCheckerContext(value);
 }
 
+function isChoiceScope(value: unknown): boolean {
+  if (typeof value !== "object" || value === null) return false;
+  const scope = value as Record<string, unknown>;
+  const contracts = scope["contracts"];
+  const records = scope["records"];
+  return (
+    Array.isArray(contracts) &&
+    contracts.length > 0 &&
+    contracts.every((name) => typeof name === "string" && name.length > 0) &&
+    Array.isArray(records) &&
+    records.every((id) => typeof id === "string" && readTarget({ id }).ok)
+  );
+}
+
 function isCheckerContext(value: unknown): value is CustomCheckerContext {
   if (typeof value !== "object" || value === null) return false;
   const context = value as Record<string, unknown>;
   return (
     context["kind"] === "context" &&
+    (context["choice_scope"] === undefined || isChoiceScope(context["choice_scope"])) &&
     (context["path"] === undefined || typeof context["path"] === "string") &&
     (context["target"] === undefined || readTarget(context["target"]).ok) &&
     typeof context["label"] === "string" &&

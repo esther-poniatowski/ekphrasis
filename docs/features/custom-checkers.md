@@ -66,6 +66,8 @@ A mapping with `kind` equal to `context` and string fields `label` and `value` s
 
 To display a link beside an inline reference, the checker supplies the field `path` and an Anagraphe `target`. The form displays the label beside the reference and links the value to the target through the current record index. The link leaves the saved reference intact. A checker can also supply the path alone to display the value as text at the same field.
 
+To restrict the choices of an inline reference, the checker supplies the field `path` and a `choice_scope` in a context item. The scope names the affected `contracts` and the permitted record identifiers in `records`. An empty list of records excludes every record of those contracts. Other contracts retain their choices. The selector checks a typed address against the same list before saving it. A scope controls the selector and can accompany a separate context item that links to a unit.
+
 ## Tools publishing a findings log
 
 A tool whose checks write a [SARIF](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html) 2.1.0 log needs no Python function written for the plugin. The runner provides the module `ekphrasis_findings`, whose function `findings_log` runs a command of the configured interpreter and returns the results of its log that concern the checked file. A registration names that module and that function, and can pass these arguments:

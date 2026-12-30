@@ -77,6 +77,34 @@ function pathOf(index: RecordIndexService, id: string): string {
 }
 
 describe("RecordIndexService", () => {
+  it("limits the named contracts to their permitted records before searching", async () => {
+    const files = {
+      "schemas.yml":
+        "schema_version: 1\nschemas:\n  'ex:first@1': steps.schema.yaml\n  'ex:other@1': other.schema.yaml\n",
+      "steps.schema.yaml": STEPS_SCHEMA.replace(
+        "properties:",
+        "properties:\n  _schema: {const: 'ex:first@1'}",
+      ),
+      "other.schema.yaml": STEPS_SCHEMA.replace(
+        "properties:",
+        "properties:\n  _schema: {const: 'ex:other@1'}",
+      ),
+      "a.yml": "_schema: ex:first@1\nid: item.a\nsteps: [{id: same}]\n",
+      "b.yml": "_schema: ex:first@1\nid: item.b\nsteps: [{id: same}]\n",
+      "c.yml": "_schema: ex:other@1\nid: item.c\nsteps: [{id: same}]\n",
+    };
+    const index = service(files, () => ({ ...DEFAULT_SETTINGS, schemaRegistry: "schemas.yml" }));
+    await index.rebuild(["a.yml", "b.yml", "c.yml"]);
+    const scope = { contracts: ["ex:first@1"], records: ["item.a"] };
+    expect(index.targetChoices(["ex:first@1", "ex:other@1"], "open.yml", [scope])).toEqual([
+      { id: "item.a", unit: "same" },
+      { id: "item.c", unit: "same" },
+    ]);
+    expect(index.targetChoices(["ex:first@1"], "open.yml", [{ ...scope, records: [] }])).toEqual(
+      [],
+    );
+  });
+
   it("indexes the identifier at the field that the bound schema declares", async () => {
     const vault = {
       "s/record.schema.yaml": RECORD_SCHEMA,

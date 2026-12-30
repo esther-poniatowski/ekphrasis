@@ -208,13 +208,14 @@ function contextOf(item: CustomCheckerContext, checker: string, root: Field): Ch
     if (!field || !("targetReference" in field) || !field.targetReference) {
       throw new Error(`Expected a target reference for checker context at ${item.path}`);
     }
-  } else if (item.target !== undefined) {
-    throw new Error("A checker link requires the path of a target reference");
+  } else if (item.target !== undefined || item.choice_scope !== undefined) {
+    throw new Error("A checker link or choice scope requires the path of a target reference");
   }
   return {
     checker,
     ...(item.path === undefined ? {} : { path: item.path }),
     ...(item.target === undefined ? {} : { target: item.target }),
+    ...(item.choice_scope === undefined ? {} : { choiceScope: item.choice_scope }),
     label: item.label,
     value: item.value,
     ...(item.description === undefined ? {} : { description: item.description }),
