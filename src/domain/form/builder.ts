@@ -20,6 +20,7 @@ import { UnfilledValues } from "../validation/unfilled";
 import { effectiveEntries, resolveAliases } from "./entries";
 import { ItemIdentities } from "./item-identities";
 import { readUnitChoices } from "./unit-choices";
+import { alternativeFields } from "./templates";
 import {
   choiceOptions,
   isGraphRole,
@@ -335,7 +336,7 @@ class FormModelBuilder {
         );
       }
     }
-    const alternativeChildren = alternatives.map((alternative, index) =>
+    const alternativeChildren = alternativeFields(alternatives, (alternative, index) =>
       index === selected
         ? children
         : declaredFields(

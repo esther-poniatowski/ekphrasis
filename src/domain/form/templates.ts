@@ -7,6 +7,26 @@ import { printFieldPath } from "@anagraphe/read";
 import type { Field } from "./model";
 
 /**
+ * Materialize an alternative only when a consumer asks for its fields. A recursive alternative
+ * can reference its own schema through a mapping property, without a sequence template.
+ * Cache the fields so switching and navigation use the same item identities.
+ */
+export function alternativeFields<T>(
+  alternatives: readonly T[],
+  build: (alternative: T, index: number) => readonly Field[],
+): readonly (readonly Field[])[] {
+  const fields: (readonly Field[])[] = [];
+  alternatives.forEach((alternative, index) => {
+    let children: readonly Field[] | undefined;
+    Object.defineProperty(fields, index, {
+      enumerable: true,
+      get: () => (children ??= build(alternative, index)),
+    });
+  });
+  return fields;
+}
+
+/**
  * Copy of the template `template` and of its descendants, moved to the path `path` and to the
  * identity `identity`. The moved field is labelled by its key when the template has no label.
  */
@@ -24,11 +44,16 @@ export function placeField(template: Field, path: YamlPath, identity: readonly s
       key: fieldIdentity.at(-1) ?? "",
     };
     if ("children" in field) {
+      const children = field.children.map(move);
       return {
         ...field,
         ...base,
-        children: field.children.map(move),
-        alternativeChildren: field.alternativeChildren.map((fields) => fields.map(move)),
+        children,
+        alternativeChildren: alternativeFields(field.alternatives, (_, index) =>
+          index === field.selectedAlternative
+            ? children
+            : (field.alternativeChildren[index] ?? []).map(move),
+        ),
         entryTemplate: field.entryTemplate === null ? null : move(field.entryTemplate),
       };
     }

@@ -622,6 +622,33 @@ describe("form model", () => {
     expect(fieldChain(model.root, ["rows", 1])).toBeNull();
   });
 
+  it("opens recursive alternatives on demand and preserves nested values", () => {
+    const schema = {
+      type: "object",
+      properties: { condition: { $ref: "#/$defs/condition" } },
+      $defs: {
+        condition: {
+          oneOf: [
+            {
+              required: ["not"],
+              properties: { not: { $ref: "#/$defs/condition", "x-kind": "alternatives" } },
+            },
+            { required: ["name"], properties: { name: { type: "string" } } },
+          ],
+        },
+      },
+    };
+    const atom = build(schema, "condition: {name: ready}\n");
+    expect(fieldAt(atom.root, "condition.name")).toMatchObject({ value: "ready" });
+    const nested = build(schema, "condition: {not: {not: {not: {not: {not: {name: ready}}}}}}\n");
+    expect(fieldAt(nested.root, "condition.not.not.not.not.not.name")).toMatchObject({
+      value: "ready",
+    });
+    const path = ["condition", "not", "not", "name"];
+    expect(fieldChain(atom.root, path)?.at(-1)).toMatchObject({ node: null, required: true });
+    expect(fieldChain(atom.root, path)?.at(-1)).toBe(fieldChain(atom.root, path)?.at(-1));
+  });
+
   it("builds the fields of every alternative, the unmatched ones included", () => {
     const model = build(
       {

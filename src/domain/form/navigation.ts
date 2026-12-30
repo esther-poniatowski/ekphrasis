@@ -27,8 +27,12 @@ function childAt(field: Field, segment: string | number): Field | undefined {
   if ("children" in field) {
     if (typeof segment !== "string") return undefined;
     const isAt = (child: Field): boolean => child.path.at(-1) === segment;
-    const child = field.children.find(isAt) ?? field.alternativeChildren.flat().find(isAt);
+    const child = field.children.find(isAt);
     if (child !== undefined) return child;
+    for (const alternative of field.alternativeChildren) {
+      const match = alternative.find(isAt);
+      if (match !== undefined) return match;
+    }
     return field.entryTemplate === null
       ? undefined
       : placeField(field.entryTemplate, [...field.path, segment], [...field.identity, segment]);
