@@ -67,6 +67,7 @@ export async function renderForm(
   references: ReferenceLookup = () => null,
   targets: TargetLookup = () => null,
   loadCompositionSource?: FormPanelProps["loadCompositionSource"],
+  targetChoices?: FormPanelProps["targetChoices"],
 ): Promise<RenderedForm> {
   const parser = new YamlDocumentParser();
   const current = (): EkphrasisSettings => ({ ...DEFAULT_SETTINGS, pathRules: rules, ...settings });
@@ -114,6 +115,7 @@ export async function renderForm(
       paintIcon={NO_ICONS}
       references={references}
       targets={targets}
+      targetChoices={targetChoices}
       {...(loadCompositionSource === undefined ? {} : { loadCompositionSource })}
       graphPresentationOverrides={current().graphPresentationOverrides}
       reveal={(path) => reveals.push(path)}

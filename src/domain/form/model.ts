@@ -32,6 +32,8 @@ import type {
 export type FieldLock = "alias" | "merge" | "read-only";
 
 export interface FieldBase {
+  /** Link to a logical target, including an address edited through the inline selector. */
+  readonly logicalTarget?: { readonly label: string | null };
   /** Printed field path, unique in the model, which places the issues and the commits. */
   readonly id: string;
   readonly path: YamlPath;
@@ -110,8 +112,6 @@ export interface ScalarField extends FieldBase {
 export interface MappingField extends FieldBase {
   readonly kind: MappingKind;
   readonly compositionDeclaration?: CompositionDeclaration;
-  /** The schema declares this mapping as a logical target of Anagraphe. */
-  readonly logicalTarget?: { readonly label: string | null };
   /** Declared properties in the order of the schema, then the keys admitted by a pattern. */
   readonly children: readonly Field[];
   /** Keys of the instance that no subschema describes, in the order of the file. */

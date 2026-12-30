@@ -18,6 +18,36 @@ function build(schema: JsonValue, text: string): FormModel {
 }
 
 describe("form model", () => {
+  it("offers only admitted record units for a standalone target selector", () => {
+    const schema = {
+      properties: {
+        item: {
+          $ref: TARGET_REFERENCE,
+          required: ["id", "unit"],
+          "x-kind": "target-reference",
+          "x-target-contract": ["example:catalog@1"],
+          "x-target-link-label": "Open item",
+        },
+      },
+    };
+    const schemas = schemaSet({
+      "record.json": schema,
+      "addressing.json": {
+        $id: TARGET_REFERENCE.slice(0, TARGET_REFERENCE.indexOf("#")),
+        $defs: { target: { type: "object" } },
+      },
+    });
+    for (const text of ["", "item: {id: catalog, unit: entry}\n"]) {
+      const model = buildFormModel(schemas, parser.parse(text), text);
+      expect(fieldAt(model.root, "item")).toMatchObject({
+        kind: "target-reference",
+        mismatch: null,
+        logicalTarget: { label: "Open item" },
+        targetReference: { local: [], contracts: ["example:catalog@1"] },
+      });
+    }
+  });
+
   it("offers an annotated reference for a new item and preserves saved local labels", () => {
     const local = { type: "string", "x-units": ["claims"] };
     const schema = {

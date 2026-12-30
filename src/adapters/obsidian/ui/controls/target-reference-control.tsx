@@ -5,6 +5,7 @@ import { useState } from "preact/hooks";
 import { instanceValue } from "../../../../domain";
 import type { ScalarControlProps } from "../control-registry";
 import { useFormContext } from "../form-context";
+import { LogicalTargetLink } from "../logical-target-link";
 
 function labelOf(target: Target): string {
   const repository = target.repository === undefined ? "" : target.repository + " / ";
@@ -66,6 +67,7 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
           }
         }}
       />
+      {query === null && <LogicalTargetLink field={field} />}
       {query !== null && (
         <div>
           {choices.map(({ value, label, context }) => (

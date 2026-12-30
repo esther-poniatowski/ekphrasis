@@ -16,6 +16,11 @@ const SCHEMA = [
   "        - $ref: '" + TARGET_REFERENCE + "'",
   "      required: [id]",
   "  source: { $ref: '" + TARGET_REFERENCE + "', x-target-link-label: Open message }",
+  "  selection:",
+  "    $ref: '" + TARGET_REFERENCE + "'",
+  "    required: [id, unit]",
+  "    x-kind: target-reference",
+  "    x-target-contract: ['example:thread@1']",
   "  ordinary:",
   "    type: object",
   "    properties: { id: { type: string } }",
@@ -39,6 +44,7 @@ const TEXT = [
   "  - { id: call, unit: estimate-variance }",
   "  - { id: call, unit: absent }",
   "source: { id: call, unit: estimate-variance }",
+  "selection: { id: call, unit: estimate-variance }",
   "ordinary: { id: call }",
   "",
 ].join("\n");
@@ -68,6 +74,8 @@ function show(lookup: TargetLookup) {
     null,
     () => null,
     lookup,
+    undefined,
+    (contracts) => (contracts.includes("example:thread@1") ? [{ id: "call", unit: "result" }] : []),
   );
 }
 
@@ -103,4 +111,24 @@ it("links a target in a group and reports an unresolved unit without opening it"
   fireEvent.click(link);
   expect(follows).toEqual([{ href: "conversations/call.yml#moves[27]", newLeaf: false }]);
   expect(container.querySelector('[data-path="ordinary"] a')).toBeNull();
+});
+
+it("keeps the unit link beside a standalone selector", async () => {
+  const { container, follows, session } = await show(targets);
+  const field = container.querySelector('[data-path="selection"]') as HTMLElement;
+  expect(within(field).getByLabelText("Select selection")).toBeTruthy();
+  fireEvent.click(
+    within(field).getByRole("link", { name: "Open · unit estimate-variance in call" }),
+  );
+  expect(follows).toEqual([{ href: "conversations/call.yml#moves[27]", newLeaf: false }]);
+  expect(session.text).toBe(TEXT);
+});
+
+it("selects an external unit using the contracts of the standalone target", async () => {
+  const { container, session } = await show(targets);
+  const field = container.querySelector('[data-path="selection"]') as HTMLElement;
+  fireEvent.focus(within(field).getByLabelText("Select selection"));
+  fireEvent.click(within(field).getByRole("button", { name: "call#result" }));
+  expect(session.text).toContain("selection: {id: call, unit: result}");
+  expect(within(field).getByRole("link", { name: "Open · unit result in call" })).toBeTruthy();
 });

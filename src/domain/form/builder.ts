@@ -174,6 +174,9 @@ class FormModelBuilder {
       identity: site.identity,
       uid: printFieldPath(site.identity),
       label: site.label,
+      ...(site.schema?.isLogicalTarget
+        ? { logicalTarget: { label: site.schema.targetLinkLabel } }
+        : {}),
       description: site.schema?.description ?? null,
       examples: site.schema?.examples ?? [],
       required: site.required,
@@ -222,11 +225,14 @@ class FormModelBuilder {
     const node = site.node;
     const branches =
       kind === "target-reference" && site.schema ? targetReferenceBranches(site.schema) : null;
+    const external =
+      branches?.target ??
+      (kind === "target-reference" && site.schema?.isLogicalTarget ? site.schema : null);
     const target = node?.kind === "mapping" ? readTarget(instanceValue(node)) : null;
     const scalar =
       node === null ||
       node.kind === "scalar" ||
-      (branches !== null && target?.ok === true && target.target.unit !== undefined);
+      (external !== null && target?.ok === true && target.target.unit !== undefined);
     const value = node?.kind === "scalar" ? node.value : null;
     const options =
       kind === "choice" && site.schema
@@ -260,12 +266,12 @@ class FormModelBuilder {
       ...(unitChoices ? { unitChoices } : {}),
       align: kind === "latex" && site.schema?.declaredAlign === "left" ? "left" : "center",
       reference: site.schema === null ? null : referenceOf(site.schema),
-      ...(local == null && branches === null
+      ...(local == null && external === null
         ? {}
         : {
             targetReference: {
               local: this.localTargets(local ?? null),
-              contracts: branches ? this.targetContracts(branches.target) : [],
+              contracts: external ? this.targetContracts(external) : [],
             },
           }),
     };
@@ -343,7 +349,6 @@ class FormModelBuilder {
       ...(schema?.compositionDeclaration
         ? { compositionDeclaration: schema.compositionDeclaration }
         : {}),
-      ...(schema?.isLogicalTarget ? { logicalTarget: { label: schema.targetLinkLabel } } : {}),
       children,
       extraEntries,
       alternatives: alternatives.map((alternative) => alternative.title),
