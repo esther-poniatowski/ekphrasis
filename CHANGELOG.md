@@ -4,6 +4,13 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-30
+
+### Added
+
+- A logical target with `x-kind: target-reference` offers units from the
+  contracts declared by its schema. The selected unit opens from the form.
+
 ## [0.13.0] - 2026-12-29
 
 ### Added
