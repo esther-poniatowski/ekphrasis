@@ -438,6 +438,12 @@ button.ekphrasis-lock:hover {
   width: 100%;
 }
 
+.ekphrasis-target-choices {
+  max-height: min(45vh, 24rem);
+  overflow: auto;
+  scroll-margin-bottom: 4rem;
+}
+
 .ekphrasis-form input[type="text"].ekphrasis-control,
 .ekphrasis-form textarea.ekphrasis-control,
 .ekphrasis-form .ekphrasis-rendered.ekphrasis-control,

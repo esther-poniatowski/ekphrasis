@@ -1,7 +1,7 @@
 /** Selects a local unit or an Anagraphe target in the form row that holds the reference. */
 import { readTarget, type Target } from "@anagraphe/read";
 import type { JSX } from "preact";
-import { useState } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { instanceValue } from "../../../../domain";
 import type { ScalarControlProps } from "../control-registry";
 import { useFormContext } from "../form-context";
@@ -15,6 +15,11 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
   const details = contexts.filter((item) => !item.choiceScope);
   const [outside, setOutside] = useState(false);
   const [query, setQuery] = useState<string | null>(null);
+  const options = useRef<HTMLDivElement>(null);
+  const open = query !== null;
+  useLayoutEffect(() => {
+    if (open) options.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [open]);
   const reference = field.targetReference;
   const reading = field.node?.kind === "mapping" ? readTarget(instanceValue(field.node)) : null;
   const current = reading?.ok ? labelOf(reading.target) : String(field.value ?? "");
@@ -100,11 +105,17 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
           ))}
         </div>
       )}
-      {query !== null && (
-        <div>
+      {open && (
+        <div ref={options} class="ekphrasis-target-choices">
           {choices.map(({ value, label, context }) => (
             <div key={context + label}>
-              <button type="button" onClick={() => pick(value)}>
+              <button
+                type="button"
+                // Keep the input focused until the click. Some hosts blur it without
+                // focusing the button, which would remove the choice before activation.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => pick(value)}
+              >
                 {label}
               </button>
               {" · "}

@@ -21,6 +21,18 @@ const SCHEMA = [
   "    required: [id, unit]",
   "    x-kind: target-reference",
   "    x-target-contract: ['example:thread@1']",
+  "  claims:",
+  "    type: array",
+  "    x-kind: records",
+  "    items:",
+  "      type: object",
+  "      required: [claim]",
+  "      properties:",
+  "        claim:",
+  "          $ref: '" + TARGET_REFERENCE + "'",
+  "          required: [id, unit]",
+  "          x-kind: target-reference",
+  "          x-target-contract: ['example:thread@1']",
   "  ordinary:",
   "    type: object",
   "    properties: { id: { type: string } }",
@@ -45,6 +57,7 @@ const TEXT = [
   "  - { id: call, unit: absent }",
   "source: { id: call, unit: estimate-variance }",
   "selection: { id: call, unit: estimate-variance }",
+  "claims: []",
   "ordinary: { id: call }",
   "",
 ].join("\n");
@@ -195,4 +208,22 @@ it("selects an external unit using the contracts of the standalone target", asyn
   fireEvent.click(within(field).getByRole("button", { name: "call#result" }));
   expect(session.text).toContain("selection: {id: call, unit: result}");
   expect(within(field).getByRole("link", { name: "Open · unit result in call" })).toBeTruthy();
+});
+
+it("commits a new row on the first click when the button does not take focus", async () => {
+  const { container, session } = await show(targets);
+  const list = within(container.querySelector('[data-path="claims"]') as HTMLElement);
+  fireEvent.click(list.getByRole("button", { name: /Add an item/ }));
+  const input = list.getByLabelText("Select claim");
+  fireEvent.focus(input);
+  const choice = list.getByRole("button", { name: "call#result" });
+
+  // A mouse press can blur the input without moving focus to the button.
+  if (fireEvent.mouseDown(choice, { cancelable: true })) {
+    fireEvent.focusOut(input, { relatedTarget: null });
+  }
+  if (choice.isConnected) fireEvent.click(choice);
+
+  expect(session.text).toContain("unit: result");
+  expect(list.getByRole("link", { name: "Open · unit result in call" })).toBeTruthy();
 });
