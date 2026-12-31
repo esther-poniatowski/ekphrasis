@@ -7,12 +7,72 @@
 
 ## Credentials
 .git-credentials
+*.env
+!template.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+
+## Local configuration
+config/local/
+.claude/settings.local.json
+.claude/*.bak.*
+.claude/worktrees/
+.claude/.cc-writes/
+obsidian-plugins.local.yml
+obsidian-plugin-settings.local.yml
+config/sieve.local.yml
+
+## Agent workspaces
+.agent-tmp/
+.agent-work/
 
 ## macOS
 .DS_Store
 
-## Node
+## Python Cache
+__pycache__/
+*.py[cod]
+.venv/
+
+## Python Distribution / Packaging
+*.egg-info/
+*.egg
+dist/
+build/
+
+## Test Coverage
+.coverage
+coverage.xml
+htmlcov/
+
+## Tool Caches
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+## Tool state and generated resources
+.kleisis/
+.kataskeue/
+.ktisma/
+.ktisma_build/
+**/*-pdfs/
+.pinax/
+
+## Node dependencies
 node_modules/
+
+## Jupyter Notebook
+.ipynb_checkpoints/
+
+## Local Obsidian vault
+/.obsidian/
+
+## Documentation Build
+docs/_build/
+
+## Node
 npm-debug.log*
 
 ## Build Output (Obsidian plugin bundle)
@@ -28,15 +88,6 @@ coverage/
 ## Test Vault (built by `npm run test-vault` from `tests/manual/` and `tests/fixtures/`)
 examples/test-vault/
 
-## Obsidian state of a vault opened on the repository root
-/.obsidian/
-
 ## Example Vault (keep only the shared schemas)
 examples/vault/.obsidian/*
 !examples/vault/.obsidian/yaml-schemas/
-
-## Claude Code skill-generated backups
-.claude/*.bak.*
-
-# State of Kleisis
-.kleisis/
