@@ -8,6 +8,7 @@ import { FieldPathError, parseFieldPath } from "@anagraphe/read";
 import { ProfileError, resolveLocus, splitLocationName } from "@elenchos/profile";
 import {
   fieldChain,
+  withValue,
   GlobPattern,
   InstanceData,
   UnfilledValues,
@@ -27,6 +28,7 @@ import {
 } from "../domain";
 import type {
   CheckerContext,
+  ChoiceScope,
   CustomCheckerContext,
   CustomCheckerIssue,
   CustomCheckerItem,
@@ -39,6 +41,11 @@ import type {
 export interface CustomValidationReport {
   readonly issues: readonly Issue[];
   readonly contexts: readonly CheckerContext[];
+}
+
+/** A failed call must not turn a restricted selector into an unrestricted one. */
+interface CheckerResult extends CustomValidationReport {
+  readonly failed?: true;
 }
 
 /** Keys interpreted by every rule declaration rather than passed to its checker. */
@@ -120,15 +127,7 @@ export class CustomCheckerService {
     if (data.isFilled([])) {
       for (const registration of registrations) {
         if (!selects(registration, schema)) continue;
-        const placement: Placement = {
-          checker: registration.name,
-          declaringPath: [],
-          severity: "error",
-          severityFixed: false,
-          message: null,
-        };
-        const input = { value: data.value, path: "", args: registration.arguments ?? {} };
-        calls.push(this.run(placement, input, model.root, data, path));
+        calls.push(this.checkInstance(registration, model.root, data, path));
       }
     }
     const reports = await Promise.all(calls);
@@ -138,16 +137,67 @@ export class CustomCheckerService {
     };
   }
 
+  /** Ask the instance checkers about the empty item at its actual position, without a commit. */
+  async draftScopes(
+    path: string,
+    schema: string,
+    model: FormModel,
+    field: Field,
+  ): Promise<readonly ChoiceScope[] | null> {
+    const root = model.root;
+    const chain = fieldChain(root, field.path);
+    const item = chain?.find((entry, index) => {
+      const parent = chain[index - 1];
+      return parent && "items" in parent && parent.next === entry;
+    });
+    if (!item || !root.node) return [];
+    const unfilled = new UnfilledValues(model.unfilled);
+    const instance = InstanceData.fromTree(root.node, unfilled);
+    const data = new InstanceData(
+      withValue(instance.value, item.path, "children" in item ? {} : null),
+      unfilled,
+    );
+    const reports = await Promise.all(
+      this.registrations()
+        .filter((registration) => selects(registration, schema))
+        .map((registration) => this.checkInstance(registration, root, data, path)),
+    );
+    if (reports.some((report) => report.failed)) return null;
+    return reports.flatMap((report) =>
+      report.contexts.flatMap((context) =>
+        context.path === field.id && context.choiceScope ? [context.choiceScope] : [],
+      ),
+    );
+  }
+
+  private checkInstance(
+    registration: CustomCheckerRegistration,
+    root: Field,
+    data: InstanceData,
+    path: string,
+  ): Promise<CheckerResult> {
+    const placement: Placement = {
+      checker: registration.name,
+      declaringPath: [],
+      severity: "error",
+      severityFixed: false,
+      message: null,
+    };
+    const input = { value: data.value, path: "", args: registration.arguments ?? {} };
+    return this.run(placement, input, root, data, path);
+  }
+
   private async run(
     placement: Placement,
     input: { readonly value: JsonValue; readonly path: string; readonly args: JsonObject },
     root: Field,
     data: InstanceData,
     path: string,
-  ): Promise<CustomValidationReport> {
+  ): Promise<CheckerResult> {
     const runner = this.runner();
     if (runner === null) {
       return {
+        failed: true,
         issues: [
           issue(
             placement.declaringPath,
@@ -179,6 +229,7 @@ export class CustomCheckerService {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       return {
+        failed: true,
         issues: [
           issue(placement.declaringPath, placement.checker, placement.message ?? message, {
             severity: placement.severity,

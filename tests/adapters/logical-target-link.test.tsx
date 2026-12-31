@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { ADDRESSING_ID, TARGET_REFERENCE } from "@anagraphe/read";
-import { cleanup, fireEvent, within } from "@testing-library/preact";
+import { cleanup, fireEvent, waitFor, within } from "@testing-library/preact";
 import { afterEach, expect, it } from "vitest";
 import { CustomCheckerService, type TargetLookup } from "../../src/application";
 import { MemoryFileSource } from "../support/fixture-vault";
@@ -88,7 +88,13 @@ function show(lookup: TargetLookup, checkers: CustomCheckerService | null = null
     () => null,
     lookup,
     undefined,
-    (contracts) => (contracts.includes("example:thread@1") ? [{ id: "call", unit: "result" }] : []),
+    (contracts, scopes) =>
+      contracts.includes("example:thread@1")
+        ? [
+            { id: "call", unit: "result" },
+            { id: "other", unit: "result" },
+          ].filter(({ id }) => scopes?.every((scope) => scope.records.includes(id)) ?? true)
+        : [],
   );
 }
 
@@ -208,6 +214,67 @@ it("selects an external unit using the contracts of the standalone target", asyn
   fireEvent.click(within(field).getByRole("button", { name: "call#result" }));
   expect(session.text).toContain("selection: {id: call, unit: result}");
   expect(within(field).getByRole("link", { name: "Open · unit result in call" })).toBeTruthy();
+});
+
+it("checks a draft row before offering choices, without writing the empty row", async () => {
+  const checkers = new CustomCheckerService(
+    () => [{ name: "scope", module: "test", function: "scope", schemas: ["*"] }],
+    () => ({
+      call: ({ instance }) => {
+        const { claims } = instance as { claims: { claim?: { id: string } }[] };
+        return Promise.resolve(
+          claims.flatMap((row, index) => {
+            const path = `claims[${index}].claim`;
+            const id = index === 0 ? "call" : "other";
+            return [
+              {
+                kind: "context" as const,
+                path,
+                label: "Set",
+                value: id,
+                choice_scope: { contracts: ["example:thread@1"], records: [id] },
+              },
+              ...(row.claim
+                ? [
+                    {
+                      kind: "context" as const,
+                      path,
+                      label: "Support",
+                      value: "Reason",
+                      target: { id, unit: "proof" },
+                    },
+                  ]
+                : []),
+            ];
+          }),
+        );
+      },
+      close: async () => {},
+      restart: async () => {},
+    }),
+    (path) => path,
+  );
+  const { container, session } = await show(targets, checkers);
+  const list = within(container.querySelector('[data-path="claims"]') as HTMLElement);
+  for (const [index, id] of ["call", "other"].entries()) {
+    const before = session.text;
+    fireEvent.click(list.getByRole("button", { name: /Add an item/ }));
+    const input = list.getAllByLabelText("Select claim")[index]!;
+    fireEvent.focus(input);
+    expect(list.queryByRole("button", { name: /#result$/ })).toBeNull();
+    fireEvent.input(input, { target: { value: "foreign#result" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(session.text).toBe(before);
+    fireEvent.input(input, { target: { value: "" } });
+    const choice = await list.findByRole("button", { name: id + "#result" });
+    expect(list.getAllByRole("button", { name: /#result$/ })).toEqual([choice]);
+    expect(session.text).toBe(before);
+    fireEvent.click(choice);
+    await session.refresh("thread.yml");
+    await waitFor(() =>
+      expect(list.getByRole("link", { name: `Reason · unit proof in ${id}` })).toBeTruthy(),
+    );
+  }
 });
 
 it("commits a new row on the first click when the button does not take focus", async () => {

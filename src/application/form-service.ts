@@ -9,12 +9,13 @@ import {
   SchemaView,
   type BindingSource,
   type FormModel,
+  type Field,
   type SchemaBinding,
   type SchemaSet,
   type YamlNode,
 } from "../domain";
 import { SchemaError, YamlParseError } from "../errors";
-import type { DocumentParser, FileSource, SchemaLoader } from "./protocols";
+import type { ChoiceScope, DocumentParser, FileSource, SchemaLoader } from "./protocols";
 import { BindingService } from "./binding-service";
 import type { CustomCheckerService } from "./custom-checker-service";
 import type { EkphrasisSettings } from "./settings";
@@ -59,6 +60,7 @@ export type FormState =
 /** Outcome of a pipeline that reached the form, built from one text of the instance. */
 export interface FormReady {
   readonly status: "form";
+  readonly draftScopes?: (model: FormModel, field: Field) => Promise<readonly ChoiceScope[] | null>;
   readonly binding: SchemaBinding;
   readonly model: FormModel;
   /** Issues of the instance, checked against the schemas of the model. */
@@ -146,7 +148,20 @@ export class FormService {
           ...schemas.dependencies,
         ]),
       ];
-      return { status: "form", binding, model, report, schemas, schemaPaths };
+      const checkers = this.customCheckers;
+      const draftScopes =
+        checkers &&
+        ((current: FormModel, field: Field) =>
+          checkers.draftScopes(path, binding.reference, current, field));
+      return {
+        status: "form",
+        binding,
+        model,
+        report,
+        schemas,
+        schemaPaths,
+        ...(draftScopes ? { draftScopes } : {}),
+      };
     } catch (error) {
       if (!(error instanceof SchemaError)) throw error;
       const schemaPaths = [

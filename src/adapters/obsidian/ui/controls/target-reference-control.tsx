@@ -2,6 +2,7 @@
 import { readTarget, type Target } from "@anagraphe/read";
 import type { JSX } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import type { ChoiceScope } from "../../../../application";
 import { instanceValue } from "../../../../domain";
 import type { ScalarControlProps } from "../control-registry";
 import { useFormContext } from "../form-context";
@@ -9,14 +10,34 @@ import { LogicalTargetLink, RecordLink } from "../logical-target-link";
 import { labelOf, parseTargetLabel, referenceState } from "./target-text";
 
 export function TargetReferenceControl({ field, readOnly }: ScalarControlProps): JSX.Element {
-  const { edit, targetChoices, targets, fieldContexts } = useFormContext();
+  const { edit, targetChoices, targets, fieldContexts, draftScopes } = useFormContext();
   const contexts = fieldContexts?.filter((item) => item.path === field.id) ?? [];
-  const scopes = contexts.flatMap((item) => (item.choiceScope ? [item.choiceScope] : []));
+  const savedScopes = contexts.flatMap((item) => (item.choiceScope ? [item.choiceScope] : []));
   const details = contexts.filter((item) => !item.choiceScope);
   const [outside, setOutside] = useState(false);
   const [query, setQuery] = useState<string | null>(null);
   const options = useRef<HTMLDivElement>(null);
   const open = query !== null;
+  const [preview, setPreview] = useState<{
+    field: typeof field;
+    scopes: readonly ChoiceScope[] | null;
+  } | null>(null);
+  const resolve = field.node === null && savedScopes.length === 0 ? draftScopes : undefined;
+  const pending = resolve !== undefined && preview?.field !== field;
+  const failed = resolve !== undefined && preview?.field === field && preview.scopes === null;
+  const scopes = resolve ? (preview?.scopes ?? []) : savedScopes;
+  useLayoutEffect(() => {
+    if (!open || !resolve) return;
+    let active = true;
+    const receive = (scopes: readonly ChoiceScope[] | null): void => {
+      if (active) setPreview({ field, scopes });
+    };
+    void resolve(field).then(receive, () => receive(null));
+    return () => {
+      active = false;
+      setPreview(null);
+    };
+  }, [field, open, resolve]);
   useLayoutEffect(() => {
     if (open) options.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [open]);
@@ -29,7 +50,7 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
   const search = query?.trim().toLowerCase() ?? "";
   const matches = (label: string) => label.toLowerCase().includes(search);
   const external =
-    query === null ? [] : (targetChoices?.(reference?.contracts ?? [], scopes) ?? []);
+    !open || pending || failed ? [] : (targetChoices?.(reference?.contracts ?? [], scopes) ?? []);
   const choices = [
     ...local.map((unit) => ({ value: unit, label: unit, context: "this record" })),
     ...external.map((target) => ({
@@ -75,6 +96,10 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
             setQuery(null);
           }
           if (event.key === "Enter" && query !== null) {
+            if (pending || failed) {
+              event.preventDefault();
+              return;
+            }
             const typed = parseTargetLabel(query);
             if (typed !== null && scopes.length > 0 && query.includes("#")) {
               event.preventDefault();
@@ -126,7 +151,13 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
           {!outside && choices.length === 0 && scopes.length > 0 && (
             <span>No matching unit in the permitted records.</span>
           )}
-          {choices.length === 0 && scopes.length === 0 && (
+          {pending && <span role="status">Checking permitted records…</span>}
+          {failed && (
+            <span role="status">
+              Could not check permitted records. Reopen the selector to retry.
+            </span>
+          )}
+          {!pending && !failed && choices.length === 0 && scopes.length === 0 && (
             <span>
               No matching claim or record unit. Type a target as repository / id#unit, then press
               Enter.

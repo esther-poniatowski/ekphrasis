@@ -11,6 +11,7 @@ import { useContext } from "preact/hooks";
 import type {
   GraphPresentationOverride,
   CheckerContext,
+  ChoiceScope,
   ReferenceLookup,
   TargetLookup,
   TargetChoices,
@@ -43,6 +44,7 @@ export interface LossRequest {
 }
 
 export interface FormContextValue {
+  readonly draftScopes?: (field: Field) => Promise<readonly ChoiceScope[] | null>;
   readonly fieldContexts?: readonly CheckerContext[];
   readonly registry: ControlRegistry;
   readonly choicesFor?: (field: Field) => readonly Field[];

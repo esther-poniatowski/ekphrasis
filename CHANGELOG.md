@@ -4,6 +4,22 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+## [0.16.2] - 2026-12-31
+
+### Fixed
+
+- When a researcher adds a row, the inline selector checks which records
+  the new field admits before offering choices. The check uses a temporary
+  copy of the record. The first selection writes the row.
+
+## [0.16.1] - 2026-12-30
+
+### Fixed
+
+- The inline target selector keeps its choices visible above the status bar and preserves input focus until the click selects the unit.
+
+## [0.16.0] - 2026-12-30
+
 ### Added
 
 - The field of a logical target accepts a typed label, such as `obelos / criteria.obelos.claim-checks#stated-assumptions`, after the key Enter. A record of another repository, which the choices of the vault do not list, can therefore be cited.
@@ -14,8 +30,6 @@ Every notable change to the project is recorded in this changelog. The format fo
 - A logical target of another repository is reported as unverified, with the name of its repository, instead of a reference that cannot be resolved. The index of the vault holds no record of that repository, and the check of that repository verifies the target.
 
 ### Fixed
-
-- The inline target selector keeps its choices visible above the status bar and preserves input focus until the click selects the unit.
 
 - An alternative whose schema refers to itself through a mapping property is built only when the author opens it, and its nested values are kept. The form of such a schema exceeded the call stack.
 - The selector *+ Add a field* offers an absent field only while the current values let it hold a value, and follows each edit. The selector offered a field excluded by the schema `false` in a branch `then` or `else`, or forbidden by a rule `forbidden-when`, so the author learned of the exclusion only after filling or revealing the field.

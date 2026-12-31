@@ -66,7 +66,11 @@ export class FieldAdmission {
  * Copy of `target` holding `value` at `path`. A parent that is absent or unfilled becomes a
  * mapping or a sequence, as the commit of the value would write it.
  */
-function withValue(target: JsonValue | undefined, path: YamlPath, value: JsonValue): JsonValue {
+export function withValue(
+  target: JsonValue | undefined,
+  path: YamlPath,
+  value: JsonValue,
+): JsonValue {
   const [segment, ...rest] = path;
   if (segment === undefined) return value;
   if (typeof segment === "number") {

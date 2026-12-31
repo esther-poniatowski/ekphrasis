@@ -77,7 +77,7 @@ export {
   type Severity,
 } from "./validation/issues";
 export { issuesFromValidatorErrors, type ValidatorError } from "./validation/validator-errors";
-export { FieldAdmission } from "./validation/field-admission";
+export { FieldAdmission, withValue } from "./validation/field-admission";
 export {
   NO_HOST,
   parseDeclaration,
