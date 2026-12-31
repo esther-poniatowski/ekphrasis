@@ -106,6 +106,7 @@ export interface ScalarField extends FieldBase {
   readonly targetReference?: {
     readonly local: readonly string[];
     readonly contracts: readonly string[];
+    readonly collections?: ReadonlyMap<string, readonly string[]>;
   };
 }
 

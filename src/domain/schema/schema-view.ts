@@ -172,6 +172,11 @@ export class SchemaView {
     return this.keyword("x-target-contract")?.value ?? null;
   }
 
+  /** Collections of units selectable within each admitted target contract. */
+  get targetCollections(): JsonValue | undefined {
+    return this.keyword("x-target-collections")?.value;
+  }
+
   /** Name written under the keyword `format`, read as an annotation, unchecked. */
   get format(): string | null {
     return this.string("format");

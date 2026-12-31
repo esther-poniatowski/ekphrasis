@@ -20,6 +20,28 @@ interface UnitSource {
   readonly value?: string;
 }
 
+/** Require a nonempty collection list for each admitted contract. */
+export function readTargetCollections(
+  raw: JsonValue,
+  contracts: readonly string[],
+): ReadonlyMap<string, readonly string[]> | null {
+  if (!isJsonObject(raw) || !contracts.length || Object.keys(raw).length !== contracts.length)
+    return null;
+  const collections = new Map<string, readonly string[]>();
+  for (const contract of contracts) {
+    const names = raw[contract];
+    if (
+      !Array.isArray(names) ||
+      !names.length ||
+      !names.every((name): name is string => typeof name === "string" && name.trim() !== "")
+    ) {
+      return null;
+    }
+    collections.set(contract, names);
+  }
+  return collections;
+}
+
 /** Interpret the annotation on a choice field. Each source reads a property or supplies a constant. */
 export function readUnitChoices(
   raw: JsonValue,

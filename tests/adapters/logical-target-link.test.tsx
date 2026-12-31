@@ -2,6 +2,7 @@
 import { ADDRESSING_ID, TARGET_REFERENCE } from "@anagraphe/read";
 import { cleanup, fireEvent, waitFor, within } from "@testing-library/preact";
 import { afterEach, expect, it } from "vitest";
+import { parse } from "yaml";
 import { CustomCheckerService, type TargetLookup } from "../../src/application";
 import { MemoryFileSource } from "../support/fixture-vault";
 import { renderForm } from "../support/rendered-form";
@@ -69,10 +70,10 @@ const targets: TargetLookup = (target) => {
 
 afterEach(cleanup);
 
-function show(lookup: TargetLookup, checkers: CustomCheckerService | null = null) {
+function show(lookup: TargetLookup, checkers: CustomCheckerService | null = null, schema = SCHEMA) {
   return renderForm(
     new MemoryFileSource({
-      "thread.schema.yml": SCHEMA,
+      "thread.schema.yml": schema,
       "addressing.schema.yml": ADDRESSING,
       "registry.yml":
         "schema_version: 2\nschemas: {}\nresources:\n  '" +
@@ -97,6 +98,39 @@ function show(lookup: TargetLookup, checkers: CustomCheckerService | null = null
         : [],
   );
 }
+
+it("offers only units in the declared collections and rejects typed alternatives", async () => {
+  const schema = SCHEMA.replace(
+    "    x-target-contract: ['example:thread@1']",
+    "    x-target-contract: ['example:thread@1']\n    x-target-collections: {'example:thread@1': [summaries]}",
+  );
+  const lookup: TargetLookup = ({ id }) => ({
+    status: "found",
+    path: id + ".yml",
+    subpath: "#result",
+    unit: {
+      contract: "example:thread@1",
+      collection: id === "call" ? "summaries" : "messages",
+      fields: {},
+    },
+  });
+  const { container, session } = await show(lookup, null, schema);
+  const field = within(container.querySelector('[data-path="selection"]') as HTMLElement);
+  const input = field.getByLabelText("Select selection");
+  fireEvent.focus(input);
+  expect(field.queryByRole("button", { name: "other#result" })).toBeNull();
+  expect(field.getByRole("button", { name: "call#result" })).toBeTruthy();
+  fireEvent.input(input, { target: { value: "other#result" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(session.text).toBe(TEXT);
+  expect(field.getByRole("status").textContent).toContain("collection");
+  expect(field.queryByText(/No matching claim/)).toBeNull();
+  fireEvent.input(input, { target: { value: "call#result" } });
+  fireEvent.click(field.getByRole("button", { name: "call#result" }));
+  await waitFor(() =>
+    expect(parse(session.text)).toMatchObject({ selection: { id: "call", unit: "result" } }),
+  );
+});
 
 it("rejects a typed unit outside the permitted records", async () => {
   const checkers = new CustomCheckerService(

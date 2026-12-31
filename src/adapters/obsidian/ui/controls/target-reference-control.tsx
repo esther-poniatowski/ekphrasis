@@ -14,7 +14,7 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
   const contexts = fieldContexts?.filter((item) => item.path === field.id) ?? [];
   const savedScopes = contexts.flatMap((item) => (item.choiceScope ? [item.choiceScope] : []));
   const details = contexts.filter((item) => !item.choiceScope);
-  const [outside, setOutside] = useState(false);
+  const [outside, setOutside] = useState<"record" | "unit" | null>(null);
   const [query, setQuery] = useState<string | null>(null);
   const options = useRef<HTMLDivElement>(null);
   const open = query !== null;
@@ -49,21 +49,31 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
   const state = referenceState(current, local, destination, reading?.ok === true);
   const search = query?.trim().toLowerCase() ?? "";
   const matches = (label: string) => label.toLowerCase().includes(search);
+  const collections = reference?.collections;
+  // The index resolves the owning collection, even when two records reuse a unit label.
+  const admitted = (target: Target): boolean => {
+    if (!collections) return true;
+    const result = targets(target);
+    const unit = result?.status === "found" ? result.unit : undefined;
+    return !!unit && collections.get(unit.contract)?.includes(unit.collection) === true;
+  };
   const external =
     !open || pending || failed ? [] : (targetChoices?.(reference?.contracts ?? [], scopes) ?? []);
   const choices = [
     ...local.map((unit) => ({ value: unit, label: unit, context: "this record" })),
-    ...external.map((target) => ({
-      value: target,
-      label: labelOf(target),
-      context: "source record",
-    })),
+    ...external
+      .filter((target) => matches(labelOf(target)) && admitted(target))
+      .map((target) => ({
+        value: target,
+        label: labelOf(target),
+        context: "source record",
+      })),
   ]
     .filter((choice) => matches(choice.label))
     .slice(0, 20);
 
   const pick = (target: string | Target): void => {
-    setOutside(false);
+    setOutside(null);
     edit({ kind: "set-reference", path: field.path, value: target });
     setQuery(null);
   };
@@ -72,7 +82,7 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
     <div
       onFocusOut={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-          setOutside(false);
+          setOutside(null);
           setQuery(null);
         }
       }}
@@ -87,12 +97,12 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
           if (!readOnly) setQuery("");
         }}
         onInput={(event) => {
-          setOutside(false);
+          setOutside(null);
           setQuery(event.currentTarget.value);
         }}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
-            setOutside(false);
+            setOutside(null);
             setQuery(null);
           }
           if (event.key === "Enter" && query !== null) {
@@ -101,16 +111,19 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
               return;
             }
             const typed = parseTargetLabel(query);
-            if (typed !== null && scopes.length > 0 && query.includes("#")) {
+            const restricted =
+              scopes.length > 0 || (collections !== undefined && !typed?.repository);
+            if (typed !== null && restricted && query.includes("#")) {
               event.preventDefault();
               const exact = external.find((target) => labelOf(target) === labelOf(typed));
-              if (exact) pick(exact);
-              else setOutside(true);
+              if (!exact) setOutside("record");
+              else if (!admitted(exact)) setOutside("unit");
+              else pick(exact);
             } else if (choices.length === 1) {
               event.preventDefault();
               const [only] = choices;
               if (only !== undefined) pick(only.value);
-            } else if (typed !== null && scopes.length === 0) {
+            } else if (typed !== null && !restricted) {
               // A record of another repository is absent from the choices, so its label is typed.
               event.preventDefault();
               pick(typed);
@@ -147,7 +160,12 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
               {context}
             </div>
           ))}
-          {outside && <span role="status">This address is outside the permitted records.</span>}
+          {outside === "record" && (
+            <span role="status">This address is outside the permitted records.</span>
+          )}
+          {outside === "unit" && (
+            <span role="status">This unit belongs to a collection that this field excludes.</span>
+          )}
           {!outside && choices.length === 0 && scopes.length > 0 && (
             <span>No matching unit in the permitted records.</span>
           )}
@@ -157,7 +175,7 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
               Could not check permitted records. Reopen the selector to retry.
             </span>
           )}
-          {!pending && !failed && choices.length === 0 && scopes.length === 0 && (
+          {!outside && !pending && !failed && choices.length === 0 && scopes.length === 0 && (
             <span>
               No matching claim or record unit. Type a target as repository / id#unit, then press
               Enter.

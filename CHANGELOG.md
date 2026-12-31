@@ -4,6 +4,12 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+### Added
+
+- A target selector reads `x-target-collections` to limit the units it
+  offers for each contract. It rejects a typed local address when the
+  unit belongs to another collection.
+
 ## [0.16.2] - 2026-12-31
 
 ### Fixed

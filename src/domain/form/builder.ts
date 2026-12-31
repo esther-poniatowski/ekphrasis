@@ -19,7 +19,7 @@ import type { SchemaSet } from "../schema/schema-set";
 import { UnfilledValues } from "../validation/unfilled";
 import { effectiveEntries, resolveAliases } from "./entries";
 import { ItemIdentities } from "./item-identities";
-import { readUnitChoices } from "./unit-choices";
+import { readTargetCollections, readUnitChoices } from "./unit-choices";
 import { alternativeFields } from "./templates";
 import {
   choiceOptions,
@@ -253,6 +253,16 @@ class FormModelBuilder {
       });
     }
     const base = this.base(site, scalar);
+    const contracts = external ? this.targetContracts(external) : [];
+    const collections = external?.targetCollections;
+    const allowed =
+      collections === undefined ? undefined : readTargetCollections(collections, contracts);
+    if (allowed === null) {
+      this.issues.push({
+        path: printFieldPath(site.path),
+        message: "Invalid x-target-collections declaration.",
+      });
+    }
     // A compact local reference has no external branch and therefore no selector.
     const local =
       branches?.local.declaredUnits ??
@@ -272,7 +282,8 @@ class FormModelBuilder {
         : {
             targetReference: {
               local: this.localTargets(local ?? null),
-              contracts: external ? this.targetContracts(external) : [],
+              contracts,
+              ...(allowed === undefined ? {} : { collections: allowed ?? new Map() }),
             },
           }),
     };
