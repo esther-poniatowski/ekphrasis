@@ -4,6 +4,8 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-31
+
 ### Added
 
 - A target selector reads `x-target-collections` to limit the units it
