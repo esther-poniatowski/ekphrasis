@@ -25,7 +25,8 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
   const resolve = field.node === null && savedScopes.length === 0 ? draftScopes : undefined;
   const pending = resolve !== undefined && preview?.field !== field;
   const failed = resolve !== undefined && preview?.field === field && preview.scopes === null;
-  const scopes = resolve ? (preview?.scopes ?? []) : savedScopes;
+  const checkerScopes = resolve ? (preview?.scopes ?? []) : savedScopes;
+  const scopes = [...checkerScopes, ...(field.targetReference?.scopes ?? [])];
   useLayoutEffect(() => {
     if (!open || !resolve) return;
     let active = true;
@@ -112,7 +113,8 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
             }
             const typed = parseTargetLabel(query);
             const restricted =
-              scopes.length > 0 || (collections !== undefined && !typed?.repository);
+              checkerScopes.length > 0 ||
+              ((scopes.length > 0 || collections !== undefined) && !typed?.repository);
             if (typed !== null && restricted && query.includes("#")) {
               event.preventDefault();
               const exact = external.find((target) => labelOf(target) === labelOf(typed));

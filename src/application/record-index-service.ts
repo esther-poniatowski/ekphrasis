@@ -233,7 +233,11 @@ export class RecordIndexService implements RecordIdentifiers {
       const id = record.identifier.value;
       if (
         scopes.some(
-          (scope) => admits(scope.contracts, record.contracts) && !scope.records.includes(id),
+          (scope) =>
+            admits(scope.contracts, record.contracts) &&
+            (!scope.records.includes(id) ||
+              (scope.repository !== undefined &&
+                scope.repository !== this.configuration.repository)),
         )
       )
         continue;

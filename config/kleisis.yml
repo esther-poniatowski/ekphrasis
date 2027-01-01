@@ -19,6 +19,7 @@ keywords:
   x-collapsed: whether a group or a collection is folded when the form opens
   x-unit-choices: the choices admitted by the unit named by a sibling reference
   x-target-collections: the collections of selectable units for each admitted target contract
+  x-target-records: root-relative paths to the record addresses limiting choices for named contracts
   x-target-link-label: the visible label of the action that opens a logical target
   x-align: the alignment of a formula in its control or its cell
   x-image-width: the width of each image of a field of kind image

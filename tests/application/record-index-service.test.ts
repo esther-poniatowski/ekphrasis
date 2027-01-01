@@ -89,6 +89,7 @@ describe("RecordIndexService", () => {
         "properties:",
         "properties:\n  _schema: {const: 'ex:other@1'}",
       ),
+      "anagraphe.yml": "repository: {id: lab}\n",
       "a.yml": "_schema: ex:first@1\nid: item.a\nsteps: [{id: same}]\n",
       "b.yml": "_schema: ex:first@1\nid: item.b\nsteps: [{id: same}]\n",
       "c.yml": "_schema: ex:other@1\nid: item.c\nsteps: [{id: same}]\n",
@@ -100,6 +101,12 @@ describe("RecordIndexService", () => {
       { id: "item.a", unit: "same" },
       { id: "item.c", unit: "same" },
     ]);
+    expect(
+      index.targetChoices(["ex:first@1"], "open.yml", [{ ...scope, repository: "lab" }]),
+    ).toEqual([{ id: "item.a", unit: "same" }]);
+    expect(
+      index.targetChoices(["ex:first@1"], "open.yml", [{ ...scope, repository: "other" }]),
+    ).toEqual([]);
     expect(index.targetChoices(["ex:first@1"], "open.yml", [{ ...scope, records: [] }])).toEqual(
       [],
     );

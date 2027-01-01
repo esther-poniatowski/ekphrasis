@@ -35,6 +35,7 @@ import {
   type SequenceKind,
 } from "./kinds";
 import type {
+  ChoiceScope,
   ExtraEntry,
   FieldBase,
   Field,
@@ -263,6 +264,14 @@ class FormModelBuilder {
         message: "Invalid x-target-collections declaration.",
       });
     }
+    const records = external?.targetRecords;
+    const scopes = records === undefined ? undefined : this.targetScopes(records, contracts);
+    if (scopes === null) {
+      this.issues.push({
+        path: printFieldPath(site.path),
+        message: "Invalid x-target-records declaration.",
+      });
+    }
     // A compact local reference has no external branch and therefore no selector.
     const local =
       branches?.local.declaredUnits ??
@@ -284,6 +293,7 @@ class FormModelBuilder {
               local: this.localTargets(local ?? null),
               contracts,
               ...(allowed === undefined ? {} : { collections: allowed ?? new Map() }),
+              ...(scopes === undefined ? {} : { scopes: scopes ?? [{ contracts, records: [] }] }),
             },
           }),
     };
@@ -374,6 +384,31 @@ class FormModelBuilder {
   private targetContracts(schema: SchemaView): readonly string[] {
     const contracts = readContracts(schema.targetContracts);
     return contracts.ok ? contracts.entries : [];
+  }
+
+  /** Each path names a record address in the current form, relative to its root. */
+  private targetScopes(raw: JsonValue, contracts: readonly string[]): ChoiceScope[] | null {
+    if (!isJsonObject(raw) || !Object.keys(raw).length) return null;
+    const scopes: ChoiceScope[] = [];
+    for (const [contract, path] of Object.entries(raw)) {
+      if (!contracts.includes(contract) || typeof path !== "string" || !path.trim()) return null;
+      let field: YamlPath;
+      try {
+        field = parseFieldPath(path);
+      } catch (error) {
+        if (error instanceof FieldPathError) return null;
+        throw error;
+      }
+      const address = readTarget(valueAtPath(this.rootValue, field));
+      const target = address.ok ? address.target : undefined;
+      const records = target?.id && !target.unit ? [target.id] : [];
+      scopes.push({
+        contracts: [contract],
+        records,
+        ...(target?.repository ? { repository: target.repository } : {}),
+      });
+    }
+    return scopes;
   }
 
   private localTargets(paths: JsonValue | null): string[] {

@@ -81,6 +81,13 @@ export interface FieldBase {
 /** Alignment of the formula of a field of kind `latex`, in its control or its cell. */
 export type FormulaAlign = "left" | "center";
 
+/** Restrict records of the named contracts at one field, leaving other contracts available. */
+export interface ChoiceScope {
+  readonly contracts: readonly string[];
+  readonly records: readonly string[];
+  readonly repository?: string;
+}
+
 export interface ScalarField extends FieldBase {
   readonly kind: ScalarKind;
   /** Value written in the file, or `null` when the instance holds no such key. */
@@ -107,6 +114,7 @@ export interface ScalarField extends FieldBase {
     readonly local: readonly string[];
     readonly contracts: readonly string[];
     readonly collections?: ReadonlyMap<string, readonly string[]>;
+    readonly scopes?: readonly ChoiceScope[];
   };
 }
 

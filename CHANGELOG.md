@@ -4,6 +4,13 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+### Added
+
+- A selector reads `x-target-records` to limit choices for each named
+  contract to the record selected in the form. In an argument graph,
+  this limits claims to the selected set while keeping both kinds of
+  derivation results available.
+
 ## [0.17.0] - 2026-12-31
 
 ### Added

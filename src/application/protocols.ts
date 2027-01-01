@@ -10,6 +10,7 @@
 import type { Resolution, Target } from "@anagraphe/read";
 import type {
   BindingResult,
+  ChoiceScope,
   EntryReference,
   ReferenceEntries,
   JsonObject,
@@ -175,11 +176,7 @@ export interface CustomCheckerCall {
 /** Issue returned by a custom checker; a string stays at the declaring field. */
 export type CustomCheckerIssue = string | LocatedCheckerIssue;
 
-/** Restrict records of the named contracts at one field, leaving other contracts available. */
-export interface ChoiceScope {
-  readonly contracts: readonly string[];
-  readonly records: readonly string[];
-}
+export type { ChoiceScope } from "../domain";
 
 /** Context reported by a custom checker beside its issues, without becoming an issue itself. */
 export interface CustomCheckerContext {

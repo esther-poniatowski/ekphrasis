@@ -172,6 +172,11 @@ export class SchemaView {
     return this.keyword("x-target-contract")?.value ?? null;
   }
 
+  /** Paths to the record addresses that limit choices for the named contracts. */
+  get targetRecords(): JsonValue | undefined {
+    return this.keyword("x-target-records")?.value;
+  }
+
   /** Collections of units selectable within each admitted target contract. */
   get targetCollections(): JsonValue | undefined {
     return this.keyword("x-target-collections")?.value;

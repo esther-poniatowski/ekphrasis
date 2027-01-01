@@ -70,7 +70,12 @@ const targets: TargetLookup = (target) => {
 
 afterEach(cleanup);
 
-function show(lookup: TargetLookup, checkers: CustomCheckerService | null = null, schema = SCHEMA) {
+function show(
+  lookup: TargetLookup,
+  checkers: CustomCheckerService | null = null,
+  schema = SCHEMA,
+  text = TEXT,
+) {
   return renderForm(
     new MemoryFileSource({
       "thread.schema.yml": schema,
@@ -82,7 +87,7 @@ function show(lookup: TargetLookup, checkers: CustomCheckerService | null = null
     }),
     [{ pattern: "*.yml", schema: "thread.schema.yml" }],
     "thread.yml",
-    TEXT,
+    text,
     true,
     { schemaRegistry: "registry.yml" },
     checkers,
@@ -90,14 +95,48 @@ function show(lookup: TargetLookup, checkers: CustomCheckerService | null = null
     lookup,
     undefined,
     (contracts, scopes) =>
-      contracts.includes("example:thread@1")
-        ? [
-            { id: "call", unit: "result" },
-            { id: "other", unit: "result" },
-          ].filter(({ id }) => scopes?.every((scope) => scope.records.includes(id)) ?? true)
-        : [],
+      [
+        { contract: "example:thread@1", id: "call", unit: "result" },
+        { contract: "example:thread@1", id: "other", unit: "result" },
+        { contract: "example:report@1", id: "report", unit: "result" },
+      ]
+        .filter(
+          ({ contract, id }) =>
+            contracts.includes(contract) &&
+            !scopes?.some(
+              (scope) => scope.contracts.includes(contract) && !scope.records.includes(id),
+            ),
+        )
+        .map(({ id, unit }) => ({ id, unit })),
   );
 }
+
+it.each(["call", "other", ""])(
+  "limits only the named contract to the selected record %s",
+  async (id) => {
+    const schema = SCHEMA.replace(
+      "    x-target-contract: ['example:thread@1']",
+      "    x-target-contract: ['example:thread@1', 'example:report@1']\n    x-target-records: {'example:thread@1': source}",
+    );
+    const text = TEXT.replace(
+      "source: { id: call, unit: estimate-variance }",
+      id ? "source: { id: " + id + " }" : "source:",
+    );
+    const { container, session } = await show(targets, null, schema, text);
+    const field = within(container.querySelector('[data-path="selection"]') as HTMLElement);
+    const input = field.getByLabelText("Select selection");
+    fireEvent.focus(input);
+    const excluded = id === "call" ? "other" : "call";
+    expect(field.queryByRole("button", { name: excluded + "#result" })).toBeNull();
+    if (id) expect(field.getByRole("button", { name: id + "#result" })).toBeTruthy();
+    else expect(field.queryByRole("button", { name: "other#result" })).toBeNull();
+    expect(field.getByRole("button", { name: "report#result" })).toBeTruthy();
+    fireEvent.input(input, { target: { value: excluded + "#result" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(session.text).toBe(text);
+    expect(field.getByRole("status").textContent).toContain("outside");
+  },
+);
 
 it("offers only units in the declared collections and rejects typed alternatives", async () => {
   const schema = SCHEMA.replace(
