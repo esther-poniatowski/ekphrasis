@@ -16,7 +16,7 @@ To declare a record type, the author writes a schema that lists the fields of it
 ```yaml
 $schema: https://json-schema.org/draft/2020-12/schema
 $id: notation.schema.yaml
-title: Notation entry
+title: notation entry
 type: object
 required: [symbol, meaning]
 properties:
@@ -56,14 +56,13 @@ The registry maps that identifier to `schemas/notation.schema.yaml`. The [bindin
 
 ## Guiding the author
 
-To guide the author of each record, the schema gives each field a label, instructions and examples. The declaration below completes the field `meaning`:
+The form displays `meaning` as the label of the field. The keywords `description` and `examples` guide the author:
 
 ```yaml
   meaning:
     type: string
     x-kind: markdown-line
-    title: Meaning
-    description: One sentence naming the quantity that the symbol denotes, in lowercase and without a final period.
+    description: the quantity denoted by the symbol; name it in one lowercase sentence without a final period
     examples:
       - learning rate of the gradient descent
 ```
