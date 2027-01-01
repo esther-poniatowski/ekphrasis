@@ -287,10 +287,16 @@ function isChoiceScope(value: unknown): boolean {
   const records = scope["records"];
   return (
     Array.isArray(contracts) &&
-    contracts.length > 0 &&
+    (contracts.length > 0 || Array.isArray(scope["targets"])) &&
     contracts.every((name) => typeof name === "string" && name.length > 0) &&
     Array.isArray(records) &&
-    records.every((id) => typeof id === "string" && readTarget({ id }).ok)
+    records.every((id) => typeof id === "string" && readTarget({ id }).ok) &&
+    (scope["targets"] === undefined ||
+      (Array.isArray(scope["targets"]) &&
+        scope["targets"].every((value) => {
+          const result = readTarget(value);
+          return result.ok && result.target.id !== undefined && records.includes(result.target.id);
+        })))
   );
 }
 

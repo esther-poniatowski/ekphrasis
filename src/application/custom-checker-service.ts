@@ -114,6 +114,7 @@ export class CustomCheckerService {
         return;
       }
       if (!registered.has(declaration.check) || !data.isFilled(field.path)) return;
+      if (isJsonObject(raw) && raw["choices"] === true) return;
       const placement: Placement = {
         checker: declaration.check,
         declaringPath: field.path,
@@ -150,13 +151,44 @@ export class CustomCheckerService {
       const parent = chain[index - 1];
       return parent && "items" in parent && parent.next === entry;
     });
-    if (!item || !root.node) return [];
+    if (!root.node) return [];
     const unfilled = new UnfilledValues(model.unfilled);
     const instance = InstanceData.fromTree(root.node, unfilled);
-    const data = new InstanceData(
-      withValue(instance.value, item.path, "children" in item ? {} : null),
-      unfilled,
-    );
+    const data = item
+      ? new InstanceData(
+          withValue(instance.value, item.path, "children" in item ? {} : null),
+          unfilled,
+        )
+      : instance;
+    const rules = field.rules.filter((rule) => isJsonObject(rule) && rule["choices"] === true);
+    if (rules.length) {
+      const scopes: ChoiceScope[] = [];
+      for (const raw of rules) {
+        const declaration = parseDeclaration(raw);
+        if (!this.checkerNames.has(declaration.check)) return null;
+        const report = await this.run(
+          {
+            checker: declaration.check,
+            declaringPath: field.path,
+            severity: declaration.severity,
+            severityFixed: false,
+            message: declaration.message,
+          },
+          { value: data.at(field.path) ?? null, path: field.id, args: argumentsOf(raw) },
+          root,
+          data,
+          path,
+        );
+        const matching = report.contexts.flatMap((context) =>
+          context.path === field.id && context.choiceScope ? [context.choiceScope] : [],
+        );
+        if (report.failed || !matching.length || matching.some((scope) => !scope.targets))
+          return null;
+        scopes.push(...matching);
+      }
+      return scopes;
+    }
+    if (!item) return [];
     const reports = await Promise.all(
       this.registrations()
         .filter((registration) => selects(registration, schema))

@@ -107,6 +107,12 @@ describe("RecordIndexService", () => {
     expect(
       index.targetChoices(["ex:first@1"], "open.yml", [{ ...scope, repository: "other" }]),
     ).toEqual([]);
+    const exact = { ...scope, contracts: [], targets: [{ id: "item.a", unit: "same" }] };
+    expect(index.targetChoices([], "open.yml", [exact])).toEqual([{ id: "item.a", unit: "same" }]);
+    expect(
+      index.targetChoices([], "open.yml", [{ ...exact, targets: [{ id: "item.a" }] }]),
+    ).toEqual([{ id: "item.a" }]);
+    expect(index.targetChoices([], "open.yml", [{ ...exact, targets: [] }])).toEqual([]);
     expect(index.targetChoices(["ex:first@1"], "open.yml", [{ ...scope, records: [] }])).toEqual(
       [],
     );

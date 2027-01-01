@@ -235,7 +235,7 @@ class CommitPlanner {
               ? []
               : [["repository", newScalar(target.repository)] as const]),
             ["id", newScalar(target.id ?? null)],
-            ["unit", newScalar(target.unit ?? null)],
+            ...(target.unit === undefined ? [] : [["unit", newScalar(target.unit)] as const]),
           ]);
     const effect: CommitEffect = { kind: "replace-node", node: value };
     if (node === null) return { ...this.insertBelow(chain, [], value), path: field.path, effect };

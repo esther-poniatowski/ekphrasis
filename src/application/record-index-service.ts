@@ -234,7 +234,7 @@ export class RecordIndexService implements RecordIdentifiers {
       if (
         scopes.some(
           (scope) =>
-            admits(scope.contracts, record.contracts) &&
+            (scope.contracts.length === 0 || admits(scope.contracts, record.contracts)) &&
             (!scope.records.includes(id) ||
               (scope.repository !== undefined &&
                 scope.repository !== this.configuration.repository)),
@@ -242,9 +242,22 @@ export class RecordIndexService implements RecordIdentifiers {
       )
         continue;
       if (this.index.pathsOf(id).length !== 1) continue;
+      const limits = scopes.filter((scope) => scope.targets !== undefined);
+      const allowed = (unit?: string) =>
+        limits.every((scope) =>
+          scope.targets?.some(
+            (target) =>
+              target.id === id &&
+              target.unit === unit &&
+              (target.repository === undefined ||
+                target.repository === this.configuration.repository),
+          ),
+        );
+      if (limits.length && allowed()) choices.push({ id });
       const counts = new Map<string, number>();
       for (const unit of record.units) counts.set(unit, (counts.get(unit) ?? 0) + 1);
-      for (const [unit, count] of counts) if (count === 1) choices.push({ id, unit });
+      for (const [unit, count] of counts)
+        if (count === 1 && allowed(unit)) choices.push({ id, unit });
     }
     return choices;
   }
