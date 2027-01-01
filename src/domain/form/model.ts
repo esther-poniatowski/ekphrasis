@@ -5,6 +5,7 @@
  * The model is plain data computed by a pure function, so the controls, the issues and the
  * outline refer to one field through the same path, and unit tests build it without Obsidian.
  */
+import type { Target } from "@anagraphe/read";
 import type { CompositionDeclaration } from "./composition";
 import type { UnitChoices } from "./unit-choices";
 import type { EntryReference } from "../links/entry-reference";
@@ -83,8 +84,11 @@ export type FormulaAlign = "left" | "center";
 
 /** Restrict records of the named contracts at one field, leaving other contracts available. */
 export interface ChoiceScope {
+  /** An empty list applies an exact address set to every contract of the field. */
   readonly contracts: readonly string[];
   readonly records: readonly string[];
+  /** Exact addresses admitted within those records, including record-only targets. */
+  readonly targets?: readonly Target[];
   readonly repository?: string;
 }
 

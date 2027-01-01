@@ -257,9 +257,11 @@ function sequenceKind(schema: SchemaView, depth: number): SequenceKind {
   const items = schema.items();
   if (items === null) return "list";
   if (schema.uniqueItems && choiceOptions(items) !== null) return "choices";
+  const itemKind = kindAt(items, depth);
+  // An address has properties in YAML but occupies one selector in the form.
+  if (itemKind === "target-reference") return "list";
   const rows = rowKind(items, depth);
   if (rows !== null) return rows;
-  const itemKind = kindAt(items, depth);
   return itemKind === null || isScalarKind(itemKind) ? "list" : "records";
 }
 

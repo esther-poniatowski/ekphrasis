@@ -132,7 +132,14 @@ class FormModelBuilder {
 
   /** Choose a branch by YAML shape when there is no dedicated control for the union. */
   private schemaForValue(schema: SchemaView | null, node: YamlNode | null): SchemaView | null {
-    if (schema === null || resolveKind(schema).kind !== null) return schema;
+    if (schema === null) return null;
+    // A nullable address still has the target's properties and link metadata when empty.
+    const options = schema.alternatives("anyOf");
+    if (options.length === 2 && options.some((option) => option.types.join() === "null")) {
+      const target = options.find((option) => option.isLogicalTarget);
+      if (target) return SchemaView.conjoin([schema, target]);
+    }
+    if (resolveKind(schema).kind !== null) return schema;
     const branches = schema
       .oneOf()
       .filter((branch) => branch.types.some((type) => type !== "null"));
@@ -236,7 +243,10 @@ class FormModelBuilder {
     const scalar =
       node === null ||
       node.kind === "scalar" ||
-      (external !== null && target?.ok === true && target.target.unit !== undefined);
+      (external !== null &&
+        target?.ok === true &&
+        target.target.id !== undefined &&
+        (target.target.unit !== undefined || !external.required.has("unit")));
     const value = node?.kind === "scalar" ? node.value : null;
     const options =
       kind === "choice" && site.schema

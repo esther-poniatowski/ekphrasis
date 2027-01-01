@@ -171,6 +171,77 @@ it("offers only units in the declared collections and rejects typed alternatives
   );
 });
 
+it("renders an array of record addresses as individual selectors", async () => {
+  const schema = SCHEMA.replace(
+    "      required: [id]",
+    "      required: [id]\n      x-kind: target-reference\n      x-target-contract: ['example:thread@1']",
+  );
+  const { container } = await show(targets, null, schema);
+  const field = within(container.querySelector('[data-path="entries"]') as HTMLElement);
+  expect(field.getByRole("textbox", { name: "Select #1" })).toBeTruthy();
+  expect(field.queryByRole("table")).toBeNull();
+});
+
+it("reads an exact scope on focus for a nullable target and rejects a different unit", async () => {
+  const schema = SCHEMA.replace(
+    "    $ref: '" + TARGET_REFERENCE + "'\n    required: [id, unit]",
+    "    anyOf: [{type: 'null'}, {$ref: '" +
+      TARGET_REFERENCE +
+      "', required: [id, unit]}]\n" +
+      "    x-rules: [{check: scope, choices: true, source: evidence}]",
+  );
+  const checkers = new CustomCheckerService(
+    () => [{ name: "scope", module: "test", function: "scope" }],
+    () => ({
+      call: ({ path, arguments: args }) => {
+        expect(args.source).toBe("evidence");
+        return Promise.resolve([
+          {
+            kind: "context",
+            path,
+            label: "Selection",
+            value: "",
+            choice_scope: {
+              contracts: [],
+              records: ["call"],
+              targets: [{ id: "call", unit: "result" }],
+            },
+          },
+        ]);
+      },
+      close: async () => {},
+      restart: async () => {},
+    }),
+    (path) => path,
+  );
+  const text = TEXT.replace("selection: { id: call, unit: estimate-variance }", "selection: null");
+  const { container, session } = await show(targets, checkers, schema, text);
+  const field = within(container.querySelector('[data-path="selection"]') as HTMLElement);
+  const input = field.getByLabelText("Select selection");
+  fireEvent.focus(input);
+  await field.findByRole("button", { name: "call#result" });
+  expect(field.queryByRole("button", { name: "other#result" })).toBeNull();
+  fireEvent.input(input, { target: { value: "call#excluded" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(session.text).toBe(text);
+  expect(field.getByRole("status").textContent).toContain("outside");
+});
+
+it("keeps a restricted selector closed when its checker is missing", async () => {
+  const schema = SCHEMA.replace(
+    "    x-kind: target-reference",
+    "    x-kind: target-reference\n    x-rules: [{check: scope, choices: true}]",
+  );
+  const { container, session } = await show(targets, null, schema);
+  const field = within(container.querySelector('[data-path="selection"]') as HTMLElement);
+  const input = field.getByLabelText("Select selection");
+  fireEvent.focus(input);
+  expect(field.queryByRole("button", { name: "call#result" })).toBeNull();
+  fireEvent.input(input, { target: { value: "call#result" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(session.text).toBe(TEXT);
+});
+
 it("rejects a typed unit outside the permitted records", async () => {
   const checkers = new CustomCheckerService(
     () => [{ name: "scope", module: "test", function: "scope", schemas: ["*"] }],

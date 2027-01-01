@@ -3,7 +3,7 @@ import { readTarget, type Target } from "@anagraphe/read";
 import type { JSX } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { ChoiceScope } from "../../../../application";
-import { instanceValue } from "../../../../domain";
+import { instanceValue, isJsonObject } from "../../../../domain";
 import type { ScalarControlProps } from "../control-registry";
 import { useFormContext } from "../form-context";
 import { LogicalTargetLink, RecordLink } from "../logical-target-link";
@@ -22,9 +22,15 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
     field: typeof field;
     scopes: readonly ChoiceScope[] | null;
   } | null>(null);
-  const resolve = field.node === null && savedScopes.length === 0 ? draftScopes : undefined;
+  const requiresChoices = field.rules.some(
+    (rule) => isJsonObject(rule) && rule["choices"] === true,
+  );
+  const resolve =
+    requiresChoices || (field.node === null && savedScopes.length === 0) ? draftScopes : undefined;
   const pending = resolve !== undefined && preview?.field !== field;
-  const failed = resolve !== undefined && preview?.field === field && preview.scopes === null;
+  const failed =
+    (requiresChoices && !resolve) ||
+    (resolve !== undefined && preview?.field === field && preview.scopes === null);
   const checkerScopes = resolve ? (preview?.scopes ?? []) : savedScopes;
   const scopes = [...checkerScopes, ...(field.targetReference?.scopes ?? [])];
   useLayoutEffect(() => {
@@ -53,6 +59,13 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
   const collections = reference?.collections;
   // The index resolves the owning collection, even when two records reuse a unit label.
   const admitted = (target: Target): boolean => {
+    if (
+      scopes.some(
+        (scope) =>
+          scope.targets && !scope.targets.some((entry) => labelOf(entry) === labelOf(target)),
+      )
+    )
+      return false;
     if (!collections) return true;
     const result = targets(target);
     const unit = result?.status === "found" ? result.unit : undefined;
@@ -91,7 +104,9 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
       <input
         class="ekphrasis-control"
         aria-label={"Select " + field.label}
-        placeholder="Search claims and record units"
+        placeholder={
+          requiresChoices ? "Search permitted addresses" : "Search claims and record units"
+        }
         value={query ?? current}
         readOnly={readOnly}
         onFocus={() => {
@@ -115,11 +130,11 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
             const restricted =
               checkerScopes.length > 0 ||
               ((scopes.length > 0 || collections !== undefined) && !typed?.repository);
-            if (typed !== null && restricted && query.includes("#")) {
+            if (typed !== null && restricted && (requiresChoices || query.includes("#"))) {
               event.preventDefault();
               const exact = external.find((target) => labelOf(target) === labelOf(typed));
               if (!exact) setOutside("record");
-              else if (!admitted(exact)) setOutside("unit");
+              else if (!admitted(exact)) setOutside(requiresChoices ? "record" : "unit");
               else pick(exact);
             } else if (choices.length === 1) {
               event.preventDefault();
@@ -163,18 +178,18 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
             </div>
           ))}
           {outside === "record" && (
-            <span role="status">This address is outside the permitted records.</span>
+            <span role="status">This address is outside the permitted choices.</span>
           )}
           {outside === "unit" && (
             <span role="status">This unit belongs to a collection that this field excludes.</span>
           )}
-          {!outside && choices.length === 0 && scopes.length > 0 && (
-            <span>No matching unit in the permitted records.</span>
+          {!outside && !pending && !failed && choices.length === 0 && scopes.length > 0 && (
+            <span>No matching permitted address.</span>
           )}
-          {pending && <span role="status">Checking permitted records…</span>}
+          {pending && <span role="status">Checking permitted choices…</span>}
           {failed && (
             <span role="status">
-              Could not check permitted records. Reopen the selector to retry.
+              Could not check permitted choices. Reopen the selector to retry.
             </span>
           )}
           {!outside && !pending && !failed && choices.length === 0 && scopes.length === 0 && (
