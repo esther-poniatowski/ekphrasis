@@ -6,7 +6,14 @@
 import type { YamlPath } from "../../model";
 import { jsonEquals, type JsonValue } from "../../schema/json";
 import { hasWildcard } from "../instance-data";
-import type { BoundRule, Checker, Finding, RuleArguments, RuleContext } from "./declaration";
+import type {
+  BoundRule,
+  Checker,
+  Finding,
+  RuleArguments,
+  RuleContext,
+  RulePath,
+} from "./declaration";
 
 /** A filled value compared by a sequence checker, with its path and its position. */
 interface ItemValue {
@@ -16,19 +23,28 @@ interface ItemValue {
 }
 
 /** Path from each item to its compared value; `[]` compares the items themselves. */
-function keyPath(args: RuleArguments): YamlPath {
+function keyPath(args: RuleArguments): RulePath | null {
   const key = args.path("key");
-  if (key === null) return [];
-  if (hasWildcard(key.segments)) args.fail("its argument `key` must designate one node per item");
-  return key.segments as YamlPath;
+  if (key !== null && hasWildcard(key.segments))
+    args.fail("its argument `key` must designate one node per item");
+  return key;
+}
+
+function withKey(key: RulePath | null, rule: BoundRule): BoundRule {
+  return key === null
+    ? rule
+    : Object.assign(rule, {
+        localPaths: [{ argument: "key", path: key, from: "item" as const }],
+      });
 }
 
 /** Filled values of the items of the sequence held by the declaring field, in order. */
-function itemValues(context: RuleContext, key: YamlPath): ItemValue[] {
+function itemValues(context: RuleContext, key: RulePath | null): ItemValue[] {
   const sequence = context.data.at(context.base);
   if (!Array.isArray(sequence)) return [];
+  const segments = (key?.segments ?? []) as YamlPath;
   return sequence.flatMap((_, index) => {
-    const path = [...context.base, index, ...key];
+    const path = [...context.base, index, ...segments];
     const value = context.data.at(path);
     return context.data.unfilled.has(value) ? [] : [{ index, path, value: value as JsonValue }];
   });
@@ -43,7 +59,7 @@ const uniqueBy: Checker = {
   bind(args): BoundRule {
     const key = keyPath(args);
     args.finish();
-    return (context) => {
+    return withKey(key, (context) => {
       const seen: ItemValue[] = [];
       const findings: Finding[] = [];
       for (const item of itemValues(context, key)) {
@@ -58,7 +74,7 @@ const uniqueBy: Checker = {
         }
       }
       return findings;
-    };
+    });
   },
 };
 
@@ -81,7 +97,7 @@ const sortedBy: Checker = {
     }
     args.finish();
     const direction = order === "ascending" ? 1 : -1;
-    return (context) => {
+    return withKey(key, (context) => {
       const findings: Finding[] = [];
       let previous: ItemValue | null = null;
       for (const item of itemValues(context, key)) {
@@ -95,7 +111,7 @@ const sortedBy: Checker = {
         previous = item;
       }
       return findings;
-    };
+    });
   },
 };
 

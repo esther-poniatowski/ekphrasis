@@ -4,6 +4,11 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+### Added
+
+- Forms report impossible local rule paths, incompatible field kinds and misplaced
+  presentation keywords, and blank or ambiguous labels before an author fills the record.
+
 ## [0.18.0] - 2027-01-01
 
 ### Added

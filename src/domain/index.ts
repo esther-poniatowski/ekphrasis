@@ -24,6 +24,7 @@ export { SchemaView, type PropertySchema } from "./schema/schema-view";
 export { DEFAULT_BINDING_KEY, declaredContract, isBindingKey } from "./schema/binding-key";
 export { instanceSkeleton } from "./creation/instance-skeleton";
 export * from "./form/kinds";
+export { alternativeTitle, checklistLabel, formatScalar, optionLabel } from "./form/labels";
 export * from "./form/model";
 export { buildFormModel } from "./form/builder";
 export { fieldChain } from "./form/navigation";
@@ -92,6 +93,7 @@ export { checkRules, PREDEFINED_CHECKERS, type RuleReport } from "./validation/r
 export { undeclaredRequirements } from "./validation/undeclared-requirements";
 export { admittedUnfilledValues } from "./validation/admitted-unfilled";
 export { compositionConflicts } from "./validation/composition-conflicts";
+export { formSchemaIssues } from "./validation/form-schema";
 export {
   FieldLinkError,
   fieldLinkOfLinktext,

@@ -10,6 +10,7 @@ import type { ControlProps } from "../control-registry";
 import { FieldRow } from "../field-row";
 import { useFormContext } from "../form-context";
 import { IssueList } from "../issue-list";
+import { checklistLabel } from "../../../../domain";
 import { formatScalar } from "./scalar-format";
 
 export function ChoicesControl({
@@ -47,7 +48,7 @@ export function ChoicesControl({
               disabled={readOnly}
               onChange={(event) => toggle(option.value, event.currentTarget.checked)}
             />
-            {option.title === null ? formatScalar(option.value) : option.title}
+            {checklistLabel(option)}
           </label>
         ))}
         {outside.map((value, index) => (

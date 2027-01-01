@@ -19,6 +19,8 @@ import type { SchemaSet } from "../schema/schema-set";
 import { UnfilledValues } from "../validation/unfilled";
 import { effectiveEntries, resolveAliases } from "./entries";
 import { ItemIdentities } from "./item-identities";
+import { propertyLabel } from "./labels";
+import { mergeProperties } from "../schema/field-walk";
 import { readTargetCollections, readUnitChoices } from "./unit-choices";
 import { alternativeFields } from "./templates";
 import {
@@ -321,7 +323,7 @@ class FormModelBuilder {
         return [
           this.field({
             ...this.childSite(site, key),
-            label: property.title ?? keyLabel(key),
+            label: propertyLabel(key, property.title),
             schema: property,
             node: entry?.value ?? null,
             required: requiredKeys.has(key),
@@ -568,16 +570,6 @@ function draftBranch(branches: readonly SchemaView[]): SchemaView | undefined {
   return local && jsonEquals(first.declaredUnits, local.declaredUnits) ? second : first;
 }
 
-/**
- * Label of a declared property without a title: its key, with underscores and hyphens read as
- * spaces (`empty_hint` → `empty hint`). The keys of a mapping admitted by a pattern are data,
- * such as identifiers, so they keep their written form.
- */
-function keyLabel(key: string): string {
-  const label = key.replace(/[_-]+/g, " ").trim();
-  return label === "" ? key : label;
-}
-
 /** Kind displaying a value that no schema describes, from the shape of the value. */
 function kindOfNode(node: YamlNode | null): FieldKind {
   if (node?.kind === "mapping") return "group";
@@ -605,27 +597,6 @@ function selectAlternative(
     }
   });
   return best;
-}
-
-/**
- * Properties of a parent followed by those of its selected alternative, each key once. A key
- * declared by both takes the conjunction of the two declarations, the parent nearest.
- */
-function mergeProperties(
-  parent: readonly PropertySchema[],
-  alternative: readonly PropertySchema[],
-): PropertySchema[] {
-  const own = new Map(alternative.map(({ key, schema }) => [key, schema]));
-  const keys = new Set(parent.map(({ key }) => key));
-  return [
-    ...parent.map(({ key, schema }) => {
-      const narrowed = own.get(key);
-      return narrowed === undefined
-        ? { key, schema }
-        : { key, schema: SchemaView.conjoin([schema, narrowed]) };
-    }),
-    ...alternative.filter(({ key }) => !keys.has(key)),
-  ];
 }
 
 function valueAtPath(value: JsonValue, path: YamlPath): JsonValue | undefined {

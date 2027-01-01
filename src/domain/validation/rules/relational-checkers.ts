@@ -75,7 +75,7 @@ const compare: Checker = {
     requireBoundReference(args, left, right);
     args.finish();
     const ordered = symbol !== "=" && symbol !== "!=";
-    return ({ base, data }) =>
+    const check = ({ base, data }: RuleContext) =>
       data
         .pairs(base, left.segments, right.segments)
         .flatMap(({ subject, reference }): Finding[] => {
@@ -91,6 +91,12 @@ const compare: Checker = {
             },
           ];
         });
+    return Object.assign(check, {
+      localPaths: [
+        { argument: "left", path: left },
+        { argument: "right", path: right },
+      ],
+    });
   },
 };
 
@@ -181,7 +187,13 @@ function conditional(name: string, required: boolean): Checker {
               ]
             : [{ path, message: `This field must stay unfilled when ${condition.statement}.` }];
         });
-      return Object.assign(check, { constraints });
+      return Object.assign(check, {
+        constraints,
+        localPaths: [
+          { argument: "field", path: field },
+          { argument: "when.field", path: condition.path },
+        ],
+      });
     },
   };
 }

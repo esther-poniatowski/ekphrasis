@@ -13,12 +13,14 @@
  * every validation: a required property absent from the properties, a value declared unfilled
  * but admitted by a field, a keyword `x-identifier` designating no declared field, a malformed
  * keyword `x-reference`, and subschemas composed for one field whose constraints no single
- * control can express.
+ * control can express. The form also checks whether built-in rules can reach their operands,
+ * whether a field supports its presentation settings and whether its labels distinguish choices.
  */
 import {
   admittedUnfilledValues,
   checkRules,
   compositionConflicts,
+  formSchemaIssues,
   FieldAdmission,
   InstanceData,
   issue,
@@ -137,6 +139,7 @@ export class ValidationService {
       ...identifierDefects(schemas),
       ...referenceDefects(root, bindingKey),
       ...compositionConflicts(root, bindingKey),
+      ...formSchemaIssues(root, bindingKey),
     ];
     this.defects.set(schemas, { bindingKey, defects });
     return defects;

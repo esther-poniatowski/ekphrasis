@@ -11,7 +11,12 @@
  */
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
-import { planAlternativeSwitch, type Field, type MappingField } from "../../../../domain";
+import {
+  alternativeTitle,
+  planAlternativeSwitch,
+  type Field,
+  type MappingField,
+} from "../../../../domain";
 import type { ControlProps } from "../control-registry";
 import { DisabledNote, forbidsItself, useDisabling } from "../disabled-note";
 import { LockNote, useLockDisclosure } from "../field-label";
@@ -38,7 +43,8 @@ export function GroupSection({
     const { removals, lost } = planAlternativeSwitch(field, alternative, to);
     if (lost.length > 0) {
       const confirmed = await confirmLoss({
-        alternative: to === null ? "no alternative" : alternativeTitle(field, to),
+        alternative:
+          to === null ? "no alternative" : alternativeTitle(field.alternatives[to] ?? null, to),
         fields: lost.map((child) => child.label),
       });
       if (!confirmed) return;
@@ -118,7 +124,7 @@ function AlternativeSelector({
           <option value="">—</option>
           {field.alternatives.map((_, index) => (
             <option key={index} value={String(index)}>
-              {alternativeTitle(field, index)}
+              {alternativeTitle(field.alternatives[index] ?? null, index)}
             </option>
           ))}
         </select>
@@ -128,9 +134,4 @@ function AlternativeSelector({
       )}
     </div>
   );
-}
-
-/** Title of the alternative at position `index`, or its position when it has no title. */
-function alternativeTitle(field: MappingField, index: number): string {
-  return field.alternatives[index] ?? `Alternative ${index + 1}`;
 }

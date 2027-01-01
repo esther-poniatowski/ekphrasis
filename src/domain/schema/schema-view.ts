@@ -359,7 +359,12 @@ export class SchemaView {
    * layer applies as well, but the form displays the alternatives of one keyword only.
    */
   oneOf(): SchemaView[] {
-    const entry = this.keyword("oneOf");
+    return this.alternatives("oneOf");
+  }
+
+  /** Branches of a union, including unions that the form does not display as a selector. */
+  alternatives(keyword: "oneOf" | "anyOf"): SchemaView[] {
+    const entry = this.keyword(keyword);
     if (entry === undefined || !Array.isArray(entry.value)) return [];
     return (entry.value as readonly JsonValue[]).map((value) =>
       SchemaView.of(this.set, [{ value, document: entry.document }]),
@@ -433,6 +438,44 @@ export class SchemaView {
   }
 
   // --- Access ------------------------------------------------------------------------------------
+
+  /** Whether the nearest declaration of an annotation exists, including an explicit false. */
+  hasAnnotation(name: string): boolean {
+    return this.keyword(name) !== undefined;
+  }
+
+  /** A path step yields the applicable child schema, null for an open step, or false if excluded. */
+  pathChild(key: string | number): SchemaView | null | false {
+    const array = typeof key === "number";
+    if (this.types.length && !this.types.includes(array ? "array" : "object")) return false;
+    if (array) {
+      if (this.composition.layers.some((layer) => layer.keywords["items"] === false)) return false;
+      return this.items();
+    }
+    const children: LocatedSchema[] = [];
+    for (const layer of this.composition.layers) {
+      const { properties, patternProperties, additionalProperties } = layer.keywords;
+      const property = isJsonObject(properties) ? properties[key] : undefined;
+      const patterns = isJsonObject(patternProperties)
+        ? Object.entries(patternProperties).filter(([pattern]) => matchesPattern(pattern, key))
+        : [];
+      if (property !== undefined) children.push({ value: property, document: layer.document });
+      for (const [, value] of patterns) children.push({ value, document: layer.document });
+      if (property === undefined && !patterns.length && additionalProperties !== undefined) {
+        children.push({ value: additionalProperties, document: layer.document });
+      }
+    }
+    return this.conjunction(children);
+  }
+
+  /** Whether a wildcard can also reach keys outside the declared properties. */
+  get admitsDynamicKeys(): boolean {
+    return this.composition.layers.every(
+      (layer) =>
+        layer.keywords["additionalProperties"] !== false ||
+        isJsonObject(layer.keywords["patternProperties"]),
+    );
+  }
 
   /** Nearest declaration of the keyword `name`, with the document that wrote it. */
   private keyword(name: string): { value: JsonValue; document: string } | undefined {

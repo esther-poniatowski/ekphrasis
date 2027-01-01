@@ -79,6 +79,8 @@ export interface Constraint {
  * before any issue arises.
  */
 export type BoundRule = ((context: RuleContext) => readonly Finding[]) & {
+  /** Paths read in the current record, with their starting point in the declaring schema. */
+  readonly localPaths?: readonly LocalRulePath[];
   readonly constraints?: (context: RuleContext) => readonly Constraint[];
   /** Admitted labels for a checklist, including when the field is still empty. */
   readonly choices?: (context: RuleContext) => ReadonlySet<string>;
@@ -94,6 +96,12 @@ export interface Checker {
 export interface RulePath {
   readonly text: string;
   readonly segments: readonly PatternSegment[];
+}
+
+export interface LocalRulePath {
+  readonly argument: string;
+  readonly path: RulePath;
+  readonly from?: "item" | "parent" | "root";
 }
 
 /** A rule declaration whose common keys are read. */

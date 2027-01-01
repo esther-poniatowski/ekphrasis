@@ -1,19 +1,13 @@
 /**
  * Text of scalar values in the controls.
  */
-import type {
-  ChoiceOption,
-  JsonValue,
-  ScalarField,
-  ScalarKind,
-  ScalarValue,
+import {
+  formatScalar,
+  type ScalarField,
+  type ScalarKind,
+  type ScalarValue,
 } from "../../../../domain";
-
-/** Text displayed for `value`; the null value displays as an empty control. */
-export function formatScalar(value: ScalarValue | JsonValue): string {
-  if (value === null) return "";
-  return typeof value === "object" ? JSON.stringify(value) : String(value);
-}
+export { formatScalar, optionLabel } from "../../../../domain";
 
 /** Mark of an empty control, distinct from any value that a field admits. */
 export const UNFILLED_MARK = "—";
@@ -37,10 +31,4 @@ export function placeholderOf(field: ScalarField): string {
   const [example] = field.examples;
   const hint = example === undefined ? EXPECTED_FORMS.get(field.kind) : formatScalar(example);
   return hint === undefined ? UNFILLED_MARK : `${UNFILLED_MARK} ${hint}`;
-}
-
-/** Label of an admitted value: its title followed by the value, or the value alone. */
-export function optionLabel(option: ChoiceOption): string {
-  const value = formatScalar(option.value);
-  return option.title === null || option.title === value ? value : `${option.title} (${value})`;
 }

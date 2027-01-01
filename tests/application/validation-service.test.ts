@@ -177,6 +177,243 @@ describe("defects of the schema", () => {
     ]);
   });
 
+  describe("form schema warnings", () => {
+    const text = { type: "string" };
+    const closed = { type: "object", additionalProperties: false, properties: { id: text } };
+    const rows = (items: JsonValue, key: string) => ({
+      type: "array",
+      items,
+      "x-rules": [{ check: "unique-by", key }],
+    });
+
+    it("locates an impossible item key even when the sequence is empty", () => {
+      const schema = { type: "object", properties: { rows: rows(closed, "idd") } };
+      for (const source of ["rows: []", "rows: [{id: a}, {id: a}]"]) {
+        const report = validate(schema, source);
+        expect(report.issues).toEqual([]);
+        expect(report.schemaIssues).toEqual([
+          { path: "rows", message: expect.stringMatching(/unique-by.*key.*idd/) as string },
+        ]);
+      }
+    });
+
+    it("follows references, compositions, alternatives and open mappings from the rule site", () => {
+      const schema = {
+        type: "object",
+        $defs: { row: closed },
+        properties: {
+          composed: rows({ allOf: [{ $ref: "#/$defs/row" }] }, "id"),
+          alternative: rows({ oneOf: [closed, { type: "string" }] }, "id"),
+          union: rows({ anyOf: [closed, { type: "number" }] }, "id"),
+          impossible: rows({ anyOf: [closed, { type: "number" }] }, "other"),
+          open: rows({ type: "object" }, "other"),
+          pattern: rows(
+            { type: "object", patternProperties: { "^x": closed }, additionalProperties: false },
+            "x1.id",
+          ),
+          dynamic: rows({ type: "object", additionalProperties: closed }, "item.id"),
+          missing: rows({ type: "object", additionalProperties: closed }, "item.idd"),
+          scalar: rows(closed, "id.name"),
+        },
+      };
+      expect(validate(schema, "{}").schemaIssues.map(({ path }) => path)).toEqual([
+        "impossible",
+        "missing",
+        "scalar",
+      ]);
+    });
+
+    it("checks paths relative to their group and leaves malformed paths to the rule parser", () => {
+      const schema = {
+        type: "object",
+        properties: {
+          group: {
+            ...closed,
+            "x-rules": [
+              { check: "compare", left: "id", right: "other", operator: "=" },
+              { check: "required-when", field: "id", when: { field: "absent", filled: true } },
+            ],
+          },
+          rows: rows(closed, "id..bad"),
+        },
+      };
+      const { schemaIssues } = validate(schema, "group: {id: a}\nrows: [{id: a}]");
+      expect(schemaIssues.map(({ message }) => message)).toEqual([
+        expect.stringMatching(/compare.*right.*other/),
+        expect.stringMatching(/required-when.*when.field.*absent/),
+        expect.stringContaining("id..bad"),
+      ]);
+    });
+
+    it("checks recognized kinds and the placement of presentation keywords", () => {
+      const schema = {
+        type: "object",
+        properties: {
+          code: { ...text, "x-kind": "records" },
+          layout: { ...text, "x-list-layout": "expanded" },
+          folded: { ...text, "x-collapsed": false },
+          aligned: { ...text, "x-align": "left" },
+          role: { ...text, "x-tree-role": "label" },
+          formula: { type: ["string", "null"], "x-kind": "latex", "x-align": "left" },
+          list: { type: "array", items: text, "x-list-layout": "expanded" },
+          table: {
+            type: "array",
+            items: { type: "object", properties: { cell: { ...text, "x-align": "left" } } },
+          },
+          tree: {
+            type: "array",
+            "x-kind": "tree",
+            items: { type: "object", properties: { name: { ...text, "x-tree-role": "label" } } },
+          },
+          local: { ...text, "x-local": "project" },
+        },
+      };
+      expect(validate(schema, "{}").schemaIssues.map(({ path }) => path)).toEqual([
+        "code",
+        "layout",
+        "folded",
+        "aligned",
+        "role",
+      ]);
+    });
+
+    it("resolves checklist paths from the containing group, record or selected row", () => {
+      const rule = {
+        check: "choices-from",
+        reference: "selected",
+        candidates: "catalog[*].id",
+        sources: [{ key: "catalog[*].id", values: "names[*]" }],
+      };
+      const schema = {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          catalog: {
+            type: "array",
+            items: {
+              ...closed,
+              properties: { id: text, names: { type: "array", items: text } },
+            },
+          },
+          selection: {
+            ...closed,
+            properties: {
+              selected: text,
+              good: { type: "array", "x-rules": [rule] },
+              pool: { type: "array", "x-rules": [{ ...rule, within: "catalog[*].names" }] },
+              invalidPool: { type: "array", "x-rules": [{ ...rule, within: "catalog[*].other" }] },
+              bad: { type: "array", "x-rules": [{ ...rule, reference: "selected_id" }] },
+              linked: {
+                type: "array",
+                "x-rules": [
+                  {
+                    ...rule,
+                    linked: [{ path: "catalog", contract: "test:catalog@1" }],
+                    candidates: "remote[*].id",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      };
+      expect(validate(schema, "{}").schemaIssues.map(({ path }) => path)).toEqual([
+        "selection.invalidPool",
+        "selection.bad",
+      ]);
+    });
+
+    it("checks a shared column at each use, including outside a table", () => {
+      const cell = { $ref: "#/$defs/cell" };
+      const schema = {
+        type: "object",
+        $defs: { cell: { ...text, "x-align": "left" } },
+        properties: {
+          rows: { type: "array", items: { type: "object", properties: { cell } } },
+          standalone: cell,
+        },
+      };
+      expect(validate(schema, "{}").schemaIssues.map(({ path }) => path)).toEqual(["standalone"]);
+    });
+
+    it("checks a selector against its numbered fallback and reports blank titles once", () => {
+      const schema = {
+        type: "object",
+        title: " ",
+        properties: {
+          selector: {
+            type: "object",
+            oneOf: [
+              { title: "Alternative 2", properties: { first: text } },
+              { properties: { second: text } },
+            ],
+          },
+          checklist: {
+            type: "array",
+            uniqueItems: true,
+            items: { oneOf: [{ const: "a", title: " " }, { const: "b" }] },
+          },
+        },
+      };
+      expect(validate(schema, "{}").schemaIssues.map(({ path }) => path)).toEqual([
+        "",
+        "selector",
+        "checklist",
+      ]);
+    });
+
+    it("checks visible sibling labels, including the fallback from a key", () => {
+      const schema = {
+        type: "object",
+        properties: {
+          _schema: { ...text, title: "version" },
+          version: { ...text, title: "version" },
+          hidden: false,
+          blank: { ...text, title: "  " },
+          item_id: text,
+          "item-id": text,
+          first: { ...text, title: "Name" },
+          second: { ...text, title: "Name" },
+          nested: { type: "object", properties: { name: { ...text, title: "Name" } } },
+        },
+      };
+      expect(validate(schema, "{}").schemaIssues.map(({ path }) => path)).toEqual([
+        "blank",
+        "item-id",
+        "second",
+      ]);
+    });
+
+    it("compares labels within each alternative and uses the visible option text", () => {
+      const options = [
+        { const: "a", title: "Name" },
+        { const: "b", title: "Name" },
+      ];
+      const schema = {
+        type: "object",
+        properties: {
+          select: { type: "string", oneOf: options },
+          checklist: { type: "array", uniqueItems: true, items: { oneOf: options } },
+          group: {
+            type: "object",
+            properties: { base: { ...text, title: "Name" } },
+            oneOf: [
+              { title: "First", properties: { a: { ...text, title: "Other" } } },
+              {
+                title: "Second",
+                properties: { b: { ...text, title: "Other" }, c: { ...text, title: "Name" } },
+              },
+            ],
+          },
+        },
+      };
+      expect(validate(schema, "{}").schemaIssues.map(({ path }) => path)).toEqual([
+        "checklist",
+        "group.c",
+      ]);
+    });
+  });
+
   it("compiles a schema set once", () => {
     let compilations = 0;
     const counting: SchemaValidator = {

@@ -6,20 +6,28 @@ import { ANY_ITEM, readTarget } from "@anagraphe/read";
 import type { YamlPath } from "../../model";
 import { jsonEquals, type JsonValue } from "../../schema/json";
 import { hasWildcard, InstanceData } from "../instance-data";
-import { RuleArguments, type Checker, type RuleContext, type RulePath } from "./declaration";
+import {
+  RuleArguments,
+  type Checker,
+  type LocalRulePath,
+  type RuleContext,
+  type RulePath,
+} from "./declaration";
+
+type SinglePath = RulePath & { readonly segments: YamlPath };
 
 interface Source {
   readonly fromCandidates: boolean;
   readonly key: RulePath;
   readonly values: RulePath;
-  readonly match: YamlPath | null;
+  readonly match: SinglePath | null;
 }
 
 /** Read a single path from a row, or from the mapping containing the checklist. */
-function relative(args: RuleArguments, name: string): YamlPath {
+function relative(args: RuleArguments, name: string): SinglePath {
   const path = args.requiredPath(name);
   if (!path.text || hasWildcard(path.segments)) args.fail(`\`${name}\` must name one field`);
-  return path.segments as YamlPath;
+  return { text: path.text, segments: path.segments as YamlPath };
 }
 
 /** Bind the source paths once, rejecting incomplete or ambiguous declarations. */
@@ -69,7 +77,7 @@ function resolveRecords(
   let candidates = context.data;
   let source: InstanceData | null = null;
   for (const { path, contract } of links) {
-    const link = readTarget(candidates.at(path));
+    const link = readTarget(candidates.at(path.segments));
     if (!link.ok || !link.target.id || link.target.unit) return null;
     if (
       !source &&
@@ -107,16 +115,24 @@ function enclosingPath(base: YamlPath, path: RulePath): YamlPath | null {
 type CandidateFilter = (path: YamlPath, label: string, match: YamlPath) => boolean;
 type SourceChoices = (context: RuleContext, reference: YamlPath) => ReadonlySet<string>;
 
+/** A path relative to the row containing a selected field, expressed from the record root. */
+function rowPath(field: RulePath, relative: RulePath): RulePath {
+  return { text: relative.text, segments: [...field.segments.slice(0, -1), ...relative.segments] };
+}
+
 /** Project a list of labels, or the union of lists in matching rows of the enclosing record. */
 function poolOf(
   args: RuleArguments,
   candidates: RulePath,
   sourceChoices: SourceChoices,
+  localPaths: LocalRulePath[],
+  linked: boolean,
 ): (context: RuleContext, records: InstanceData) => CandidateFilter {
   const raw = args.value("within");
   if (raw === undefined) return () => () => true;
   if (typeof raw === "string") {
     const path = args.requiredPath("within");
+    localPaths.push({ argument: "within", path, from: "root" });
     return ({ data, base }) => {
       const address = enclosingPath(base, path);
       if (!address) return () => false;
@@ -139,6 +155,30 @@ function poolOf(
   pool.finish();
   const last = rows.segments.length - 1;
   if (rows.segments[last] !== ANY_ITEM) pool.fail("the row path must end in an item wildcard");
+  const valuePath = { text: values.text, segments: [...rows.segments, ...values.segments] };
+  localPaths.push(
+    { argument: "within.rows", path: rows, from: "root" },
+    {
+      argument: "within.when.field",
+      path: { text: key.text, segments: [...rows.segments, ...key.segments] },
+      from: "root",
+    },
+    { argument: "within.values", path: valuePath, from: "root" },
+  );
+  if (reference) {
+    localPaths.push({
+      argument: "within.reference",
+      path: rowPath(valuePath, reference),
+      from: "root",
+    });
+  }
+  if (!linked) {
+    localPaths.push({
+      argument: "within.otherwise_without",
+      path: rowPath(candidates, fallback),
+      from: "root",
+    });
+  }
   const parent = { text: rows.text, segments: rows.segments.slice(0, last) };
   return ({ data, base, environment }, records) => {
     const address = enclosingPath(base, parent);
@@ -149,13 +189,13 @@ function poolOf(
     if (Array.isArray(sequence)) {
       for (let index = 0; index < sequence.length; index++) {
         const row = [...address, index];
-        if (!jsonEquals(data.at([...row, ...key]), expected)) continue;
+        if (!jsonEquals(data.at([...row, ...key.segments]), expected)) continue;
         matched = true;
-        const path = [...row, ...values];
+        const path = [...row, ...values.segments];
         const list = data.at(path);
         if (!Array.isArray(list)) continue;
         const admitted = reference
-          ? sourceChoices({ data, base: path, environment }, reference)
+          ? sourceChoices({ data, base: path, environment }, reference.segments)
           : null;
         for (const label of list as readonly JsonValue[]) {
           if (typeof label === "string" && (!admitted || admitted.has(label))) labels.add(label);
@@ -164,7 +204,7 @@ function poolOf(
     }
     return (path, label, match) => {
       if (labels.has(label)) return true;
-      if (records.isFilled([...path.slice(0, -1), ...fallback])) return false;
+      if (records.isFilled([...path.slice(0, -1), ...fallback.segments])) return false;
       if (!matched) return true;
       const property = records.at([...path.slice(0, -1), ...match]);
       return !records
@@ -237,17 +277,49 @@ export const choicesFrom: Checker = {
         }
         for (const path of paths) {
           const label = data.at(path);
-          const key = data.at([...path.slice(0, -1), ...source.match]);
+          const key = data.at([...path.slice(0, -1), ...source.match.segments]);
           if (typeof label !== "string" || typeof key !== "string") continue;
-          if (values.has(key) && accepts(path, label, source.match)) allowed.add(label);
+          if (values.has(key) && accepts(path, label, source.match.segments)) allowed.add(label);
         }
       }
       return allowed;
     };
-    const pool = poolOf(args, candidates, (context, key) => project(context, key, false));
+    const localPaths: LocalRulePath[] = [
+      { argument: "reference", path: reference, from: "parent" },
+    ];
+    const first = links[0];
+    if (first) {
+      localPaths.push({ argument: "linked[0].path", path: first.path, from: "root" });
+    } else {
+      localPaths.push({ argument: "candidates", path: candidates, from: "root" });
+      sources.forEach((source, index) => {
+        localPaths.push(
+          { argument: `sources[${index}].key`, path: source.key, from: "root" },
+          {
+            argument: `sources[${index}].values`,
+            path: rowPath(source.key, source.values),
+            from: "root",
+          },
+        );
+        if (source.match) {
+          localPaths.push({
+            argument: `sources[${index}].match`,
+            path: rowPath(candidates, source.match),
+            from: "root",
+          });
+        }
+      });
+    }
+    const pool = poolOf(
+      args,
+      candidates,
+      (context, key) => project(context, key, false),
+      localPaths,
+      links.length > 0,
+    );
     if (!candidates.text) args.fail("its candidates must name a field");
     args.finish();
-    const choices = (context: RuleContext) => project(context, reference, true);
-    return Object.assign(() => [], { choices });
+    const choices = (context: RuleContext) => project(context, reference.segments, true);
+    return Object.assign(() => [], { choices, localPaths });
   },
 };
