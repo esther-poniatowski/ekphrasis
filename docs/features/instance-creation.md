@@ -44,7 +44,7 @@ Only required fields and fields with defaults enter the skeleton. The form still
 ```yaml
 $schema: https://json-schema.org/draft/2020-12/schema
 $id: question.schema.yaml
-title: Research question
+title: research question
 type: object
 required: [_schema, id, status, statement]
 x-unfilled: [open]

@@ -44,7 +44,7 @@ The schema `schemas/term.schema.yaml` declares a versioned glossary-term contrac
 ```yaml
 $schema: https://json-schema.org/draft/2020-12/schema
 $id: term.schema.yaml
-title: Glossary term
+title: glossary term
 type: object
 required: [_schema, id, label, gloss]
 properties:
@@ -52,15 +52,15 @@ properties:
   id:
     type: string
     x-kind: label
-    description: Identifier of the term, in kebab case.
+    description: the identifier of the term in kebab case
     pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
   label:
     type: string
-    description: Preferred form of the term.
+    description: the preferred form of the term
   gloss:
     type: string
     x-kind: markdown-line
-    description: Definition of the term, in one sentence.
+    description: the definition of the term; write it in one sentence
     x-rules:
       - check: word-count
         max: 30
