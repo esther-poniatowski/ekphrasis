@@ -4,6 +4,8 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ## [Unreleased]
 
+## [0.18.0] - 2027-01-01
+
 ### Added
 
 - A selector reads `x-target-records` to limit choices for each named
