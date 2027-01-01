@@ -27,7 +27,7 @@
   "dependencies": {
     "@anagraphe/read": "https://github.com/esther-poniatowski/anagraphe/releases/download/v0.24.0/anagraphe-read-0.24.0.tgz",
     "@codemirror/lang-yaml": "^6.1.3",
-    "@elenchos/profile": "https://github.com/esther-poniatowski/elenchos/releases/download/v0.1.0/elenchos-profile-0.1.0.tgz",
+    "@elenchos/profile": "https://github.com/esther-poniatowski/elenchos/releases/download/v0.2.0/elenchos-profile-0.2.0.tgz",
     "@kleisis/registry": "https://github.com/esther-poniatowski/kleisis/releases/download/v0.1.0/kleisis-registry-0.1.0.tgz",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",

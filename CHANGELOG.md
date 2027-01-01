@@ -9,6 +9,13 @@ Every notable change to the project is recorded in this changelog. The format fo
 - Forms report impossible local rule paths, incompatible field kinds and misplaced
   presentation keywords, and blank or ambiguous labels before an author fills the record.
 
+### Changed
+
+- The plugin reads findings through version 0.2.0 of the package
+  `@elenchos/profile`. That version adds the writer of a producer log,
+  and the plugin calls only the functions that check a log, split the
+  name that locates a finding and resolve its locus.
+
 ## [0.18.0] - 2027-01-01
 
 ### Added
