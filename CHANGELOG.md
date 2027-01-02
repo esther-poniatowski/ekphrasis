@@ -6,11 +6,6 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ### Added
 
-- Fields that admit a string or an Anagraphe target offer *Text* and
-  *Address*. The saved value stays until the author commits a replacement.
-- *Add a field* hides keys that a mapping forbids by their presence alone.
-  An existing prohibited key remains removable.
-
 - Forms report impossible local rule paths, incompatible field kinds and misplaced
   presentation keywords, and blank or ambiguous labels before an author fills the record.
 
@@ -20,6 +15,15 @@ Every notable change to the project is recorded in this changelog. The format fo
   `@elenchos/profile`. That version adds the writer of a producer log,
   and the plugin calls only the functions that check a log, split the
   name that locates a finding and resolve its locus.
+
+## [0.19.1] - 2027-01-02
+
+### Fixed
+
+- Fields that admit a string or an Anagraphe target offer *Text* and
+  *Address*. The saved value stays until the author commits a replacement.
+- *Add a field* hides keys that a mapping forbids by their presence alone.
+  An existing prohibited key remains removable.
 
 ## [0.18.0] - 2027-01-01
 
