@@ -318,12 +318,12 @@ export type ReferenceLookup = (reference: EntryReference) => ReferenceEntries | 
  */
 export type TargetLookup = (target: Target) => TargetDestination | null;
 
-/** Live units admitted by the contracts of a field, excluding the current file. */
+/** Admitted addresses and the repository in which an omitted repository is read. */
 export type TargetChoices = (
   contracts: readonly string[],
   from: string,
   scopes?: readonly ChoiceScope[],
-) => readonly Target[] | null;
+) => { readonly repository: string | null; readonly targets: readonly Target[] } | null;
 
 /** Writer of links in the link format set in the host, Markdown link or wikilink. */
 export interface LinkFormatter {
