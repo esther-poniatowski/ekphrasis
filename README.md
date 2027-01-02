@@ -12,9 +12,9 @@ Ekphrasis fills YAML records in Obsidian through forms generated from their JSON
 
 ## Overview
 
-Projects usually record their specifications in YAML files, so that programs can check them. Each file is an instance of a record type, with fields, admitted values and rules. Authors typically fill these files from templates, whose comments hold the guidance. Scripts then check the rules once the file is written.
+The specifications of a project are usually recorded in YAML files, so that programs can check them. Each file is an instance of a record type, with fields, admitted values and rules. Authors typically fill these files from templates, whose comments hold the guidance. The rules are then checked by scripts, once the file is written.
 
-Ekphrasis displays each YAML file as a form built from the schema of its record type. Each field is filled through a control suited to its kind, its instructions display on demand, and its issues display as soon as it is edited. The YAML file remains the only source: each edit changes only the edited value, so programs keep reading an ordinary YAML file.
+With Ekphrasis, each YAML file bound to a schema is displayed as a form built from that schema. Each field is filled through a control suited to its kind, its instructions display on demand, and its issues display as soon as it is edited. The YAML file remains the only source: each edit changes only the edited value, so programs can still read an ordinary YAML file.
 
 The motivation and the approach of the plugin are developed in the [project overview](docs/overview.md). The needs left unmet by other plugins are assessed in the [review of existing plugins](docs/references/_index.md).
 
@@ -25,8 +25,8 @@ The motivation and the approach of the plugin are developed in the [project over
 - [ ] **Form initialization**: a command creates a new YAML file from a schema, with default values filled and required choices left unfilled, as specified for [instance creation](docs/features/instance-creation.md).
 - [ ] **Form view**: each field is filled in place, with its instructions and examples on demand and collapsible groups, in the [form view](docs/features/form-view.md).
 - [ ] **Field kinds**: labels, choices, dates, durations, references to the entries of other records, Markdown lines and paragraphs, LaTeX formulas, lists, tables, trees and directed graphs each receive a control of their own, listed under [field kinds](docs/features/field-kinds.md).
-- [ ] **Outline**: a side panel displays the structure of the instance, moves the form to any field, and marks the fields with issues, in the [outline](docs/features/outline.md).
-- [ ] **Validation**: rules declared in the schema check each field, the whole instance, relations between fields and conditions on other fields, as specified for [validation](docs/features/validation.md).
+- [ ] **Outline**: the structure of the instance is displayed in a side panel, where any field can be reached and the fields with issues are marked, as specified for the [outline](docs/features/outline.md).
+- [ ] **Validation**: each field, the whole instance, relations between fields and conditions on other fields are checked by rules declared in the schema, as specified for [validation](docs/features/validation.md).
 - [x] **Custom checkers**: rules implemented in Python are registered in the plugin and invoked from schemas, as [custom checkers](docs/features/custom-checkers.md).
 - [ ] **Progressive saving**: each edit is saved without a submission step, and changes only the edited value, as specified for [saving](docs/features/saving.md).
 - [ ] **Schema editor**: schemas and their versions are created and modified through a form, in the [schema editor](docs/features/schema-editor.md).
@@ -37,9 +37,9 @@ A feature is checked once every step labelled with that feature is checked in th
 
 ## Quick start
 
-To fill a record, the record type is declared by a schema, and the new record is created by a command. The syntax below belongs to features still open in the [roadmap](TODO.md).
+To fill a record, the record type must be declared by a schema. The new record can then be created by the command *Create instance*. The syntax below belongs to features still open in the [roadmap](TODO.md).
 
-The schema `schemas/term.schema.yaml` declares a versioned glossary-term contract with three content fields:
+A versioned glossary-term contract with three content fields is declared in the schema `schemas/term.schema.yaml`:
 
 ```yaml
 $schema: https://json-schema.org/draft/2020-12/schema
@@ -66,7 +66,7 @@ properties:
         max: 30
 ```
 
-The configured registry maps the logical identifier to the schema file:
+In the configured registry, the logical identifier is mapped to the schema file:
 
 ```yaml
 _schema: kleisis:schema-registry@2
@@ -74,7 +74,7 @@ schemas:
   'example:term@1': 'schemas/term.schema.yaml'
 ```
 
-The file `glossary/entropy.yaml` declares that identifier and opens as a form:
+That identifier is declared in the file `glossary/entropy.yaml`, which opens as a form:
 
 ```yaml
 _schema: example:term@1
@@ -114,13 +114,13 @@ The development setup and the commit conventions are described in the [contribut
 
 **Author**: @esther-poniatowski
 
-For academic use, the GitHub feature "Cite this repository" generates citations in several formats, such as APA and BibTeX, from the [citation metadata](CITATION.cff).
+For academic use, citations in several formats, such as APA and BibTeX, can be generated from the [citation metadata](CITATION.cff) with the GitHub feature "Cite this repository".
 
 ### Packages of related tools
 
-Ekphrasis reads three formats owned by other tools of the same author through their TypeScript packages, and holds no copy of their rules. The build bundles each package into `main.js`, so the installed plugin requires none of these tools. The [layer rule](docs/architecture/layers.md) fixes the layers that may import each package.
+Three formats owned by other tools of the same author are read through the TypeScript packages of these tools, and Ekphrasis holds no copy of their rules. Each package is bundled into `main.js`, so the installed plugin requires none of these tools. The layers that may import each package are fixed by the [layer rule](docs/architecture/layers.md).
 
-- **[`@anagraphe/read`](https://github.com/esther-poniatowski/anagraphe)**: read package of Anagraphe. It supplies the grammar of field paths, logical targets and record identifiers, the index of records, and the reading of `anagraphe.yml`. Each build writes the specification versions that the bundled package implements under the key `anagrapheRead` of `manifest.json`.
+- **[`@anagraphe/read`](https://github.com/esther-poniatowski/anagraphe)**: read package of Anagraphe. It supplies the grammar of field paths, logical targets and record identifiers, the index of records, and the reading of `anagraphe.yml`. The specification versions implemented by the bundled package are written at each build under the key `anagrapheRead` of the file `manifest.json`.
 - **[`@kleisis/registry`](https://github.com/esther-poniatowski/kleisis)**: registry package of Kleisis, which owns the grammar of contract identifiers.
 - **[`@elenchos/profile`](https://github.com/esther-poniatowski/elenchos)**: findings profile of Elenchos, which resolves the location of a custom checker issue and checks the SARIF logs of findings routes.
 
