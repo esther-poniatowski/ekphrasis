@@ -97,25 +97,34 @@ describe("RecordIndexService", () => {
     const index = service(files, () => ({ ...DEFAULT_SETTINGS, schemaRegistry: "schemas.yml" }));
     await index.rebuild(["a.yml", "b.yml", "c.yml"]);
     const scope = { contracts: ["ex:first@1"], records: ["item.a"] };
-    expect(index.targetChoices(["ex:first@1", "ex:other@1"], "open.yml", [scope])).toEqual([
-      { id: "item.a", unit: "same" },
-      { id: "item.c", unit: "same" },
-    ]);
+    expect(index.targetChoices(["ex:first@1", "ex:other@1"], "open.yml", [scope])?.targets).toEqual(
+      [
+        { id: "item.a", unit: "same" },
+        { id: "item.c", unit: "same" },
+      ],
+    );
     expect(
-      index.targetChoices(["ex:first@1"], "open.yml", [{ ...scope, repository: "lab" }]),
+      index.targetChoices(["ex:first@1"], "open.yml", [{ ...scope, repository: "lab" }])?.targets,
     ).toEqual([{ id: "item.a", unit: "same" }]);
     expect(
-      index.targetChoices(["ex:first@1"], "open.yml", [{ ...scope, repository: "other" }]),
+      index.targetChoices(["ex:first@1"], "open.yml", [{ ...scope, repository: "other" }])?.targets,
     ).toEqual([]);
+    expect(index.targetChoices([], "open.yml")?.repository).toBe("lab");
     const exact = { ...scope, contracts: [], targets: [{ id: "item.a", unit: "same" }] };
-    expect(index.targetChoices([], "open.yml", [exact])).toEqual([{ id: "item.a", unit: "same" }]);
+    for (const repository of ["lab", "other"]) {
+      const explicit = { ...exact, targets: [{ id: "item.a", unit: "same", repository }] };
+      expect(index.targetChoices([], "open.yml", [explicit])?.targets).toEqual(
+        repository === "lab" ? exact.targets : [],
+      );
+    }
+    expect(index.targetChoices([], "open.yml", [exact])?.targets).toEqual(exact.targets);
     expect(
-      index.targetChoices([], "open.yml", [{ ...exact, targets: [{ id: "item.a" }] }]),
+      index.targetChoices([], "open.yml", [{ ...exact, targets: [{ id: "item.a" }] }])?.targets,
     ).toEqual([{ id: "item.a" }]);
-    expect(index.targetChoices([], "open.yml", [{ ...exact, targets: [] }])).toEqual([]);
-    expect(index.targetChoices(["ex:first@1"], "open.yml", [{ ...scope, records: [] }])).toEqual(
-      [],
-    );
+    expect(index.targetChoices([], "open.yml", [{ ...exact, targets: [] }])?.targets).toEqual([]);
+    expect(
+      index.targetChoices(["ex:first@1"], "open.yml", [{ ...scope, records: [] }])?.targets,
+    ).toEqual([]);
   });
 
   it("indexes the identifier at the field that the bound schema declares", async () => {

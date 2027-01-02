@@ -1,5 +1,5 @@
 /** Selects a local unit or an Anagraphe target in the form row that holds the reference. */
-import { readTarget, type Target } from "@anagraphe/read";
+import { normalize, readTarget, sameTarget, type Target } from "@anagraphe/read";
 import type { JSX } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { ChoiceScope } from "../../../../application";
@@ -114,6 +114,10 @@ function AddressControl({
   const state = referenceState(current, local, destination, reading?.ok === true);
   const search = query?.trim().toLowerCase() ?? "";
   const matches = (label: string) => label.toLowerCase().includes(search);
+  const indexed =
+    !open || pending || failed ? null : targetChoices?.(reference?.contracts ?? [], scopes);
+  const external = indexed?.targets ?? [];
+  const repository = indexed?.repository ?? null;
   const collections = reference?.collections;
   // The index resolves the owning collection, even when two records reuse a unit label.
   const admitted = (target: Target): boolean => {
@@ -126,7 +130,7 @@ function AddressControl({
     if (
       scopes.some(
         (scope) =>
-          scope.targets && !scope.targets.some((entry) => labelOf(entry) === labelOf(target)),
+          scope.targets && !scope.targets.some((entry) => sameTarget(entry, target, repository)),
       )
     )
       return false;
@@ -135,20 +139,20 @@ function AddressControl({
     const unit = result?.status === "found" ? result.unit : undefined;
     return !!unit && collections.get(unit.contract)?.includes(unit.collection) === true;
   };
-  const external =
-    !open || pending || failed ? [] : (targetChoices?.(reference?.contracts ?? [], scopes) ?? []);
   const choices = [
-    ...local.map((unit) => ({ value: unit, label: unit, context: "this record" })),
+    ...local.filter(matches).map((unit) => ({ value: unit, label: unit, context: "this record" })),
     ...external
-      .filter((target) => matches(labelOf(target)) && admitted(target))
+      .filter(
+        (target) =>
+          (matches(labelOf(target)) || matches(labelOf(normalize(target, repository)))) &&
+          admitted(target),
+      )
       .map((target) => ({
         value: target,
         label: labelOf(target),
         context: "source record",
       })),
-  ]
-    .filter((choice) => matches(choice.label))
-    .slice(0, 20);
+  ].slice(0, 20);
 
   const pick = (target: string | Target): void => {
     setOutside(null);
@@ -192,22 +196,23 @@ function AddressControl({
               return;
             }
             const typed = parseTargetLabel(query);
-            if (field.mixed && typed && !admitted(typed)) {
+            const exact = typed && external.find((target) => sameTarget(target, typed, repository));
+            if (field.mixed && typed && !admitted(exact ?? typed)) {
               event.preventDefault();
               setOutside("record");
               return;
             }
             const restricted =
               (field.mixed !== undefined && !!reference?.contracts.length) ||
-              checkerScopes.length > 0 ||
-              ((scopes.length > 0 || collections !== undefined) && !typed?.repository);
+              scopes.length > 0 ||
+              (collections !== undefined &&
+                (!typed?.repository || typed.repository === repository));
             if (
               typed !== null &&
               restricted &&
               (field.mixed || requiresChoices || query.includes("#"))
             ) {
               event.preventDefault();
-              const exact = external.find((target) => labelOf(target) === labelOf(typed));
               if (!exact) setOutside("record");
               else if (!admitted(exact)) setOutside(requiresChoices ? "record" : "unit");
               else pick(exact);
@@ -216,9 +221,9 @@ function AddressControl({
               const [only] = choices;
               if (only !== undefined) pick(only.value);
             } else if (typed !== null && !restricted) {
-              // A record of another repository is absent from the choices, so its label is typed.
+              // Unrestricted fields also admit addresses outside the vault's index.
               event.preventDefault();
-              pick(typed);
+              pick(exact ?? typed);
             }
           }
         }}

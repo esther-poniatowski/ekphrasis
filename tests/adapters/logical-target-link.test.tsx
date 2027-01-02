@@ -5,6 +5,7 @@ import { afterEach, expect, it } from "vitest";
 import { parse } from "yaml";
 import { CustomCheckerService, type TargetLookup } from "../../src/application";
 import { MemoryFileSource } from "../support/fixture-vault";
+import { parseTargetLabel } from "../../src/adapters/obsidian/ui/controls/target-text";
 import { renderForm } from "../support/rendered-form";
 
 const SCHEMA = [
@@ -94,8 +95,9 @@ function show(
     () => null,
     lookup,
     undefined,
-    (contracts, scopes) =>
-      [
+    (contracts, scopes) => ({
+      repository: "lab",
+      targets: [
         { contract: "example:thread@1", id: "call", unit: "result" },
         { contract: "example:thread@1", id: "other", unit: "result" },
         { contract: "example:report@1", id: "report", unit: "result" },
@@ -108,6 +110,7 @@ function show(
             ),
         )
         .map(({ id, unit }) => ({ id, unit })),
+    }),
   );
 }
 
@@ -131,10 +134,12 @@ it.each(["call", "other", ""])(
     if (id) expect(field.getByRole("button", { name: id + "#result" })).toBeTruthy();
     else expect(field.queryByRole("button", { name: "other#result" })).toBeNull();
     expect(field.getByRole("button", { name: "report#result" })).toBeTruthy();
-    fireEvent.input(input, { target: { value: excluded + "#result" } });
-    fireEvent.keyDown(input, { key: "Enter" });
-    expect(session.text).toBe(text);
-    expect(field.getByRole("status").textContent).toContain("outside");
+    for (const value of [excluded + "#result", "foreign / call#result"]) {
+      fireEvent.input(input, { target: { value } });
+      fireEvent.keyDown(input, { key: "Enter" });
+      expect(session.text).toBe(text);
+      expect(field.getByRole("status").textContent).toContain("outside");
+    }
   },
 );
 
@@ -182,7 +187,12 @@ it("renders an array of record addresses as individual selectors", async () => {
   expect(field.queryByRole("table")).toBeNull();
 });
 
-it("reads an exact scope on focus for a nullable target and rejects a different unit", async () => {
+it.each([
+  ["call#result", "call#result"],
+  ["lab / call#result", "call#result"],
+  ["call#result", "lab / call#result"],
+  ["lab / call#result", "lab / call#result"],
+])("matches the permitted address %s when selecting %s", async (allowed, typed) => {
   const schema = SCHEMA.replace(
     "    $ref: '" + TARGET_REFERENCE + "'\n    required: [id, unit]",
     "    anyOf: [{type: 'null'}, {$ref: '" +
@@ -204,7 +214,7 @@ it("reads an exact scope on focus for a nullable target and rejects a different 
             choice_scope: {
               contracts: [],
               records: ["call"],
-              targets: [{ id: "call", unit: "result" }],
+              targets: [parseTargetLabel(allowed)!],
             },
           },
         ]);
@@ -221,10 +231,20 @@ it("reads an exact scope on focus for a nullable target and rejects a different 
   fireEvent.focus(input);
   await field.findByRole("button", { name: "call#result" });
   expect(field.queryByRole("button", { name: "other#result" })).toBeNull();
-  fireEvent.input(input, { target: { value: "call#excluded" } });
+  for (const value of ["other / call#result", "call#excluded"]) {
+    fireEvent.input(input, { target: { value } });
+    expect(field.queryByRole("button", { name: "call#result" })).toBeNull();
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(session.text).toBe(text);
+    expect(field.getByRole("status").textContent).toContain("outside");
+  }
+  fireEvent.input(input, { target: { value: typed } });
+  expect(field.getByRole("button", { name: "call#result" })).toBeTruthy();
   fireEvent.keyDown(input, { key: "Enter" });
-  expect(session.text).toBe(text);
-  expect(field.getByRole("status").textContent).toContain("outside");
+  const saved: unknown = parse(session.text);
+  expect(saved).toMatchObject({ selection: { id: "call", unit: "result" } });
+  expect(session.text).not.toContain("repository:");
+  expect(field.getByRole("link", { name: "Open · unit result in call" })).toBeTruthy();
 });
 
 it("keeps a restricted selector closed when its checker is missing", async () => {

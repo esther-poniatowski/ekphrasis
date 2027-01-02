@@ -31,6 +31,7 @@ import {
   admits,
   IDENTIFIER_KEY,
   RepositoryIndex,
+  sameTarget,
   UNREADABLE_SCHEMA,
   valuesAt,
   type KeyPath,
@@ -77,6 +78,7 @@ import type {
   FileSource,
   RecordIdentifiers,
   SchemaLoader,
+  TargetChoices,
   TargetDestination,
 } from "./protocols";
 import {
@@ -221,7 +223,7 @@ export class RecordIndexService implements RecordIdentifiers {
     contracts: readonly string[],
     from: string,
     scopes: readonly ChoiceScope[] = [],
-  ): readonly Target[] | null {
+  ): ReturnType<TargetChoices> {
     if (!this.ready) return null;
     this.targetChoicesRead = true;
     const choices: Target[] = [];
@@ -243,23 +245,19 @@ export class RecordIndexService implements RecordIdentifiers {
         continue;
       if (this.index.pathsOf(id).length !== 1) continue;
       const limits = scopes.filter((scope) => scope.targets !== undefined);
-      const allowed = (unit?: string) =>
+      const allowed = (candidate: Target) =>
         limits.every((scope) =>
-          scope.targets?.some(
-            (target) =>
-              target.id === id &&
-              target.unit === unit &&
-              (target.repository === undefined ||
-                target.repository === this.configuration.repository),
+          scope.targets?.some((target) =>
+            sameTarget(target, candidate, this.configuration.repository),
           ),
         );
-      if (limits.length && allowed()) choices.push({ id });
+      if (limits.length && allowed({ id })) choices.push({ id });
       const counts = new Map<string, number>();
       for (const unit of record.units) counts.set(unit, (counts.get(unit) ?? 0) + 1);
       for (const [unit, count] of counts)
-        if (count === 1 && allowed(unit)) choices.push({ id, unit });
+        if (count === 1 && allowed({ id, unit })) choices.push({ id, unit });
     }
-    return choices;
+    return { repository: this.configuration.repository, targets: choices };
   }
 
   identifierOf(path: string): string | null {

@@ -84,13 +84,16 @@ function open(text: string) {
     () => null,
     () => null,
     undefined,
-    (contracts) => [
-      { id: "system", unit: "pop" },
-      { id: "system", unit: "res" },
-      { id: "system" },
-      { id: "system", unit: "pop", repository: "remote" },
-      ...(contracts.includes("example:system@1") ? [] : [{ id: "other", unit: "result" }]),
-    ],
+    (contracts) => ({
+      repository: "lab",
+      targets: [
+        { id: "system", unit: "pop" },
+        { id: "system", unit: "res" },
+        { id: "system" },
+        { id: "system", unit: "pop", repository: "remote" },
+        ...(contracts.includes("example:system@1") ? [] : [{ id: "other", unit: "result" }]),
+      ],
+    }),
   );
 }
 
@@ -172,6 +175,17 @@ it("refuses a typed address outside the admitted components or contracts", async
     fireEvent.keyDown(input, { key: "Enter" });
     expect(session.text).toBe(text);
   }
+});
+
+it("saves the local address without a repository when the schema forbids the key", async () => {
+  const { container, session } = await open("symbols: [pop]\n");
+  const field = row(container, "symbols[0]");
+  fireEvent.click(field.getByRole("button", { name: "Address" }));
+  const input = field.getByRole("textbox");
+  fireEvent.focus(input);
+  fireEvent.input(input, { target: { value: "lab / system#pop" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(parse(session.text)).toEqual({ symbols: [{ id: "system", unit: "pop" }] });
 });
 
 it("checks the string branch with its own control rules", async () => {
