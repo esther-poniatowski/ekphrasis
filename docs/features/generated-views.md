@@ -7,21 +7,21 @@ aliases:
 ---
 # Generated views
 
-The primary-view route enables a researcher to open the generated YAML view for an explicit completion target. For this route, the project defines the target vocabulary and the target-to-view rule. The project also generates the view content. Then, Ekphrasis passes the target to the configured command. Finally, Ekphrasis opens the returned file. ^primary-view-route
+Through the primary-view route, a researcher can open the generated YAML view for an explicit completion target. For this route, the target vocabulary and the target-to-view rule must be defined by the project, which also generates the view content. Then, the target is passed by Ekphrasis to the configured command. Finally, the returned file is opened. ^primary-view-route
 
 ## Configuration
 
-The setting *Primary-view command* holds command arguments in a JSON array. When the command runs, two placeholders receive values:
+The command arguments must be entered in the setting *Primary-view command*, as a JSON array. When the command runs, two placeholders are replaced with values:
 
-- `{vault}` receives the absolute path of the vault root;
-- `{target}` receives the completion target entered by the researcher.
+- `{vault}`: the absolute path of the vault root;
+- `{target}`: the completion target entered by the researcher.
 
-The command must print one JSON object on standard output. The object's `path` field must name an existing `.yml` or `.yaml` file inside the vault. Ekphrasis rejects an invalid result. Ekphrasis also rejects a non-YAML file or a path outside the vault. However, the producer may add other output fields.
+The command must print one JSON object on standard output. The object's `path` field must name an existing `.yml` or `.yaml` file inside the vault. An invalid result is rejected, as are a non-YAML file and a path outside the vault. However, other output fields may be added by the producer.
 
 ## Interaction
 
-The command *Open primary view* asks for the completion target. Ekphrasis substitutes the target and vault path into each configured argument, without a shell. After the producer exits successfully, Ekphrasis opens the reported file in the form view. After a command failure, Ekphrasis keeps the current view unchanged. The failure reason appears in a notice.
+The completion target is requested by the command *Open primary view*. The target and the vault path are substituted into each configured argument, without a shell. After the producer exits successfully, the reported file opens in the form view. After a command failure, the current view stays unchanged, and the failure reason appears in a notice.
 
-The generated YAML file remains the only source of the displayed view. Accordingly, Ekphrasis does not retain the target as view state. Ekphrasis also does not infer a target from authored records or map a target to a filename.
+The generated YAML file remains the only source of the displayed view. Accordingly, the target is not retained as view state. Moreover, no target is inferred from authored records or mapped to a filename by Ekphrasis.
 
-Because the command invokes the configured Python interpreter, the command runs only in the desktop app. By contrast, a generated view already present in the vault remains available on mobile.
+Since the configured Python interpreter is invoked by the command, a view can be requested in the desktop app only. By contrast, a generated view already present in the vault remains available on mobile.

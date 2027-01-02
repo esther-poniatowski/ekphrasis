@@ -7,7 +7,7 @@ aliases:
 ---
 # Tags
 
-The tags of YAML instances join a hierarchical tree of tags, which a side panel displays and searches, as the [requirement on tags](../requirements.md#^tags) demands. The tree serves YAML instances as the tag pane of Obsidian serves notes.
+The tags of YAML instances join a hierarchical tree of tags, displayed and searched in a side panel, as the [requirement on tags](../requirements.md#^tags) demands. The tree serves YAML instances as the tag pane of Obsidian serves notes.
 
 ## Tags of an instance
 
@@ -20,8 +20,8 @@ A tag holding a slash, such as `project/ekphrasis`, nests under its parent tag, 
 
 ## Tag tree
 
-A side panel displays every tag of the vault in one tree, each with the number of files carrying it. The tree joins the tags of the instances and the tags of the notes, since both belong to one vocabulary. A click on a tag lists those files, and a click on a file opens it, in the form view for an instance.
+Every tag of the vault is displayed in one tree by a side panel, with the number of files carrying the tag. The tags of the instances and the tags of the notes are joined in this tree, since both belong to one vocabulary. A click on a tag lists those files, and a click on a file opens it, in the form view for an instance.
 
 ## Search
 
-A search field at the top of the panel browses the tags. Its syntax is the part of the search syntax of Obsidian that concerns tags: tags separated by a space must all be carried, `-#tag` excludes a tag, `OR` admits either of two terms, and parentheses group terms. For instance, `#project/ekphrasis -#draft` designates the files carrying the tag `project/ekphrasis` and not the tag `draft`.
+The tags are browsed through a search field at the top of the panel. Its syntax is the part of the search syntax of Obsidian that concerns tags: tags separated by a space must all be carried, a tag is excluded by `-#tag`, either of two terms is admitted by `OR`, and terms are grouped by parentheses. For instance, the query `#project/ekphrasis -#draft` designates the files carrying the tag `project/ekphrasis` and not the tag `draft`.

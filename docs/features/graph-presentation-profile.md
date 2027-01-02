@@ -7,7 +7,7 @@ aliases:
 ---
 # Graph presentation profile
 
-A producer of a generated graph embeds once a presentation profile, which states how Ekphrasis draws its categories, its kinds of node and its kinds of edge. Ekphrasis owns the recipes of the rendering, so it publishes the profile as the JSON Schema [graph-presentation.schema.json](../../specs/schemas/graph-presentation.schema.json), under the absolute `$id` `https://github.com/esther-poniatowski/ekphrasis/specs/schemas/graph-presentation.schema.json`. A producer refers to that schema by its `$id`, and receives it through the registry of Ekphrasis, which lists it as a resource.
+The drawing of the categories, the kinds of node and the kinds of edge of a generated graph is stated by a presentation profile, embedded once in the graph by its producer. The recipes of the rendering are owned by Ekphrasis, so the profile is published by Ekphrasis as the JSON Schema [graph-presentation.schema.json](../../specs/schemas/graph-presentation.schema.json), under the absolute `$id` `https://github.com/esther-poniatowski/ekphrasis/specs/schemas/graph-presentation.schema.json`. A producer refers to that schema by its `$id`, and receives it through the registry of Ekphrasis, where it is listed as a resource.
 
 A profile holds:
 
@@ -17,4 +17,4 @@ A profile holds:
 - `node_kinds`: each kind of node with its `category`, `title`, `icon`, `marker` and `style`;
 - `edge_kinds`: each kind of edge with its `title`, `layer` and `style`, and the recipes `arrow` (`arrow`, `diamond`, `circle` or `none`, `arrow` by default) and `caption` (`show` or `hide`, `show` by default).
 
-A vault changes these recipes for one profile through the setting *Graph presentation overrides*, without changing the generated files.
+In a vault, these recipes can be changed for one profile through the setting *Graph presentation overrides*, without changing the generated files.

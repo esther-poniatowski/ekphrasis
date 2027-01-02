@@ -14,7 +14,7 @@ A field path designates one node of an instance, starting from the root of the d
 - the [custom checkers](custom-checkers.md), to locate the issues that they return;
 - the [outline](outline.md), to move the form to a field.
 
-Anagraphe owns the grammar of field paths, which its [ADR 0008](https://github.com/esther-poniatowski/anagraphe/blob/main/docs/adr/0008-field-paths.md) fixes. Ekphrasis parses and prints every field path through the read package `@anagraphe/read`, and holds no parser of its own.
+The grammar of field paths is owned by Anagraphe, and fixed by its [ADR 0008](https://github.com/esther-poniatowski/anagraphe/blob/main/docs/adr/0008-field-paths.md). Every field path is parsed and printed through the read package `@anagraphe/read`, so Ekphrasis holds no parser of its own.
 
 ## Segments
 
@@ -39,9 +39,9 @@ subject:
       symbol: G
 ```
 
-The parser is strict. A key written without brackets holds no dot, bracket, quote, star, whitespace or control character, and any other key stands between brackets as a JSON string, such as `["a b"]`. A position is `0` or a decimal without a leading zero, so `[01]` is no field path. A text that breaks the grammar is reported with the offset of its first defect.
+The parser is strict. A key written without brackets must hold no dot, bracket, quote, star, whitespace or control character, and any other key must stand between brackets as a JSON string, such as `["a b"]`. A position must be `0` or a decimal without a leading zero, so `[01]` is no field path. A text that breaks the grammar is reported with the offset of its first defect.
 
-A position counts the items before it, so the path of an item changes when an item before it is inserted, removed or moved. The form keys the control of each item by an identifier kept across such edits, whereas each issue and each commit designates its node by the current path.
+A position counts the items before it, so the path of an item changes when an item before it is inserted, removed or moved. In the form, the control of each item is keyed by an identifier kept across such edits, whereas the node of each issue and of each commit is designated by the current path.
 
 ## Wildcards
 

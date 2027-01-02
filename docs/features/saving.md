@@ -7,13 +7,13 @@ aliases:
 ---
 # Saving
 
-Ekphrasis saves every edit of the form into the YAML file, without a submission step, as the [requirement on progressive saving](../requirements.md#^progressive-saving) demands. Validation never blocks saving, so an invalid value is saved as typed. Therefore, an instance can be filled over several sessions, and may remain incomplete or invalid between them.
+Every edit of the form is saved into the YAML file, without a submission step, as the [requirement on progressive saving](../requirements.md#^progressive-saving) demands. Validation never blocks saving, so an invalid value is saved as typed. Therefore, an instance can be filled over several sessions, and may remain incomplete or invalid between them.
 
 ## Commits
 
-A control commits its value when it loses the focus, and when typing pauses for the *commit delay* of the settings, one second by default. A dropdown, a toggle and a checkbox commit at each change. The empty option of a dropdown clears its field. Each commit writes the file at once through the vault of Obsidian, so other plugins and synchronization services observe each commit as an ordinary change of the file. Text typed in a field of kind `number` is written as a number when it reads as a decimal number, and as typed otherwise, such as the placeholder `open`.
+The value of a control is committed when the control loses the focus, and when typing pauses for the *commit delay* of the settings, one second by default. A dropdown, a toggle and a checkbox commit at each change. A field is cleared by the empty option of its dropdown. At each commit, the file is written at once through the vault of Obsidian, so each commit is observed by other plugins and synchronization services as an ordinary change of the file. Text typed in a field of kind `number` is written as a number when it reads as a decimal number, and as typed otherwise, such as the placeholder `open`.
 
-A control holding text keeps the history of its commits. The key `Cmd+Z`, `Ctrl+Z` outside macOS, and the item *Undo* of the menu *Edit* restore the text of the previous commit, or drop the text typed since the last commit, and commit the restored text at once. Therefore, the texts typed between two pauses are undone one after the other. The key `Cmd+Shift+Z`, `Ctrl+Shift+Z` or `Ctrl+Y`, and the item *Redo*, restore the text undone last. The control keeps this history while the file changes only through its own commits, and starts a new one at a change of its value made outside. The history of the browser is not used, since a control loses it whenever its own value is set by the control, as when a pasted line break becomes a space.
+Each control holding text keeps the history of its commits. To restore the text of the previous commit, or to drop the text typed since the last commit, use the key `Cmd+Z`, `Ctrl+Z` outside macOS, or the item *Undo* of the menu *Edit*. The restored text is committed at once. Therefore, the texts typed between two pauses are undone one after the other. To restore the text undone last, use the key `Cmd+Shift+Z`, `Ctrl+Shift+Z` or `Ctrl+Y`, or the item *Redo*. The control keeps this history while the file changes only through its own commits, and starts a new one at a change of its value made outside. The history of the browser is not used, since a control loses it whenever its own value is set by the control, as when a pasted line break becomes a space.
 
 ## Preserved text
 
@@ -28,7 +28,7 @@ The new text is spliced into the source range of the edited node, as the decisio
 
 ## Scalar styles
 
-An edited value keeps its scalar style whenever that style can represent the new value. A field of a single-line kind (`label`, `text`, `markdown-line` or `latex`) never keeps a block style. Its value is written in the style selected from its content: plain, or single-quoted when the value holds a backslash or fails the test for a plain scalar. A quoted style represents one line only, since the YAML writer folds each line break of a quoted scalar into a blank line. A number or a boolean is always written plain. A new string is written at an absent key, into an empty value, or as a new item. A new string takes the quoting style of its siblings when they all share one quoted style that represents it, as the user decided on 2026-10-20. The siblings of a new item are the other items of its sequence. The siblings of the value of a key are the values of that key in the neighbouring mappings. These mappings are the other items of the enclosing sequence, or the other entries of the enclosing mapping. Only a value written by the author counts, so a sibling holding the null value or an unfilled value is left out. For instance, a new row of a table whose names are all double-quoted receives a double-quoted name, even when an empty row lies among them. When the counted siblings share no quoted style, or when every sibling is left out, ekphrasis selects the style from the content of the value:
+An edited value keeps its scalar style whenever that style can represent the new value. A field of a single-line kind (`label`, `text`, `markdown-line` or `latex`) never keeps a block style. Its value is written in the style selected from its content: plain, or single-quoted when the value holds a backslash or fails the test for a plain scalar. A quoted style represents one line only, since the YAML writer folds each line break of a quoted scalar into a blank line. A number or a boolean is always written plain. A new string is written at an absent key, into an empty value, or as a new item. A new string takes the quoting style of its siblings when they all share one quoted style that represents it, as the user decided on 2026-10-20. The siblings of a new item are the other items of its sequence. The siblings of the value of a key are the values of that key in the neighbouring mappings. These mappings are the other items of the enclosing sequence, or the other entries of the enclosing mapping. Only a value written by the author counts, so a sibling holding the null value or an unfilled value is left out. For instance, a new row of a table whose names are all double-quoted receives a double-quoted name, even when an empty row lies among them. When the counted siblings share no quoted style, or when every sibling is left out, the style is selected from the content of the value:
 
 | Content of the value | Scalar style |
 | --- | --- |
@@ -57,17 +57,17 @@ Rich content frequently holds seven constructions misread in a plain scalar, sin
 
 Clearing an optional field removes its key. Each comment stays on its own line at the column of the key. If null counts as unfilled, clearing the sole key leaves that key with an empty value. ^cleared-values
 
-Clearing a required field writes the first scalar in `x-unfilled`. If the list has no scalar, the [contract policy](schemas.md#^unfilled-values) determines the result. By default, the key stays with an empty value. When null counts as an answer, the form removes the key. The action *Set null* writes `null`.
+Clearing a required field writes the first scalar in `x-unfilled`. If the list has no scalar, the [contract policy](schemas.md#^unfilled-values) determines the result. By default, the key stays with an empty value. When null counts as an answer, the key is removed. To write `null`, use the action *Set null*.
 
-A cleared sequence item keeps its position and takes the same placeholder as a required field. Without a placeholder, the form refuses the clear. The action *Remove* deletes the item as a [structural edit](#^structural-edits).
+A cleared sequence item keeps its position and takes the same placeholder as a required field. Without a placeholder, the clear is refused. To delete the item, use the action *Remove*, which is a [structural edit](#^structural-edits).
 
 ## Removed fields
 
-*Remove* deletes an optional key and its entire value. Each comment stays on a separate line at the column of the key. Required fields offer no *Remove* button. ^removed-fields
+An optional key and its entire value are deleted by the action *Remove*. Each comment stays on a separate line at the column of the key. Required fields offer no *Remove* button. ^removed-fields
 
-An empty flow mapping takes the form `{}`. By default, *Remove* leaves a nested block mapping with an empty value. Its next field takes block form. When [null counts as an answer](schemas.md#^unfilled-values), *Remove* leaves `{}`.
+An empty flow mapping takes the form `{}`. By default, a nested block mapping is left with an empty value by the action *Remove*. Its next field takes block form. When [null counts as an answer](schemas.md#^unfilled-values), the value left is `{}`.
 
-The form refuses to remove the last key of a block root by default. When null counts as an answer, the form replaces the last key and its single-line scalar with `{}`. Other values trigger a [refused edit](#refused-commits).
+The removal of the last key of a block root is refused by default. When null counts as an answer, the last key and its single-line scalar are replaced with `{}`. Other values trigger a [refused edit](#refused-commits).
 
 ## Collections
 
@@ -92,16 +92,16 @@ The new value takes block form when it has no sibling or when any sibling uses b
 
 ### Block collections
 
-Four rules write the entries of a block collection:
+The entries of a block collection follow four rules:
 
 - an inserted item starts with the indicator `-` at the column of the indicators of its siblings. An item holding a mapping writes its first key after the indicator, and its other keys aligned under the first;
 - an inserted key takes the column of its siblings, and a nested collection is indented two spaces further. An empty nested collection is written `{}` or `[]`;
 - a removed item or entry takes its lines with it. Each comment on those lines stays, on a line of its own at the column of the removed entry, as for a [cleared value](#^cleared-values);
-- Removing the only entry leaves `[]` or `{}` after the key and before any comment. A block collection needs at least one entry. A switch of alternative leaves an empty value by default. The user chose this rule on 2026-10-20. The next key takes block form after the switch. A contract that uses null as an answer leaves `{}` instead. The last key of a sequence item and its single-line scalar become `{}` after `-`.
+- the removal of the only entry leaves `[]` or `{}` after the key and before any comment. A block collection needs at least one entry. A switch of alternative leaves an empty value by default. The user chose this rule on 2026-10-20. The next key takes block form after the switch. A contract that uses null as an answer leaves `{}` instead. The last key of a sequence item and its single-line scalar become `{}` after `-`.
 
 ### Flow collections
 
-Four rules write the entries of a flow collection:
+The entries of a flow collection follow four rules:
 
 - an inserted entry follows the comma after its preceding sibling, or precedes the first entry with a comma of its own. When each entry of the collection starts a line, as in the multi-line mappings of geonexus, the new entry takes a line of its own at the column of its siblings. Otherwise, the entry joins the line of its neighbour, so `[pop, t]` becomes `[pop, t, x]`. In both layouts, a trailing comma after the last entry follows the new last entry;
 - a removed entry takes one separating comma with it: the comma after it, or the comma before it for the last entry. The removal of the only entry leaves `[]` or `{}`;
@@ -134,4 +134,4 @@ A refused commit leaves the file unchanged. Its reason is displayed below its fi
 
 ## Changes from outside
 
-When the file changes outside the form view, for instance through the source view, a git checkout or another editor, the form view parses the file again and displays the new values. The focused control keeps its uncommitted text, and commits it to the same field path in the new text. While the text fails to parse, the form view keeps displaying the last form that parsed, under a notice giving the position of the error. The commits made meanwhile wait, and apply in their order once the text parses again. Commits made while a new text loads wait in the same way. Therefore, no commit can apply to a text already replaced by a change from outside.
+When the file changes outside the form view, for instance through the source view, a git checkout or another editor, the file is parsed again, and the new values are displayed in the form view. The focused control keeps its uncommitted text, and commits it to the same field path in the new text. While the text fails to parse, the last form that parsed stays displayed, under a notice giving the position of the error. The commits made meanwhile wait, and apply in their order once the text parses again. Commits made while a new text loads wait in the same way. Therefore, no commit can apply to a text already replaced by a change from outside.

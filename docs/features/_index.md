@@ -17,7 +17,7 @@ Specifies each feature of ekphrasis by the syntax accepted in a schema or an ins
 - [Field kinds](field-kinds.md): matches each field with the control through which it is filled
 - [Field paths](field-paths.md): fixes how a rule, an issue or a checker designates a field of an instance
 - [Instance creation](instance-creation.md): predicts the new instance written from a schema
-- [Generated views](generated-views.md): opens the producer-selected view for an explicit completion target
+- [Generated views](generated-views.md): fixes how the view of a completion target, selected by a producer, is opened
 - [Form view](form-view.md): fixes how an instance is filled through its form
 - [Outline](outline.md): fixes how an author moves through a long instance and finds its remaining issues
 - [Links](links.md): fixes how a value or a note links to a field of an instance, and how the links of a value resolve
@@ -30,4 +30,4 @@ Specifies each feature of ekphrasis by the syntax accepted in a schema or an ins
 - [Setup diagnostic](setup-diagnostic.md): locates the broken dependency that keeps forms, saving or custom checks from working, with the action that repairs it
 - [Schema editor](schema-editor.md): fixes how schemas and their versions are created and modified through a form
 - [Configuration](configuration.md): fixes the file that configures Ekphrasis in a repository, and its projection onto the settings of the plugin
-- [Graph presentation profile](graph-presentation-profile.md): fixes the profile through which a producer of graphs states how Ekphrasis draws them
+- [Graph presentation profile](graph-presentation-profile.md): fixes the profile through which a producer of graphs states how they are drawn
