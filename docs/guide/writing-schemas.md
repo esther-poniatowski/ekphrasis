@@ -7,7 +7,7 @@ aliases:
 ---
 # Writing a schema
 
-Ekphrasis must already be installed in the vault, following the [installation steps](installation.md). Until the [schema editor](../features/schema-editor.md) is available, a schema must be written as a file in JSON or in YAML. The schema built in this guide declares a notation entry, with one field of each common kind.
+Ekphrasis must already be installed in the vault, following the [installation steps](installation.md). Until the [schema editor](../features/schema-editor.md) is available, a schema must be written as a file in JSON or in YAML. The schema built in this guide declares a notation entry, with fields of four kinds.
 
 ## Declaring the fields
 
@@ -42,7 +42,7 @@ To open records as forms, the author must bind each record by one of three route
 
 - a top-level field of the binding key, `_schema` unless the setting *Binding key* names another, resolved through the schema registry configured in Ekphrasis;
 - a path rule in the settings of the plugin, such as the pattern `notation/*.yaml` assigned to the schema `schemas/notation.schema.yaml`;
-- a modeline at the top of each record, `# yaml-language-server: $schema=../schemas/notation.schema.yaml`, written by the command *Create instance* when no path rule binds the new file.
+- a modeline at the top of each record, `# yaml-language-server: $schema=../schemas/notation.schema.yaml`, which the author must write by hand.
 
 For the first route, the concrete schema must require the field `_schema` and fix its logical identifier:
 

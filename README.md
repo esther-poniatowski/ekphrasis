@@ -25,9 +25,9 @@ The motivation and the approach of the plugin are developed in the [project over
 - [ ] **Form initialization**: a command creates a new YAML file from a schema, with default values filled and required choices left unfilled, as specified for [instance creation](docs/features/instance-creation.md).
 - [ ] **Form view**: each field is filled in place, with its instructions and examples on demand and collapsible groups, in the [form view](docs/features/form-view.md).
 - [ ] **Field kinds**: labels, choices, dates, durations, references to the entries of other records, Markdown lines and paragraphs, LaTeX formulas, lists, tables, trees and directed graphs each receive a control of their own, listed under [field kinds](docs/features/field-kinds.md).
-- [ ] **Outline**: the structure of the instance is displayed in a side panel, where any field can be reached and the fields with issues are marked, as specified for the [outline](docs/features/outline.md).
+- [x] **Outline**: the structure of the instance is displayed in a side panel, where any field can be reached and the fields with issues are marked, as specified for the [outline](docs/features/outline.md).
 - [ ] **Validation**: each field, the whole instance, relations between fields and conditions on other fields are checked by rules declared in the schema, as specified for [validation](docs/features/validation.md).
-- [x] **Custom checkers**: rules implemented in Python are registered in the plugin and invoked from schemas, as [custom checkers](docs/features/custom-checkers.md).
+- [ ] **Custom checkers**: rules implemented in Python are registered in the plugin and invoked from schemas, as [custom checkers](docs/features/custom-checkers.md).
 - [ ] **Progressive saving**: each edit is saved without a submission step, and changes only the edited value, as specified for [saving](docs/features/saving.md).
 - [ ] **Schema editor**: schemas and their versions are created and modified through a form, in the [schema editor](docs/features/schema-editor.md).
 
@@ -37,7 +37,7 @@ A feature is checked once every step labelled with that feature is checked in th
 
 ## Quick start
 
-To fill a record, the record type must be declared by a schema. The new record can then be created by the command *Create instance*. The syntax below belongs to features still open in the [roadmap](TODO.md).
+To fill a record, the record type must be declared by a schema, and this schema must be registered in the configured registry. The new record can then be created by the command *Create instance*. The syntax below belongs to features still open in the [roadmap](TODO.md).
 
 A versioned glossary-term contract with three content fields is declared in the schema `schemas/term.schema.yaml`:
 
@@ -137,4 +137,4 @@ Three formats owned by other tools of the same author are read through the TypeS
 
 ## License
 
-This project is licensed under the terms of the [GNU General Public License v3.0](LICENSE).
+This project is licensed under the terms of the [GNU General Public License v3.0](LICENSE) or later.

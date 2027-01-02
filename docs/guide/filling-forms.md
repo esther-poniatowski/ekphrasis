@@ -50,4 +50,4 @@ Run the command *Open primary view*, enter the completion target, and select *Ge
 
 ## Editing the YAML text
 
-Two edits are possible in the YAML text only: a key absent from the schema, and a comment. To switch to the YAML text of the file, and back to the form, run the command *Toggle form and source view*.
+Some edits are possible in the YAML text only, such as an edit of a key absent from the schema, of a comment, of a locked value or of the order of the keys. To switch to the YAML text of the file, and back to the form, run the command *Toggle form and source view*.
