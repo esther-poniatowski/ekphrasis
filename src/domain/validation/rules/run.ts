@@ -148,11 +148,12 @@ export function checkRules(
         }
       }
     }
-    const implicit = IMPLICIT_RULES[field.kind];
+    const kind = "mixed" in field && field.mixed ? field.mixed.textKind : field.kind;
+    const implicit = IMPLICIT_RULES[kind];
     const value = data.at(field.path);
     const filledText = typeof value === "string" && data.isFilled(field.path);
     if (implicit !== undefined && filledText && implicit.rejects.test(value)) {
-      issues.push(issue(field.path, field.kind, implicit.message));
+      issues.push(issue(field.path, kind, implicit.message));
     }
     const reference = "reference" in field ? field.reference : null;
     // The entries are read from other records through the host, which may not hold them yet.

@@ -29,6 +29,7 @@ import {
   isMappingKind,
   isScalarKind,
   isTreeRole,
+  mixedTargetBranches,
   resolveKind,
   targetReferenceBranches,
   type FieldKind,
@@ -234,11 +235,14 @@ class FormModelBuilder {
 
   private scalarField(site: FieldSite, kind: ScalarKind): ScalarField {
     const node = site.node;
+    const mixed = site.schema && mixedTargetBranches(site.schema);
     const branches =
       kind === "target-reference" && site.schema ? targetReferenceBranches(site.schema) : null;
     const external =
-      branches?.target ??
-      (kind === "target-reference" && site.schema?.isLogicalTarget ? site.schema : null);
+      mixed && site.schema
+        ? SchemaView.conjoin([site.schema, mixed.target])
+        : (branches?.target ??
+          (kind === "target-reference" && site.schema?.isLogicalTarget ? site.schema : null));
     const target = node?.kind === "mapping" ? readTarget(instanceValue(node)) : null;
     const scalar =
       node === null ||
@@ -265,7 +269,7 @@ class FormModelBuilder {
         message: "Invalid x-unit-choices declaration.",
       });
     }
-    const base = this.base(site, scalar);
+    const base = this.base(mixed ? { ...site, schema: external } : site, scalar);
     const contracts = external ? this.targetContracts(external) : [];
     const collections = external?.targetCollections;
     const allowed =
@@ -296,6 +300,19 @@ class FormModelBuilder {
       value,
       options: options.filter((option) => !this.unfilled.has(option.value)),
       ...(unitChoices ? { unitChoices } : {}),
+      ...(mixed && external
+        ? {
+            mixed: {
+              textKind: mixed.textKind,
+              requireUnit: external.required.has("unit"),
+              allowRepository:
+                !external.excludesKey("repository") &&
+                !external
+                  .properties()
+                  .some(({ key, schema }) => key === "repository" && schema.rejectsAll),
+            },
+          }
+        : {}),
       align: kind === "latex" && site.schema?.declaredAlign === "left" ? "left" : "center",
       reference: site.schema === null ? null : referenceOf(site.schema),
       ...(local == null && external === null
@@ -330,16 +347,15 @@ class FormModelBuilder {
         if (site.path.length === 0 && key === this.bindingKey) return [];
         if (property.rejectsAll) return [];
         const entry = byKey.get(key);
-        return [
-          this.field({
-            ...this.childSite(site, key),
-            label: propertyLabel(key, property.title),
-            schema: property,
-            node: entry?.value ?? null,
-            required: requiredKeys.has(key),
-            lock: entry?.lock ?? site.lock,
-          }),
-        ];
+        const field = this.field({
+          ...this.childSite(site, key),
+          label: propertyLabel(key, property.title),
+          schema: property,
+          node: entry?.value ?? null,
+          required: requiredKeys.has(key),
+          lock: entry?.lock ?? site.lock,
+        });
+        return [schema?.excludesKey(key) ? { ...field, excludedKey: true } : field];
       });
     const children = declaredFields(declared, required);
     const declaredKeys = new Set(

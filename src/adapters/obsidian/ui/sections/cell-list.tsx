@@ -11,15 +11,23 @@
  * token, and the token carries the mark of the issues of its item. While the control is closed,
  * the issues of the list and of its items display below the summary.
  */
+import { readTarget } from "@anagraphe/read";
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
-import { isScalarKind, type Field, type ScalarField, type SequenceField } from "../../../../domain";
+import {
+  instanceValue,
+  isScalarKind,
+  type Field,
+  type ScalarField,
+  type SequenceField,
+} from "../../../../domain";
 import {
   displayedValue,
   formatScalar,
   optionLabel,
   UNFILLED_MARK,
 } from "../controls/scalar-format";
+import { labelOf } from "../controls/target-text";
 import { DisabledNote, useDisabling } from "../disabled-note";
 import { FieldView } from "../field-view";
 import { useFormContext } from "../form-context";
@@ -97,6 +105,10 @@ function itemText(item: Field): string {
   if (item.mismatch !== null) return item.mismatch.trim();
   if (!isScalarKind(item.kind)) return "";
   const scalar = item as ScalarField;
+  if (scalar.mixed && scalar.node?.kind === "mapping") {
+    const target = readTarget(instanceValue(scalar.node));
+    if (target.ok) return labelOf(target.target);
+  }
   const value = displayedValue(scalar);
   if (value === null) return UNFILLED_MARK;
   const option = scalar.options.find((candidate) => candidate.value === value);
