@@ -57,6 +57,8 @@ function renderPanel(
   state: FormState,
   reveal: (path: YamlPath) => void = () => undefined,
   targets: TargetLookup = () => null,
+  renderer = TEXT_RENDERER,
+  help = new HelpState(),
 ): Element {
   const snapshot: SessionSnapshot = {
     state,
@@ -72,9 +74,9 @@ function renderPanel(
       confirmLoss={() => Promise.resolve(false)}
       commitDelay={DEFAULT_SETTINGS.commitDelay}
       folds={new FoldState()}
-      help={new HelpState()}
+      help={help}
       optionalFields={new OptionalFieldState()}
-      renderer={TEXT_RENDERER}
+      renderer={renderer}
       scheduler={IMMEDIATE_SCHEDULER}
       paintIcon={NO_ICONS}
       references={() => null}
@@ -85,6 +87,45 @@ function renderPanel(
     />,
   ).container;
 }
+
+it("renders only the formulas in field names, including table columns and help headings", async () => {
+  const state = await stateOf(
+    "aim: explanation\nrows: [{rate: 1}]\nplain: value\n",
+    `type: object
+properties:
+  aim: {type: string, title: 'epistemic aim $A$', description: the kind of knowledge sought}
+  plain: {type: string, title: 'cost $5 and a literal_key'}
+  rows:
+    type: array
+    title: 'rates $\\lambda$'
+    items:
+      type: object
+      properties:
+        rate: {type: number, title: 'rate $x_i$ at $t$', description: the observed rate}
+`,
+  );
+  const renderer: typeof TEXT_RENDERER = {
+    ...TEXT_RENDERER,
+    render(target, kind, text, display) {
+      target.textContent = kind === "latex" && display === "inline" ? "⟨" + text + "⟩" : text;
+      return () => target.replaceChildren();
+    },
+  };
+  const help = new HelpState();
+  help.setAll(true);
+  const panel = renderPanel(state, undefined, undefined, renderer, help);
+  expect(panel.querySelector('[data-path="aim"] .ekphrasis-field-name')?.textContent).toBe(
+    "epistemic aim ⟨A⟩",
+  );
+  expect(panel.querySelector('[data-path="plain"] .ekphrasis-field-name')?.textContent).toBe(
+    "cost $5 and a literal_key",
+  );
+  expect(panel.querySelector('[data-path="rows"] .ekphrasis-field-name')?.textContent).toBe(
+    "rates ⟨\\lambda⟩",
+  );
+  expect(panel.querySelector("th")?.textContent).toContain("rate ⟨x_i⟩ at ⟨t⟩");
+  expect(panel.querySelector(".ekphrasis-help-title")?.textContent).toBe("rate ⟨x_i⟩ at ⟨t⟩");
+});
 
 it("keeps a named record identifiable while folded", async () => {
   const state = await stateOf(

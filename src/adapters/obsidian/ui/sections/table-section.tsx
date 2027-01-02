@@ -25,7 +25,7 @@ import { LogicalTargetLink } from "../logical-target-link";
 import { useFormContext } from "../form-context";
 import { columnHelpKey } from "../help-state";
 import { fieldMark, IssueList } from "../issue-list";
-import { RenderedValue } from "../rendering/rendered-value";
+import { FieldName, RenderedValue } from "../rendering/rendered-value";
 import { displayedValue, formatScalar, UNFILLED_MARK } from "../controls/scalar-format";
 import { CellList } from "./cell-list";
 import { useDraft } from "./draft";
@@ -210,7 +210,7 @@ function TableFrame({
                   {keyed && <th>Identifier</th>}
                   {columns.map((column) => (
                     <th key={column.key}>
-                      {column.label}
+                      <FieldName label={column.label} />
                       {column.required && (
                         <span class="ekphrasis-required" aria-label="required">
                           *

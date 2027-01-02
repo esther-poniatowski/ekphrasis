@@ -16,6 +16,11 @@ Every notable change to the project is recorded in this changelog. The format fo
   and the plugin calls only the functions that check a log, split the
   name that locates a finding and resolve its locus.
 
+### Fixed
+
+- Field labels, table headings and help headings render inline formulas
+  through the math renderer of Obsidian.
+
 ## [0.19.1] - 2027-01-02
 
 ### Fixed

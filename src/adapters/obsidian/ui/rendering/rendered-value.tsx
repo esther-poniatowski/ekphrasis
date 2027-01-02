@@ -32,15 +32,7 @@ export function RenderedValue({
   display = "block",
   ...attributes
 }: RenderedValueProps): JSX.Element {
-  const ref = useRef<HTMLDivElement>(null);
-  const { renderer, scheduler } = useFormContext();
-  useEffect(() => {
-    const target = ref.current;
-    if (target === null) return;
-    target.textContent = text;
-    const job = (): (() => void) => renderer.render(target, kind, text, display);
-    return immediate ? job() : scheduler.request(target, job);
-  }, [kind, text, display, immediate, renderer, scheduler]);
+  const ref = useRendering<HTMLDivElement>(kind, text, display, immediate);
   return (
     <div
       {...attributes}
@@ -51,4 +43,39 @@ export function RenderedValue({
       data-display={display}
     />
   );
+}
+
+/** Render only the formulas in a schema label. Keep the surrounding text literal. */
+export function FieldName({ label }: { readonly label: string }): JSX.Element {
+  const parts = label.split(/(?<![\\$])\$(?![\s$])((?:\\.|[^\\$\n])+?)(?<!\s)\$(?!\$)/u);
+  return (
+    <>
+      {parts.map((part, index) =>
+        index % 2 === 0 ? part : <InlineFormula key={index} text={part} />,
+      )}
+    </>
+  );
+}
+
+function InlineFormula({ text }: { readonly text: string }): JSX.Element {
+  const ref = useRendering<HTMLSpanElement>("latex", text, "inline", false);
+  return <span ref={ref} />;
+}
+
+function useRendering<T extends HTMLElement>(
+  kind: RenderedKind,
+  text: string,
+  display: RenderDisplay,
+  immediate: boolean,
+) {
+  const ref = useRef<T>(null);
+  const { renderer, scheduler } = useFormContext();
+  useEffect(() => {
+    const target = ref.current;
+    if (target === null) return;
+    target.textContent = text;
+    const job = (): (() => void) => renderer.render(target, kind, text, display);
+    return immediate ? job() : scheduler.request(target, job);
+  }, [kind, text, display, immediate, renderer, scheduler]);
+  return ref;
 }

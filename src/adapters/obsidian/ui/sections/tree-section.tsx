@@ -11,6 +11,7 @@ import type { ControlProps } from "../control-registry";
 import { displayedValue, formatScalar, UNFILLED_MARK } from "../controls/scalar-format";
 import { DisabledNote, forbidsItself, useDisabling } from "../disabled-note";
 import { LockNote, useLockDisclosure } from "../field-label";
+import { FieldName } from "../rendering/rendered-value";
 import { useFormContext } from "../form-context";
 import { fieldMark, IssueList } from "../issue-list";
 import { SectionHeading, useFold } from "./section-heading";
@@ -100,7 +101,9 @@ function TreeItem({
             ? []
             : [
                 <span class="ekphrasis-tree-detail" data-path={detail.id} key={detail.id}>
-                  <span class="ekphrasis-tree-detail-label">{`${detail.label}: `}</span>
+                  <span class="ekphrasis-tree-detail-label">
+                    <FieldName label={detail.label} />:{" "}
+                  </span>
                   {value}
                 </span>,
               ];
