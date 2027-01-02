@@ -253,6 +253,7 @@ The roadmap of ekphrasis lists the steps of each milestone of the [implementatio
 - [x] **Custom checkers**: compare a generated file's stored source state with one producer command, display a current-state context or a stale warning, and reproduce no producer hashing logic. Synthetic rendering, current Gnomon views and the desktop Obsidian protocol pass. (2026-11-11)
 - [x] **Generated views**: accept an explicit completion target, run a configured producer command and open the generated YAML path returned by that producer. The runtime contains no target-to-view mapping or consumer-project path. (2026-11-11)
 - [x] **Generated views**: run the primary-view protocol in desktop Obsidian, including two targets and a refused path outside the vault. (2026-11-11)
+- [ ] **Generated views**: open the generated view in the view of Ekphrasis when another plugin owns the YAML extension. The command *Open primary view* calls `openFile` in `primary-view-modal.ts`, so the plugin that owns the extension opens the file, whereas the command *Create instance* selects the view of Ekphrasis through `setViewState`.
 - [x] **Validation**: combine a finding's pointer and discriminator, display a real Gnomon issue at its nested field, and focus that field from the validation summary. (2026-11-10)
 - [x] **Validation**: group dependent findings under the field whose authored value or presence activates them, preserve the ordinary report, and route both the controlling field and each repair target. Synthetic tests, the current Gnomon corpus and the desktop Obsidian protocol pass. (2026-11-10)
 - [x] **Validation**: present controlling groups before the ordinary report, order dependent and remaining findings as missing, invalid and warning, and preserve checker order within one mark. The adversarial component test, current Gnomon corpus and desktop Obsidian protocol pass. (2026-11-10)
@@ -309,6 +310,7 @@ The review of 2026-12-10 read Ekphrasis at commit `a726506`. The audit of tool b
   - [ ] Correct the header of `config/tools/vitest.config.ts`, since adapter tests and their mock exist.
   - [ ] Correct the warnings and close the open items of `docs/handoff.md`.
 - [ ] **Tooling**: settle the decision records.
+  - [ ] Correct the decision on [schema binding](docs/adr/schema-binding.md): it states that the command *Create instance* writes a modeline when no path rule binds the new path, whereas no code writes a modeline.
   - [ ] Update the decision on [entry references](docs/adr/entry-references.md) for the read package.
   - [ ] Decide the status of the three proposed decisions that shipped code implements.
   - [ ] Reconcile the [implementation plan](docs/architecture/implementation-plan.md) with the built-in check of `x-reference`.
