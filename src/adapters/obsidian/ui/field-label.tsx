@@ -14,6 +14,7 @@ import type { Field, FieldLock } from "../../../domain";
 import { guidanceOf, HelpButton, hasGuidance } from "./field-help";
 import { useFormContext } from "./form-context";
 import { Icon, KIND_ICONS } from "./icon";
+import { FieldName } from "./rendering/rendered-value";
 
 const LOCK_NOTES: Readonly<Record<FieldLock, string>> = {
   alias: "This value comes from an anchor elsewhere in the file; edit it at its anchor.",
@@ -53,7 +54,7 @@ export function FieldLabel({
     <div class="ekphrasis-field-label">
       <Icon icon={KIND_ICONS[field.kind]} paint={paintIcon} class="ekphrasis-field-icon" />
       <span class="ekphrasis-field-name">
-        {field.label}
+        <FieldName label={field.label} />
         {itemName !== null && (
           <span class="ekphrasis-item-name" title={itemName}>
             {` ${itemName}`}

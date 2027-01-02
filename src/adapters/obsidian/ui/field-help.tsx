@@ -9,7 +9,7 @@ import type { JSX } from "preact";
 import type { ChoiceOption, Field, JsonValue } from "../../../domain";
 import { formatScalar, optionLabel } from "./controls/scalar-format";
 import { useFormContext } from "./form-context";
-import { RenderedValue } from "./rendering/rendered-value";
+import { FieldName, RenderedValue } from "./rendering/rendered-value";
 
 /** Instructions and examples of one field, or of one column of a table. */
 export interface Guidance {
@@ -93,7 +93,11 @@ export function FieldHelp({
   const { description, options, examples } = guidance;
   return (
     <div class="ekphrasis-help" data-help={helpKey}>
-      {title !== null && <div class="ekphrasis-help-title">{title}</div>}
+      {title !== null && (
+        <div class="ekphrasis-help-title">
+          <FieldName label={title} />
+        </div>
+      )}
       {description !== null && (
         <RenderedValue kind="markdown" text={description} immediate class="ekphrasis-help-text" />
       )}
