@@ -21,6 +21,13 @@ Every notable change to the project is recorded in this changelog. The format fo
   and the plugin calls only the functions that check a log, split the
   name that locates a finding and resolve its locus.
 
+## [0.19.3] - 2027-01-02
+
+### Fixed
+
+- The selector recognizes a local address with or without the repository
+  name and checks both spellings against the permitted targets.
+
 ## [0.19.2] - 2027-01-02
 
 ### Fixed
