@@ -287,6 +287,8 @@ The review of 2026-12-10 read Ekphrasis at commit `a726506`. The audit of tool b
 - [x] **Tooling**: show a notice for each stored setting that loading replaces or drops, at load and at a change made outside. (2026-12-10)
 - [ ] **Tooling**: report the unknown keys of the stored settings, and check the dropped settings in the setup diagnostic.
 - [ ] **Form view**: raise errors of the `EkphrasisError` hierarchy in `src/domain/form/composition.ts`, in place of plain `Error`.
+- [ ] **Links**: take the parameter `vault` of a link into account when the link is clicked in the value of a form. The parameter is [read from the link](src/domain/links/field-link.ts), then ignored.
+- [ ] **Form view**: provide the action *Remove* for an optional property displayed in a cell of a table.
 - [ ] **Tooling**: break the import cycles, then let the lint check reject a cycle.
   - [ ] Break the cycles between `domain/schema` and `domain/form`, between `domain/form` and `domain/validation`, and between `domain/form` and `domain/links`.
   - [ ] Break the cycles within `application/diagnostic` and within the text controls of the adapters.
@@ -298,6 +300,8 @@ The review of 2026-12-10 read Ekphrasis at commit `a726506`. The audit of tool b
 - [ ] **Form presentation**: define the vocabulary of graph presentation once, in its published schemas, and test that a valid document survives the parsers unchanged.
 - [ ] **Tooling**: read the bounds of the settings from the generated schema module of `packages/configuration`.
 - [ ] **Custom checkers**: start the timeout of a checker call when the runner starts the call, so that a call queued behind a slow one does not stop the runner.
+- [ ] **Custom checkers**: resolve the path of a Python module in `custom_checkers[].module` from the root of the repository. The [projection of the configuration](packages/configuration/src/projection.ts) leaves this path unprefixed, so a configuration in a folder of the vault names a file from the root of the vault.
+- [ ] **Custom checkers**: name the setting *Command timeout* in the advice of the diagnostics. The messages of [the checker checks](src/application/diagnostic/run-checks.ts) name *Checker timeout*, a setting that does not exist.
 - [ ] **Tooling**: open `composition.ts`, `composition-section.tsx` and `logical-target-link.tsx` on a docstring, and generate the API documentation of `@ekphrasis/configuration`.
 - [ ] **YAML instances**: read the configuration folder of the vault from `vault.configDir` in `vault-file-source.ts`.
 - [ ] **Tooling**: make a test run in continuous integration fail when the conformance cases of Anagraphe are absent, and print the count of skipped conformance cases on a local run.
