@@ -15,6 +15,7 @@ import type {
   ChoiceOption,
   GraphRole,
   MappingKind,
+  ReferenceTextKind,
   ScalarKind,
   SequenceKind,
   TreeRole,
@@ -35,6 +36,8 @@ export type FieldLock = "alias" | "merge" | "read-only";
 export interface FieldBase {
   /** Link to a logical target, including an address edited through the inline selector. */
   readonly logicalTarget?: { readonly label: string | null };
+  /** The containing mapping forbids this key even when its value is valid. */
+  readonly excludedKey?: boolean;
   /** Printed field path, unique in the model, which places the issues and the commits. */
   readonly id: string;
   readonly path: YamlPath;
@@ -113,6 +116,12 @@ export interface ScalarField extends FieldBase {
    * a reference is checked against the entries found; the kind `reference` also suggests them.
    */
   readonly reference: EntryReference | null;
+  /** A string and an address share a field, with a separate control for each shape. */
+  readonly mixed?: {
+    readonly textKind: ReferenceTextKind;
+    readonly requireUnit: boolean;
+    readonly allowRepository: boolean;
+  };
   /** Choices from the current record and contracts admitted for external units. */
   readonly targetReference?: {
     readonly local: readonly string[];

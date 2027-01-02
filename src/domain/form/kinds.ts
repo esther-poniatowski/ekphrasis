@@ -57,6 +57,7 @@ export const MAPPING_KINDS = [
 export const SEQUENCE_KINDS = ["choices", "list", "table", "tree", "records"] as const;
 
 export type ScalarKind = (typeof SCALAR_KINDS)[number];
+export type ReferenceTextKind = "text" | "label" | "markdown-line" | "markdown";
 export type MappingKind = (typeof MAPPING_KINDS)[number];
 export type SequenceKind = (typeof SEQUENCE_KINDS)[number];
 export type CollectionKind = MappingKind | SequenceKind;
@@ -195,6 +196,7 @@ export interface KindResolution {
 
 /** Resolves the kind of the field described by `schema`. */
 export function resolveKind(schema: SchemaView): KindResolution {
+  if (mixedTargetBranches(schema)) return { kind: "target-reference", unknownDeclaredKind: null };
   const declared = schema.declaredKind;
   if (declared !== null && isFieldKind(declared)) {
     return { kind: declaredKind(schema, declared), unknownDeclaredKind: null };
@@ -273,6 +275,36 @@ function mappingKind(schema: SchemaView, depth: number): MappingKind {
   if (rows === "table") return "keyed-table";
   if (rows === "records") return "keyed-records";
   return "group";
+}
+
+/** A string and a logical target have disjoint shapes. Graph links have their own renderer. */
+export function mixedTargetBranches(schema: SchemaView): {
+  readonly textKind: ReferenceTextKind;
+  readonly target: SchemaView;
+} | null {
+  if (schema.declaredGraphRole !== null) return null;
+  const branches = schema.alternatives("anyOf");
+  if (branches.length !== 2) return null;
+  const text = branches.find(
+    (branch) =>
+      branch.types.includes("string") &&
+      branch.types.every((type) => type === "string" || type === "null"),
+  );
+  const target = branches.find(
+    (branch) =>
+      branch.isLogicalTarget && branch.types.join() === "object" && branch.required.has("id"),
+  );
+  if (!text || !target) return null;
+  const textKind = text.declaredKind ?? schema.declaredKind ?? "text";
+  if (
+    textKind === "text" ||
+    textKind === "label" ||
+    textKind === "markdown-line" ||
+    textKind === "markdown"
+  ) {
+    return { textKind, target };
+  }
+  return null;
 }
 
 /** A local unit label and a logical target share one selector when declared as a union. */

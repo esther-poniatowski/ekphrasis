@@ -58,6 +58,14 @@ Only the records bound through their field `_schema` hold entries, and every rec
 
 The input suggests the identifiers of the entries found, filtered by the typed text, and still admits any text. [Validation](validation.md) reports a value naming no entry. The suggestions and the check read the same index as the [links by identifier](links.md), so neither acts before that index has read the vault: the open forms are refreshed once it has. A later change of the entries of a reference, such as a stream added to the catalog, also refreshes the open forms. A malformed keyword is reported as a [schema defect](form-view.md), and the kind of its field is derived from the other keywords. A field declaring `x-kind` together with `x-reference` keeps its declared control, and its value is still checked. ^reference-kind
 
+### Text or address
+
+A field whose `anyOf` admits a string and an [Anagraphe target](links.md) requiring `id` opens in the mode of its saved value. A string opens in *Text* and a mapping in *Address*. An empty field opens in *Text*.
+
+Choose the other mode to prepare a replacement. The saved value stays until the author commits text or selects an address. Choosing the saved mode again before the first edit restores its control.
+
+The string branch can declare `x-kind` as `text`, `label`, `markdown-line` or `markdown`. The form reads the field declaration when the string branch supplies none. The address selector uses the admitted contracts, the requirement for a unit and the restriction on the repository key.
+
 ## Collection kinds
 
 A collection kind holds several values, each filled through the control of its own kind:

@@ -106,12 +106,13 @@ Two rules of [validation](validation.md) also act on the controls: `required-whe
 
 When a forbidden field still holds a value, the field stays editable, since a disabled control cannot clear its value. Its issue displays below its control, in the colour of its severity. Once its value is cleared, the field is disabled. The standard keywords `if`, `then`, `else` and `dependentRequired` change no displayed control: their conditions are reported as issues only. They do change the selector of absent fields.
 
-The selector *+ Add a field* offers an absent optional field only while the current values let the field hold a value. The selector is computed again after each commit, so a field enters or leaves it as soon as an edit changes the condition. Two declarations exclude a field from the selector: ^conditional-selector
+The selector *+ Add a field* offers an absent optional field only while the current values let the field hold a value. The selector is computed again after each commit, so a field enters or leaves it as soon as an edit changes the condition. Three declarations exclude a field from the selector: ^conditional-selector
 
 - the schema `false`, applied to the field or to a group containing it, such as `findings: false` in a branch `else`, or `additionalProperties: false` in a branch that does not declare the field;
-- a rule `forbidden-when` whose condition holds, for the field or for a group containing it.
+- a rule `forbidden-when` whose condition holds, for the field or for a group containing it;
+- a constraint on the containing mapping that forbids the key by its presence alone. For example, `not: {required: [repository]}` excludes `repository`. Under `not`, an `anyOf` of such constraints excludes each named key separately.
 
-The conditions of the schema are read by the validator, so the selector offers no field that the validator then reports as one that must stay unfilled. A field stays offered when a value could fail another constraint, such as its type, its pattern or a keyword `not`, and when one alternative of a `oneOf` or of an `anyOf` excludes it. An exclusion removes no displayed field: a field holding a value stays editable and removable, with its message, and a revealed draft stays until it is discarded.
+The conditions of the schema are read by the validator, so the selector offers no field that the validator then reports as one that must stay unfilled. A field stays offered when a constraint depends on its value or on a combination of keys. For example, `not: {required: [a, b]}` leaves both keys available. A field also stays offered when only one alternative of a `oneOf` or of an `anyOf` excludes it. An exclusion removes no displayed field: a field holding a value stays editable and removable, with its message, and a revealed draft stays until it is discarded.
 
 ## Locked values
 

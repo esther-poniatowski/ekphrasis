@@ -66,6 +66,11 @@ export class SchemaView {
     return new SchemaView(set, conjuncts, set.compose(conjuncts));
   }
 
+  /** A key prohibited by its presence alone, including through a reference or allOf. */
+  excludesKey(key: string): boolean {
+    return this.composition.layers.some((layer) => requiresKeyAlone(layer.keywords.not, key));
+  }
+
   /** Whether the subschema admits no value: it, or a subschema that it composes, is `false`. */
   get rejectsAll(): boolean {
     return this.composition.rejectsAll;
@@ -495,6 +500,16 @@ export class SchemaView {
   private conjunction(schemas: readonly LocatedSchema[]): SchemaView | null {
     return schemas.length === 0 ? null : SchemaView.of(this.set, schemas);
   }
+}
+
+/** A conjunction of required keys or a condition on a value cannot exclude a key alone. */
+function requiresKeyAlone(rule: JsonValue | undefined, key: string): boolean {
+  if (!isJsonObject(rule) || Object.keys(rule).length !== 1) return false;
+  if (Array.isArray(rule.required)) return rule.required.length === 1 && rule.required[0] === key;
+  return (
+    Array.isArray(rule.anyOf) &&
+    rule.anyOf.some((branch: JsonValue) => requiresKeyAlone(branch, key))
+  );
 }
 
 /** Schema written as an object or `true` under `name` in `layer`; `false` and absence give none. */

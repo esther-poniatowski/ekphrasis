@@ -6,6 +6,11 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ### Added
 
+- Fields that admit a string or an Anagraphe target offer *Text* and
+  *Address*. The saved value stays until the author commits a replacement.
+- *Add a field* hides keys that a mapping forbids by their presence alone.
+  An existing prohibited key remains removable.
+
 - Forms report impossible local rule paths, incompatible field kinds and misplaced
   presentation keywords, and blank or ambiguous labels before an author fills the record.
 

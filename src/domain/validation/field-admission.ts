@@ -3,7 +3,8 @@
  * the current values of the record, so that the form offers no field whose every value would be
  * reported as one that must stay unfilled.
  *
- * The answer is that of the validator, which reads the conditions of the schema: a value is added
+ * The form model identifies keys whose presence alone violates a constraint. For other keys
+ * the validator reads the conditions of the schema: a value is added
  * to a copy of the validated instance, and the issues of that copy tell whether the schema `false`
  * applies to the field. No condition is evaluated here, so the form cannot offer a field that the
  * messages then exclude.
@@ -40,6 +41,7 @@ export class FieldAdmission {
    * computed at the first call for the field, so a field that no selector offers costs nothing.
    */
   admits(field: Field): boolean {
+    if (field.node === null && field.excludedKey) return false;
     const known = this.answers.get(field.id);
     if (known !== undefined) return known;
     const answer = this.samplesOf(field).some((value) => !this.rejects(field.path, value));

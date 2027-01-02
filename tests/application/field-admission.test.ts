@@ -206,6 +206,19 @@ describe("constraints that exclude no field", () => {
     }
   });
 
+  it("keeps each key when only their combination or a particular value is forbidden", () => {
+    const properties = { a: { type: "string" }, b: { type: "string" } };
+    for (const not of [
+      { required: ["a", "b"] },
+      { required: ["a"], properties: { a: { const: "bad" } } },
+      { allOf: [{ required: ["a"] }, { required: ["b"] }] },
+    ]) {
+      const schema = { type: "object", properties, not };
+      expect(admits(schema, "", ["a"])).toBe(true);
+      expect(admits(schema, "", ["b"])).toBe(true);
+    }
+  });
+
   it("keeps a field whose admission depends on its own value", () => {
     const byType = {
       type: "object",

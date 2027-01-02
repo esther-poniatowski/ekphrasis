@@ -3,13 +3,71 @@ import { readTarget, type Target } from "@anagraphe/read";
 import type { JSX } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { ChoiceScope } from "../../../../application";
-import { instanceValue, isJsonObject } from "../../../../domain";
+import { instanceValue, isJsonObject, type ReferenceTextKind } from "../../../../domain";
 import type { ScalarControlProps } from "../control-registry";
 import { useFormContext } from "../form-context";
 import { LogicalTargetLink, RecordLink } from "../logical-target-link";
+import { RenderedControl } from "./rendered-control";
 import { labelOf, parseTargetLabel, referenceState } from "./target-text";
+import { TextControl } from "./text-control";
 
-export function TargetReferenceControl({ field, readOnly }: ScalarControlProps): JSX.Element {
+export function TargetReferenceControl(props: ScalarControlProps): JSX.Element {
+  const mixed = props.field.mixed;
+  return mixed ? <MixedControl {...props} kind={mixed.textKind} /> : <AddressControl {...props} />;
+}
+
+/** Switch the editor without replacing the saved value until the author supplies a replacement. */
+function MixedControl(
+  props: ScalarControlProps & { readonly kind: ReferenceTextKind },
+): JSX.Element {
+  const { field, readOnly } = props;
+  const { edit } = useFormContext();
+  const saved = field.node?.kind === "mapping" ? "address" : "text";
+  const [draft, setDraft] = useState<"address" | "text" | null>(null);
+  const mode = draft ?? saved;
+  const display = mode === saved ? field : { ...field, node: null, value: null, unfilled: true };
+  const { kind } = props;
+  const Text = kind === "markdown-line" || kind === "markdown" ? RenderedControl : TextControl;
+  const commitText = (value: typeof field.value): void => {
+    if (value === null && saved === "text") props.onCommit(null);
+    if (typeof value !== "string" || value.length === 0) return;
+    edit({ kind: "set-reference", path: field.path, value });
+    setDraft(null);
+  };
+  return (
+    <div data-mixed={mode}>
+      {!readOnly && (
+        <div>
+          <button
+            type="button"
+            aria-pressed={mode === "text"}
+            onClick={() => setDraft(saved === "text" ? null : "text")}
+          >
+            Text
+          </button>
+          <button
+            type="button"
+            aria-pressed={mode === "address"}
+            onClick={() => setDraft(saved === "address" ? null : "address")}
+          >
+            Address
+          </button>
+        </div>
+      )}
+      {mode === "text" ? (
+        <Text field={{ ...display, kind }} readOnly={readOnly} onCommit={commitText} />
+      ) : (
+        <AddressControl {...props} field={display} onPick={() => setDraft(null)} />
+      )}
+    </div>
+  );
+}
+
+function AddressControl({
+  field,
+  readOnly,
+  onPick,
+}: ScalarControlProps & { readonly onPick?: () => void }): JSX.Element {
   const { edit, targetChoices, targets, fieldContexts, draftScopes } = useFormContext();
   const contexts = fieldContexts?.filter((item) => item.path === field.id) ?? [];
   const savedScopes = contexts.flatMap((item) => (item.choiceScope ? [item.choiceScope] : []));
@@ -60,6 +118,12 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
   // The index resolves the owning collection, even when two records reuse a unit label.
   const admitted = (target: Target): boolean => {
     if (
+      field.mixed &&
+      ((field.mixed.requireUnit && target.unit === undefined) ||
+        (!field.mixed.allowRepository && target.repository !== undefined))
+    )
+      return false;
+    if (
       scopes.some(
         (scope) =>
           scope.targets && !scope.targets.some((entry) => labelOf(entry) === labelOf(target)),
@@ -89,6 +153,7 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
   const pick = (target: string | Target): void => {
     setOutside(null);
     edit({ kind: "set-reference", path: field.path, value: target });
+    onPick?.();
     setQuery(null);
   };
 
@@ -127,10 +192,20 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
               return;
             }
             const typed = parseTargetLabel(query);
+            if (field.mixed && typed && !admitted(typed)) {
+              event.preventDefault();
+              setOutside("record");
+              return;
+            }
             const restricted =
+              (field.mixed !== undefined && !!reference?.contracts.length) ||
               checkerScopes.length > 0 ||
               ((scopes.length > 0 || collections !== undefined) && !typed?.repository);
-            if (typed !== null && restricted && (requiresChoices || query.includes("#"))) {
+            if (
+              typed !== null &&
+              restricted &&
+              (field.mixed || requiresChoices || query.includes("#"))
+            ) {
               event.preventDefault();
               const exact = external.find((target) => labelOf(target) === labelOf(typed));
               if (!exact) setOutside("record");
@@ -194,8 +269,10 @@ export function TargetReferenceControl({ field, readOnly }: ScalarControlProps):
           )}
           {!outside && !pending && !failed && choices.length === 0 && scopes.length === 0 && (
             <span>
-              No matching claim or record unit. Type a target as repository / id#unit, then press
-              Enter.
+              {field.mixed && !field.mixed.allowRepository
+                ? "No matching address. Enter a record identifier" +
+                  (field.mixed.requireUnit ? " and unit as id#unit." : " or id#unit.")
+                : "No matching claim or record unit. Type a target as repository / id#unit, then press Enter."}
             </span>
           )}
         </div>
