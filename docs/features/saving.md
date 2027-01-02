@@ -28,11 +28,12 @@ The new text is spliced into the source range of the edited node, as the decisio
 
 ## Scalar styles
 
-An edited value keeps its scalar style whenever that style can represent the new value. A field of a single-line kind (`label`, `text`, `markdown-line` or `latex`) never keeps a block style. Its value is written in the style selected from its content: plain, or single-quoted when the value holds a backslash or fails the test for a plain scalar. A quoted style represents one line only, since the YAML writer folds each line break of a quoted scalar into a blank line. A number or a boolean is always written plain. A new string is written at an absent key, into an empty value, or as a new item. A new string takes the quoting style of its siblings when they all share one quoted style that represents it, as the user decided on 2026-10-20. The siblings of a new item are the other items of its sequence. The siblings of the value of a key are the values of that key in the neighbouring mappings. These mappings are the other items of the enclosing sequence, or the other entries of the enclosing mapping. Only a value written by the author counts, so a sibling holding the null value or an unfilled value is left out. For instance, a new row of a table whose names are all double-quoted receives a double-quoted name, even when an empty row lies among them. When the counted siblings share no quoted style, or when every sibling is left out, the style is selected from the content of the value:
+An edited value keeps its scalar style whenever that style can represent the new value. A field of a single-line kind (`label`, `text`, `markdown-line`, `latex`, `date`, `duration` or `reference`) never keeps a block style. When the edited value held a block style, its new style is selected from its content by the table below. A quoted style represents one line only, since the YAML writer folds each line break of a quoted scalar into a blank line. A number or a boolean is always written plain. A new string is written at an absent key, into an empty value, or as a new item. A new string takes the quoting style of its siblings when they all share one quoted style that represents it, as the user decided on 2026-10-20. The siblings of a new item are the other items of its sequence. The siblings of the value of a key are the values of that key in the neighbouring mappings. These mappings are the other items of the enclosing sequence, or the other entries of the enclosing mapping. Only a value written by the author counts, so a sibling holding the null value or an unfilled value is left out. For instance, a new row of a table whose names are all double-quoted receives a double-quoted name, even when an empty row lies among them. When the counted siblings share no quoted style, or when every sibling is left out, the style is selected from the content of the value:
 
 | Content of the value | Scalar style |
 | --- | --- |
-| At least one line break | Literal block scalar, introduced by a vertical bar; inside a flow collection, double-quoted scalar |
+| At least one line break | Literal block scalar, introduced by a vertical bar; double-quoted scalar inside a flow collection, or when the value holds whitespace only or ends with spaces after its last line break |
+| A control character | Double-quoted scalar |
 | A backslash, as in most formulas | Single-quoted scalar |
 | Text that parsers of YAML 1.2 and of YAML 1.1 both read back unchanged when written plain at the position of the value | Plain scalar |
 | Any other text, such as a value holding a [reserved construction](#^reserved-constructions) or read as a number, a boolean or the null value | Single-quoted scalar |
@@ -65,7 +66,7 @@ A cleared sequence item keeps its position and takes the same placeholder as a r
 
 An optional key and its entire value are deleted by the action *Remove*. Each comment stays on a separate line at the column of the key. Required fields offer no *Remove* button. ^removed-fields
 
-An empty flow mapping takes the form `{}`. By default, a nested block mapping is left with an empty value by the action *Remove*. Its next field takes block form. When [null counts as an answer](schemas.md#^unfilled-values), the value left is `{}`.
+An empty flow mapping takes the form `{}`. By default, when the last key of a nested block mapping is removed by the action *Remove*, the mapping is left with an empty value. Its next field takes block form. When [null counts as an answer](schemas.md#^unfilled-values), the value left is `{}`.
 
 The removal of the last key of a block root is refused by default. When null counts as an answer, the last key and its single-line scalar are replaced with `{}`. Other values trigger a [refused edit](#refused-commits).
 
@@ -121,17 +122,21 @@ The two consequences below arise in no fixture, so each was checked on one const
 
 ## Refused commits
 
-A commit is written only once the new text is confirmed. The new text is parsed, and its document is compared with the expected document: the committed value at the edited field, and every other value unchanged. When the two documents differ, or when the new text fails to parse, the commit is refused. Six edits are also refused before any text is written:
+A commit is written only once the new text is confirmed. The new text is parsed, and its document is compared with the expected document: the committed value at the edited field, and every other value unchanged. When the two documents differ, or when the new text fails to parse, the commit is refused. The following edits are also refused before any text is written:
 
 - an edit of a field whose schema or ancestor schema declares `readOnly: true` in any applicable composed layer;
 - an edit of a value reached through an alias or merged by a merge key, whose text lies at its anchor. The item holding an alias can still be removed or moved;
 - a removal that would delete a comment: inside a flow collection, or on the line of the first key of a sequence item;
 - an insertion into an item of a block sequence that holds an unfilled value, such as `- open`;
 - the removal of the only key of a mapping item whose value spans lines of its own, since `{}` cannot hold those lines;
-- a structural edit made while the text of the file loads, since its positions may designate other items once the text is parsed.
+- a structural edit, a null value or an address committed while the text of the file loads or fails to parse, since its position may designate another item once the text is parsed;
+- an edit of a value whose shape differs from the shape that the schema declares;
+- the action *Set null* under a contract for which null counts as unfilled;
+- the replacement of a value holding a comment by null or by an address, or of an address holding a comment by a text;
+- the clear of an item without a placeholder, as for [cleared values](#^cleared-values), and the removal of the last key of a block root, as for [removed fields](#^removed-fields).
 
 A refused commit leaves the file unchanged. Its reason is displayed below its field, and the control keeps the typed text until the value of the field changes.
 
 ## Changes from outside
 
-When the file changes outside the form view, for instance through the source view, a git checkout or another editor, the file is parsed again, and the new values are displayed in the form view. The focused control keeps its uncommitted text, and commits it to the same field path in the new text. While the text fails to parse, the last form that parsed stays displayed, under a notice giving the position of the error. The commits made meanwhile wait, and apply in their order once the text parses again. Commits made while a new text loads wait in the same way. Therefore, no commit can apply to a text already replaced by a change from outside.
+When the file changes outside the form view, for instance through the source view, a git checkout or another editor, the file is parsed again, and the new values are displayed in the form view. The focused control keeps its uncommitted text, and commits it to the same field path in the new text. While the text fails to parse, the last form that parsed stays displayed, under a notice giving the position of the error. The commits of scalar values made meanwhile wait, and apply in their order once the text parses again. Scalar commits made while a new text loads wait in the same way. Any other edit is [refused](#refused-commits) in both cases. Therefore, no commit can apply to a text already replaced by a change from outside.

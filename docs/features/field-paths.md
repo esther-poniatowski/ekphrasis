@@ -7,12 +7,13 @@ aliases:
 ---
 # Field paths
 
-A field path designates one node of an instance, starting from the root of the document, except in a rule, where it starts from the field that declares the rule. Four features share the same syntax:
+A field path designates one node of an instance, starting from the root of the document, except in a rule, where it starts from the field that declares the rule. Five features share the same syntax:
 
 - the [issues](validation.md), to locate the field that fails a check;
 - the relational and conditional [rules](validation.md), to name the fields that they relate;
 - the [custom checkers](custom-checkers.md), to locate the issues that they return;
-- the [outline](outline.md), to move the form to a field.
+- the [outline](outline.md), to move the form to a field;
+- the [field links](links.md), to designate a field of an instance.
 
 The grammar of field paths is owned by Anagraphe, and fixed by its [ADR 0008](https://github.com/esther-poniatowski/anagraphe/blob/main/docs/adr/0008-field-paths.md). Every field path is parsed and printed through the read package `@anagraphe/read`, so Ekphrasis holds no parser of its own.
 

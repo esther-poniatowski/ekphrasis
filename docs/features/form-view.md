@@ -11,17 +11,17 @@ An instance bound to a schema is displayed by the form view as a form, in which 
 
 ## Layout
 
-In an editable form, the properties stated in the record and every property required by the schema are displayed initially. The absent target of a current conditional rule or of a missing-field issue is also displayed. All displayed properties follow schema order. The remaining optional properties stay available through *+ Add a field*, except those that the current values [exclude](#^conditional-selector). Selecting an optional property displays a draft control without changing the file. The property is written by its first committed value. An uncommitted property is removed by the action *Discard*, together with every nested draft in that branch. A revealed property stays a draft until it is discarded: clearing its committed value removes its key, while the empty control stays in the form with *Discard*. ^optional-drafts
+In an editable form, the properties stated in the record and every property required by the schema are displayed initially. An absent field is also displayed when a current conditional rule requires it, or when an issue lies at it or within it. All displayed properties follow schema order. The remaining optional properties stay available through *+ Add a field*, except those that the current values [exclude](#^conditional-selector). Selecting an optional property displays a draft control without changing the file. The property is written by its first committed value. An uncommitted property is removed by the action *Discard*, together with every nested draft in that branch. A revealed property stays a draft until it is discarded: clearing its committed value removes its key, while the empty control stays in the form with *Discard*. ^optional-drafts
 
 An optional property present in the file carries the action *Remove*, beside its control or in the heading of its section. The key is removed with its whole value by this action, as specified for [removed fields](saving.md#^removed-fields), so a toggle and a collection can leave the file as a text can. The removed property then leaves the form, even when the author had revealed it, and returns to *+ Add a field* unless the current values [exclude](#^conditional-selector) it. A property required by the schema or by a current [conditional rule](#^conditional-controls), and a locked property, carry no such action. The alternatives are compared in the [decision on optional field removal](../adr/optional-field-removal.md).
 
 Three contexts modify this initial display. First, a read-only form offers no optional-property selector. Second, moving from the outline or the issue summary reveals the selected field and its hidden ancestors. Third, a table retains every declared column. All rows share the same column structure.
 
-The form header states the schema binding first. When run context is supplied by an external checker, its label and value are stated next in the header, followed by its explanation and the properties that the checker states, each under its name, when present. For example, the completion target applied to a partial record can be stated by a scoped research checker. This context appears even when the checker reports no issue, and it remains visually separate from the validation summary.
+The form header states the title and the instructions of the form, when the schema declares them, then the schema binding. When run context is supplied by an external checker, its label and value are stated next in the header, followed by its explanation and the properties that the checker states, each under its name, when present. For example, the completion target applied to a partial record can be stated by a scoped research checker. This context appears even when the checker reports no issue, and it remains visually separate from the validation summary.
 
 Each displayed field occupies one concise row, as the properties of a note do in Obsidian, with three parts:
 
-- the label, opened by the [icon of the kind](#^kind-icons) of the field, followed by its name in bold. A formula between single dollar signs in the name renders inline through the math renderer of Obsidian. The name is taken from the keyword `title` or else from the key, and marked when the schema requires the field, or when a [conditional rule](#^conditional-controls) requires it under the current values. A declared property without a title displays its key with underscores and hyphens read as spaces, as *empty hint* for `empty_hint`. A key admitted by a pattern, such as an identifier, displays as written. The help button of the field closes the label on its right, so the help buttons of the rows align;
+- the label, opened by the [icon of the kind](#^kind-icons) of the field, followed by its name in bold. A formula between single dollar signs in the name renders inline through the math renderer of Obsidian. The name is taken from the keyword `title` or else from the key, and marked when the schema requires the field, or when a [conditional rule](#^conditional-controls) requires it under the current values, or when a current issue reports it as missing. A declared property without a title displays its key with underscores and hyphens read as spaces, as *empty hint* for `empty_hint`. A key admitted by a pattern, such as an identifier, displays as written. The help button of the field closes the label on its right, so the help buttons of the rows align;
 - the control of its [kind](field-kinds.md), in the remaining width of the row;
 - a status marker, a bar at the left of the control, showing whether the field is missing, invalid or holding a warning. The bar lies in the gap between the label and the control, so it never moves the control.
 
@@ -42,10 +42,13 @@ The icon of each kind is drawn from the Lucide set bundled with Obsidian. Where 
 | `date` | `calendar` | Date |
 | `duration` | `timer` | None |
 | `reference` | `crosshair` | None |
+| `target-reference` | `link` | None |
 | `choices` | `list-checks` | None |
 | `list` | `list` | List |
 | `group` | `braces` | None |
+| `graph` | `waypoints` | None |
 | `table` | `table` | None |
+| `tree` | `git-fork` | None |
 | `keyed-table` | `table-properties` | None |
 | `records` | `layers` | None |
 | `keyed-records` | `key-round` | None |
@@ -83,9 +86,9 @@ Each rendering blocks input for a few milliseconds, so the values of a long inst
 
 ## Unfilled values
 
-An absent field or a field holding an [unfilled value](schemas.md#^unfilled-values) displays an empty control. The empty state of each control is marked by the sign `—`. ^unfilled-display
+An absent field or a field holding an [unfilled value](schemas.md#^unfilled-values) displays an empty control. The empty state of each control is marked by the sign `—`, except for the checkboxes of a field of kind `choices` and for the selector of addresses. ^unfilled-display
 
-- a text control displays `—` as placeholder text, followed by the first example of the field when the field has one;
+- a text control displays `—` as placeholder text, followed by the first example of the field when the field has one, and otherwise by the expected form for a field of kind `date` or `duration`;
 - a dropdown selects its empty option, labelled `—`, and lists no unfilled value among its options;
 - a toggle has no empty state, so it displays turned off and followed by `—`. Its key leaves the file through the action *Remove*.
 
@@ -135,6 +138,7 @@ Schema defects are reported at the top of the form. If `x-kind` names an unknown
 - a conflict between the schemas [composed](schemas.md#^composition) for one field, such as disjoint types, disjoint admitted values or alternatives declared by several `oneOf`;
 - an impossible path in a built-in rule, such as a `unique-by` key absent from a closed item schema. The check covers paths within the current record;
 - a declared kind incompatible with the field type, or a presentation keyword outside its scope, such as `x-list-layout` on a string;
+- a malformed or unknown value of the keywords `x-composition`, `x-tree-role`, `x-graph-role`, `x-unit-choices`, `x-target-collections`, `x-target-records`, `x-reference` or `x-identifier`;
 - a blank label or a repeated label within a group or selector. The form compares the displayed text, including labels derived from keys.
 
 The schema is checked even for an empty sequence. The path of a defect uses `[*]` for sequence items and `*` for mapping entries.

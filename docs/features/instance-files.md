@@ -54,7 +54,7 @@ resources:
   'https://example.org/tool/note@1/base.schema.yaml': '.kleisis/resources/tool/note/base.schema.yaml'
 ```
 
-Generated schemas below hidden directories may be omitted by Obsidian from its indexed file model. A low-level read is used by Ekphrasis only for an exact path named under `schemas` or `resources`, or for a relative `$ref` reached from such a file. All other hidden paths remain inaccessible. In particular, neither `.git/` nor `.obsidian/` is ever read through this route, and no resolved path may leave the vault.
+Generated schemas below hidden directories may be omitted by Obsidian from its indexed file model. A low-level read is used by Ekphrasis only for an exact path named under `schemas` or `resources`, for a relative `$ref` reached from such a file, or for the record registry that the [configuration of Anagraphe](links.md#field-links-by-identifier) names. All other hidden paths remain inaccessible. In particular, neither `.git/` nor `.obsidian/` is ever read through this route, and no resolved path may leave the vault.
 
 Whether a file is a registry is decided by the reader of Kleisis. When the reader rejects the file, no mapping of the file is read, and Ekphrasis reports the message of the reader, which names the registry path and the defect.
 
@@ -87,15 +87,16 @@ status: posed
 statement: 'Why does the flatness of $\delta u$ grow as the scale decreases?'
 ```
 
-Since the modeline begins with `#`, it is ignored by a YAML parser. The same line is read by the YAML language server, which suggests values outside Obsidian. Path rules should be used in a project whose folder layout determines the record type of each file. Each rule pairs a glob pattern with a schema path, and both values must start from the vault root. The pattern must match the whole file path and admits five constructions:
+Since the modeline begins with `#`, it is ignored by a YAML parser. The same line is read by the YAML language server, which suggests values outside Obsidian. Path rules should be used in a project whose folder layout determines the record type of each file. Each rule pairs a glob pattern with a schema path, and both values must start from the vault root. The pattern must match the whole file path and admits six constructions:
 
 | Construction | Matched text |
 | --- | --- |
 | `*` | Any characters inside one folder name or file name |
 | `?` | One character inside one name |
-| `**`, as a whole segment | Zero or more folders |
+| `**`, as a whole segment | Zero or more folders, or the whole remaining path at the end of the pattern |
 | `{a,b}` | Either alternative, which may itself hold braces |
 | `[a-z]`, `[!a-z]` | One character inside the class, or outside it |
+| `\` before a character | That character, read literally |
 
 ^glob-syntax
 

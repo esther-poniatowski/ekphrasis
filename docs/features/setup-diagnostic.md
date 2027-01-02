@@ -50,25 +50,25 @@ The checks are grouped by the capability that their failure removes, in this ord
 1. *Blocks schema-derived forms*: the registry, the schemas and the form of the opened record.
 2. *Blocks saving authored records*: the origin of the opened file, its place among the indexed files, and its write permission.
 3. *Blocks configured custom checks*: the registrations, the interpreter, the imports, the package data, and the measured run.
-4. *Reduces functionality; editing stays available*: the defects of composition, the unreported changes of generated schemas, the instance checkers of the opened record, the configuration of Anagraphe, and the record registry.
+4. *Reduces functionality; editing stays available*: the defects of composition, the unreported changes of generated schemas, the instance checkers of the opened record, the configuration of Anagraphe, the record registry, and, when no custom checker is registered, the interpreter of the primary-view and post-creation commands.
 
-Within a group, the checks that fail come first. When the checks of one group stop on an unexpected error, that group reports one failed check holding the error. The other groups still run.
+Within a group, the checks that fail come first. The checks run in four families: the schemas, the opened record, the custom checkers and the index of records. When the checks of one family stop on an unexpected error, they are replaced by one failed check holding the error, in the last group. The other families still run.
 
 ## Schema checks
 
 Every file is read by the schema checks through the file boundary of the forms. Therefore, a file that the diagnostic cannot read is also a file that the forms cannot read. The checks examine seven dependencies:
 
-- the setting *Schema registry*: present when Ekphrasis serves the owner of the contract that a file names under its binding key;
+- the setting *Schema registry*: an empty setting yields a warning, unless the opened record names its contract under its binding key;
 - the registry file: present, and read by the reader of Kleisis, as the [binding sources](instance-files.md#^binding-sources) state;
 - the schema of each contract: present, loadable with the closure of its references, and declaring the contract as the constant of the property of the binding key;
 - the file of each resource: present, and declaring as its root `$id` the URI mapped to it;
 - each absolute `$ref` written in a file of the registry: resolved through the key `resources` or a loaded `$id`, as the [absolute references](schemas.md#^absolute-references) require;
-- the guarded schema closure: each hidden file is named by the registry or reached through a relative `$ref`;
-- the [composition](schemas.md#^composition) of each loaded contract: free of conflicts, and compiled by the validator.
+- the [composition](schemas.md#^composition) of each loaded contract: free of conflicts, and compiled by the validator;
+- the changes of the generated schemas: no unindexed schema file modified since the plugin was loaded.
 
 Some generated schema files are omitted by Obsidian from its indexed files. Such a file is read by the forms only when the registry names it or an admitted schema reaches it through a relative `$ref`. A mapped file that the guarded reader refuses is reported by the diagnostic.
 
-Changes of an unindexed file are not reported by Obsidian either. Therefore, the modification time of each unindexed mapped schema is compared with the load of the plugin. When a schema changed after the load, Obsidian must be restarted.
+Changes of an unindexed file are not reported by Obsidian either. Therefore, the modification time of each unindexed mapped schema is compared with the load of the plugin. When a schema changed after the load, Obsidian must be restarted, or Ekphrasis disabled then enabled.
 
 ## Record checks
 
@@ -91,9 +91,9 @@ The configuration of Anagraphe is read by the first index check as by the index 
 - the section `records` names no path while the vault holds only the former default registry, `record-registry.yml`;
 - the vault ends without an identity: neither the file nor the name of its folder gives one.
 
-The index then falls back to its defaults, with no record registry and the identity of the folder, if any.
+For an absent file, or a file holding no mapping, the index then falls back to its defaults, with no record registry and the identity of the folder, if any. An invalid section alone takes its default, and the other section still applies.
 
-When the configuration names a record registry, that registry is read by a second check through the read package of Anagraphe, as by the index. The check fails when the package records a defect of the registry, such as a violation of its contract `anagraphe:record-registry@1`. The index then follows no retired identifier, and the details list each defect. An absent registry passes, since it retires no identifier.
+When the first check passes and the configuration names a record registry, that registry is read by a second check through the read package of Anagraphe, as by the index. The check fails when the package records a defect of the registry, such as a violation of its contract `anagraphe:record-registry@1`. The index then follows no retired identifier, and the details list each defect. An absent registry passes, since it retires no identifier.
 
 ## Checker checks
 
@@ -103,11 +103,11 @@ On the desktop app, the checker checks follow the route of the configured [custo
 - the interpreter: an absolute path naming an executable file;
 - the schema patterns: each pattern compiles, and each instance checker selects at least one contract identifier of the registry;
 - the start of the interpreter: answered with the Python version;
-- the imports: the module of each registered function, and the module that a command runs by `-m`, located without running that module;
+- the imports: the module of each registered function, and the module that a command runs by `-m` or the script that it runs, located without running it;
 - the data files of each imported package: each file opened and read for one byte;
 - the measured run: one run of each instance checker that selects the opened record.
 
-In the run of a findings route, the configured command is executed once, through the Python code of a validation. The standard output of the command must be a log of the Static Analysis Results Interchange Format (SARIF) 2.1.0. Each result of that log must carry a message text and the artifact location of its file, which Ekphrasis needs to display the result as an issue. The log is also checked against the [findings profile](https://github.com/esther-poniatowski/elenchos/blob/main/docs/profile.md) of Elenchos, through the package `@elenchos/profile`, and each violation is listed. A log that breaks the profile yields a warning when Ekphrasis can still convert it, since its issues still display. For a failed run, the copyable command line and the end of the error output are reported. In the run of a registered function, one call is made, whose result must be a list of issues.
+In the run of a findings route, the configured command is executed once, through the Python code of a validation. The standard output of the command must be a log of the Static Analysis Results Interchange Format (SARIF) 2.1.0. Each result of that log must carry a message text and the artifact location of its file, which Ekphrasis needs to display the result as an issue. The level of a result, when stated, must be a level of SARIF. The log is also checked against the [findings profile](https://github.com/esther-poniatowski/elenchos/blob/main/docs/profile.md) of Elenchos, through the package `@elenchos/profile`, and each violation is listed. A log that breaks the profile yields a warning when Ekphrasis can still convert it, since its issues still display. For a failed run, the copyable command line and the end of the error output are reported. In the run of a registered function, one call is made, whose result must be a list of issues.
 
 The interpreter of the diagnostic runs with the option `-B`, so that Python writes no bytecode cache. The configured command runs once, as in one validation, so its side effects are those of the tool alone.
 
@@ -121,16 +121,16 @@ Neither project command is run by the diagnostic. If a runtime check fails, the 
 
 ## Duration
 
-Each instance checker is run once by the diagnostic, and the run is never repeated to estimate a duration. Then, the measured duration is compared with the setting *Checker timeout*. The process of the checkers answers one call at a time, and the timeout of a call runs from its request. Therefore, a validation started during another call waits for that call, and its call lasts about twice the measured duration. The comparison of the measured duration with the timeout yields three statuses: ^timeout-rule
+Each instance checker is run once by the diagnostic, and the run is never repeated to estimate a duration. Then, the measured duration is compared with the setting *Command timeout*. The process of the checkers answers one call at a time, and the timeout of a call runs from its request. Therefore, a validation started during another call waits for that call, and its call lasts about twice the measured duration. The comparison of the measured duration with the timeout yields three statuses: ^timeout-rule
 
 - `fail` when one call reaches the timeout;
-- `warning` when a call queued behind another reaches the timeout;
+- `warning` when a call queued behind another exceeds the timeout;
 - `pass` otherwise.
 
-The recommended timeout is twice the measured duration, rounded up to a step of the setting. This value is only recommended, and the setting is left unchanged.
+The recommended timeout is twice the measured duration, rounded up to a step of the setting, within the bounds of the setting. This value is only recommended, and the setting is left unchanged.
 
 When a call exceeds the timeout, the checker process is stopped together with the command of a findings route and the descendants of that command, as the [stop of the process tree](custom-checkers.md#^process-tree-stop) states. Therefore, no check on the cancellation of a command is reported by the diagnostic.
 
 ## Platforms
 
-On the desktop app, every check runs. On the mobile app, Python checkers cannot run, so the checker checks reduce to one check of status `unavailable`. The check of the platform states that forms and built-in checks remain available. The schema and record checks run on both apps.
+On the desktop app, every check runs. On the mobile app, Python checkers cannot run, so the checker checks reduce to one check of status `unavailable`. The check of the platform states that forms and built-in checks remain available. The schema, record and index checks run on both apps.

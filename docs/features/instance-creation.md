@@ -16,8 +16,9 @@ A record is created by the command _Create instance_ through the following seque
 
 1. The writable contracts of the configured [schema registry](instance-files.md#^binding-sources) are listed in the schema chooser. Each entry shows the schema title and its logical identifier. Schemas whose root declares `readOnly: true` are excluded.
 2. A YAML file in the folder of the active file is proposed in the path prompt. The entered path must stay inside the vault, end in `.yaml` or `.yml`, and name no existing file.
-3. The skeleton is written, and the new file opens in the form view.
+3. The skeleton is written into the new file.
 4. When a post-creation command is configured, it is invoked with the new path and schema identifier. Related project files can then be updated by the producer, whose rules stay outside Ekphrasis.
+5. The new file opens in the form view, once the post-creation command has ended.
 
 If the registry or a contract is invalid, no file is written, and a notice appears. In particular, each offered contract must declare its registered logical identifier as the constant value of the property of its binding key, `_schema` by default.
 

@@ -13,8 +13,8 @@ A profile holds:
 
 - `profile` and `version`, which name it and to which a vault binds its local overrides;
 - `layouts`: the layout applied first, and the layouts that the graph admits;
-- `categories`: each category with its `title`, `shape`, `marker` and `style`;
-- `node_kinds`: each kind of node with its `category`, `title`, `icon`, `marker` and `style`;
-- `edge_kinds`: each kind of edge with its `title`, `layer` and `style`, and the recipes `arrow` (`arrow`, `diamond`, `circle` or `none`, `arrow` by default) and `caption` (`show` or `hide`, `show` by default).
+- `categories`: each category with its `id`, `title`, `shape`, `marker` and `style`;
+- `node_kinds`: each kind of node with its `id`, `category`, `title`, `icon`, `marker` and `style`;
+- `edge_kinds`: each kind of edge with its `id`, `title`, `layer` and `style`, and the recipes `arrow` (`arrow`, `diamond`, `circle` or `none`, `arrow` by default) and `caption` (`show` or `hide`, `show` by default).
 
-In a vault, these recipes can be changed for one profile through the setting *Graph presentation overrides*, without changing the generated files.
+In a vault, these recipes can be changed for one profile through the setting *Graph presentation overrides*, without changing the generated files. The category of a kind of node and the layer of a kind of edge stay those of the producer, and the admitted layouts can only be narrowed.
