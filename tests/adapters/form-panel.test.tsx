@@ -5,7 +5,7 @@
  * message in a column after its path,
  * and the message of an unbound file names the line of the modeline after its place.
  */
-import { cleanup, render } from "@testing-library/preact";
+import { cleanup, fireEvent, render } from "@testing-library/preact";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   DEFAULT_SETTINGS,
@@ -22,7 +22,7 @@ import { NO_ICONS } from "../../src/adapters/obsidian/ui/icon";
 import { OptionalFieldState } from "../../src/adapters/obsidian/ui/optional-field-state";
 import { IMMEDIATE_SCHEDULER } from "../../src/adapters/obsidian/ui/rendering/render-queue";
 import { TEXT_RENDERER } from "../../src/adapters/obsidian/ui/rendering/value-renderer";
-import type { CheckerEnvironment, YamlPath } from "../../src/domain";
+import type { CheckerEnvironment, Commit, YamlPath } from "../../src/domain";
 import { FileSchemaLoader, YamlDocumentParser } from "../../src/infrastructure";
 import { MemoryFileSource } from "../support/fixture-vault";
 import { createValidation } from "../support/validation";
@@ -48,7 +48,11 @@ async function stateOf(
     new YamlDocumentParser(),
     new FileSchemaLoader(new MemoryFileSource({ "s.yaml": schema })),
     createValidation(host),
-    () => ({ ...DEFAULT_SETTINGS, pathRules: [{ pattern: "bound/*.yml", schema: "s.yaml" }] }),
+    () => ({
+      ...DEFAULT_SETTINGS,
+      nullValueContracts: ["sample:record@1"],
+      pathRules: [{ pattern: "bound/*.yml", schema: "s.yaml" }],
+    }),
   );
   return forms.open(text === "" ? "free.yml" : "bound/r.yml", text);
 }
@@ -57,6 +61,7 @@ function renderPanel(
   state: FormState,
   reveal: (path: YamlPath) => void = () => undefined,
   targets: TargetLookup = () => null,
+  commit: (edit: Commit) => void = () => undefined,
 ): Element {
   const snapshot: SessionSnapshot = {
     state,
@@ -67,7 +72,7 @@ function renderPanel(
     <FormPanel
       snapshot={snapshot}
       registry={createDefaultRegistry()}
-      commit={() => undefined}
+      commit={commit}
       commitAll={() => false}
       confirmLoss={() => Promise.resolve(false)}
       commitDelay={DEFAULT_SETTINGS.commitDelay}
@@ -85,6 +90,53 @@ function renderPanel(
     />,
   ).container;
 }
+
+it("renders null answers separately from empty controls and dispatches distinct edits", async () => {
+  const state = await stateOf(
+    "value: null\nchoice: null\nrows: [{amount: null, note: null}]\n",
+    `type: object
+required: [value, choice, next]
+properties:
+  _schema: {const: 'sample:record@1'}
+  value: {type: [integer, 'null']}
+  choice: {enum: [null, 'null', other]}
+  next: {type: [string, 'null']}
+  rows:
+    type: array
+    items:
+      type: object
+      properties:
+        amount: {type: [integer, 'null']}
+        note: {type: [string, 'null'], readOnly: true}
+`,
+  );
+  const edits: Commit[] = [];
+  const panel = renderPanel(state, undefined, undefined, (edit) => edits.push(edit));
+  expect(panel.querySelector('[data-path="value"] code')?.textContent).toBe("null");
+  expect(panel.querySelector('[data-path="next"] textarea')?.getAttribute("placeholder")).toBe("—");
+  expect(
+    Array.from(panel.querySelectorAll(".ekphrasis-table-cell code"), (node) => node.textContent),
+  ).toEqual(["null", "null"]);
+  expect(panel.querySelector('button[aria-label="Clear note"]')).toBeNull();
+  const choice = panel.querySelector<HTMLSelectElement>('[data-path="choice"] select')!;
+  expect(Array.from(choice.options, (option) => option.textContent)).toEqual([
+    "—",
+    "null",
+    '"null"',
+    "other",
+  ]);
+  expect(choice.selectedOptions[0]?.textContent).toBe("null");
+  fireEvent.click(panel.querySelector('button[aria-label="Clear value"]')!);
+  fireEvent.click(panel.querySelector('button[aria-label="Set next to null"]')!);
+  fireEvent.change(choice, { target: { value: "" } });
+  fireEvent.change(choice, { target: { value: "0" } });
+  expect(edits).toEqual([
+    { path: ["value"], value: null },
+    { kind: "set-null", path: ["next"] },
+    { path: ["choice"], value: null },
+    { kind: "set-null", path: ["choice"] },
+  ]);
+});
 
 it("keeps a named record identifiable while folded", async () => {
   const state = await stateOf(

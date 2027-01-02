@@ -19,8 +19,8 @@ import { startsWith, type Issue } from "./issues";
 import type { UnfilledValues } from "./unfilled";
 import { rejectsEveryValue } from "./validator-errors";
 
-/** One value of each JSON type but `null`, which counts as unfilled. */
-const TYPE_SAMPLES: readonly JsonValue[] = ["text", 0, true, [], {}];
+/** One value of each JSON type, filtered by the contract policy below. */
+const TYPE_SAMPLES: readonly JsonValue[] = ["text", 0, true, [], {}, null];
 
 export class FieldAdmission {
   private readonly answers = new Map<string, boolean>();

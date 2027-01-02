@@ -42,13 +42,13 @@ export function planAlternativeSwitch(
 }
 
 /**
- * Whether `field` holds a value whose removal loses information: a value other than the null
- * value and the unfilled values, a value of another shape than the schema declares, or a
+ * Whether `field` holds a value whose removal loses information: a filled scalar, a value
+ * of another shape than the schema declares, or a
  * collection holding such a value or a key outside the schema.
  */
 function holdsFilledValue(field: Field): boolean {
   if (field.node === null || field.unfilled) return false;
-  if (field.mismatch !== null) return true;
+  if (field.mismatch !== null || field.node.kind === "scalar") return true;
   if ("items" in field) return field.items.some(holdsFilledValue);
   if ("children" in field) {
     return field.extraEntries.length > 0 || field.children.some(holdsFilledValue);

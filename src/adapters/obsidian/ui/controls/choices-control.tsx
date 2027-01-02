@@ -59,7 +59,7 @@ export function ChoicesControl({
               disabled={readOnly}
               onChange={() => toggle(value, false)}
             />
-            {`${formatScalar(value)} (not admitted)`}
+            {`${value === null ? "null" : formatScalar(value)} (not admitted)`}
           </label>
         ))}
       </div>

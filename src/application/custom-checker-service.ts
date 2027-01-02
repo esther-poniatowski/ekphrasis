@@ -11,7 +11,6 @@ import {
   withValue,
   GlobPattern,
   InstanceData,
-  UnfilledValues,
   isJsonObject,
   issue,
   parseDeclaration,
@@ -103,7 +102,7 @@ export class CustomCheckerService {
     const registrations = this.registrations();
     if (registrations.length === 0) return { issues: [], contexts: [] };
     const registered = this.checkerNames;
-    const data = InstanceData.fromTree(tree, new UnfilledValues(model.unfilled));
+    const data = InstanceData.fromTree(tree, model.unfilled);
     const calls: Promise<CustomValidationReport>[] = [];
     this.visit(model.root, (field, raw) => {
       let declaration: RuleDeclaration;
@@ -152,7 +151,7 @@ export class CustomCheckerService {
       return parent && "items" in parent && parent.next === entry;
     });
     if (!root.node) return [];
-    const unfilled = new UnfilledValues(model.unfilled);
+    const { unfilled } = model;
     const instance = InstanceData.fromTree(root.node, unfilled);
     const data = item
       ? new InstanceData(

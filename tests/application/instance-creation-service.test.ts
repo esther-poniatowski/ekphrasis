@@ -69,6 +69,25 @@ function service(
 }
 
 describe("InstanceCreationService", () => {
+  it("leaves an unanswered required key absent when the contract uses null as data", async () => {
+    const settings = {
+      ...DEFAULT_SETTINGS,
+      schemaRegistry: "schemas.yml",
+      nullValueContracts: ["project:record@1"],
+    };
+    const registry = new RegistryReader(files, () => settings);
+    const store = new MemoryInstanceStore();
+    const creation = new InstanceCreationService(
+      registry,
+      new FileSchemaLoader(files, registry),
+      store,
+      null,
+      () => settings.bindingKey,
+      () => settings.nullValueContracts,
+    );
+    await creation.create("project:record@1", "record.yml");
+    expect(store.created.get("record.yml")).toEqual({ _schema: "project:record@1" });
+  });
   it("lists writable registered contracts and creates a bound skeleton", async () => {
     const [creation, store] = service();
 

@@ -40,6 +40,7 @@ export class InstanceCreationService {
     private readonly store: InstanceStore,
     private readonly afterCreate: AfterInstanceCreation | null = null,
     private readonly bindingKey: () => string = () => DEFAULT_BINDING_KEY,
+    private readonly nullValueContracts: () => readonly string[] = () => [],
   ) {}
 
   /** Whether the last failed producer-owned follow-up remains available to retry. */
@@ -85,7 +86,12 @@ export class InstanceCreationService {
       throw new InstanceCreationError(`The writable schema \`${identifier}\` is not registered.`);
     }
     const root = SchemaView.root(await this.schemas.load(contract.schemaPath));
-    const value: JsonObject = instanceSkeleton(root, identifier, this.bindingKey());
+    const value: JsonObject = instanceSkeleton(
+      root,
+      identifier,
+      this.bindingKey(),
+      this.nullValueContracts().includes(identifier),
+    );
     await this.store.create(path, value);
     const created = { path, identifier };
     if (this.afterCreate === null) return created;

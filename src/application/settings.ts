@@ -2,7 +2,13 @@
  * Model of the plugin settings, and their validation at the boundary where they are read from
  * the data file of the plugin.
  */
-import { DEFAULT_BINDING_KEY, isBindingKey, type JsonValue, type PathRule } from "../domain";
+import {
+  DEFAULT_BINDING_KEY,
+  isBindingKey,
+  parseSchemaIdentifier,
+  type JsonValue,
+  type PathRule,
+} from "../domain";
 import type { CustomCheckerRegistration } from "./protocols";
 
 export interface EkphrasisSettings {
@@ -19,6 +25,8 @@ export interface EkphrasisSettings {
   readonly pathRules: readonly PathRule[];
   /** Glob patterns of the files that bind to no schema, such as the skeletons of notes. */
   readonly excludedPaths: readonly string[];
+  /** Exact contract identifiers for which a present null is data. */
+  readonly nullValueContracts: readonly string[];
   /** Pause of typing, in milliseconds, after which a text control commits its value. */
   readonly commitDelay: number;
   /**
@@ -98,6 +106,7 @@ export const DEFAULT_SETTINGS: EkphrasisSettings = {
   anagrapheConfiguration: "",
   pathRules: [],
   excludedPaths: [],
+  nullValueContracts: [],
   commitDelay: 1000,
   pythonInterpreter: "",
   customCheckerTimeout: 10_000,
@@ -201,6 +210,13 @@ export function readSettings(raw: unknown): SettingsReading {
     excludedPaths:
       setting("excludedPaths", isTextList, "the value must be a list of texts") ??
       DEFAULT_SETTINGS.excludedPaths,
+    nullValueContracts:
+      setting(
+        "nullValueContracts",
+        (value): value is readonly string[] =>
+          isTextList(value) && value.every((id) => parseSchemaIdentifier(id) !== null),
+        "the value must be a list of contract identifiers",
+      ) ?? DEFAULT_SETTINGS.nullValueContracts,
     commitDelay:
       setting(
         "commitDelay",

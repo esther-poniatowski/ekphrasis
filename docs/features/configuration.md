@@ -7,7 +7,7 @@ aliases:
 ---
 # Configuration
 
-A repository configures Ekphrasis in one file, `ekphrasis.yml`, of format `ekphrasis:configuration@1`. The settings of the plugin, which the plugin stores in its data file, are projected from that file. Ekphrasis owns both the format and the projection, so that a tool installing the plugin projects the file without knowing the settings keys.
+A repository configures Ekphrasis in `ekphrasis.yml` with the format `ekphrasis:configuration@1`. Ekphrasis maps the keys of this file to the keys of the plugin. An installer can apply the file without knowing the keys of the plugin.
 
 ## Format
 
@@ -26,6 +26,12 @@ The format is published as the JSON Schema [configuration.schema.json](../../spe
 | `primary_view_command` | `primaryViewCommand` | the arguments that generate one view selected by a target |
 | `post_creation_command` | `postCreationCommand` | the arguments run after a record is created |
 | `graph_presentation_overrides` | `graphPresentationOverrides` | the overrides of the presentation of graphs, each for one `profile` and `version`, with its `layouts`, `categories`, `node_kinds` and `edge_kinds` |
+
+*Null as a value* lists the contracts that use [null as an answer](schemas.md#^unfilled-values). The list is empty by default. Before adding a contract, check existing records for bare keys. A bare key and an explicit null yield the same value.
+
+Enter one contract identifier per line under *Null as a value*. Include the major version, as in `onomasia:macro-table@2`. The binding key of the loaded schema declares this identifier through `const`. A modeline or a path rule can also select this schema.
+
+The plugin stores the list under `nullValueContracts` in its data file. Applying `ekphrasis.yml` preserves the list. ^null-value-contracts
 
 Two kinds of value stay outside the file, since they vary from one machine to another: the settings of one machine, such as the Python interpreter of the custom checkers, an absolute path of that machine, and the state of the interface, such as the record that the [outline](outline.md) was placed. The plugin stores both kinds in the local storage that Obsidian keeps for the vault on each machine, under keys prefixed by the identifier of the plugin: `ekphrasis:python-interpreter` and `ekphrasis:outline-placed`. The data file therefore holds the shared settings only, and a repository can track it without recording the values of one machine. ^machine-values
 

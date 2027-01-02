@@ -120,7 +120,7 @@ export class FormService {
     }
     try {
       const schemas = await this.schemas.load(binding.schemaPath);
-      const { bindingKey } = this.settings();
+      const { bindingKey, nullValueContracts } = this.settings();
       const declared = declaredContract(SchemaView.root(schemas), bindingKey);
       if (binding.source === "schema-field" && declared !== binding.reference) {
         throw new SchemaError(
@@ -131,7 +131,8 @@ export class FormService {
           binding.schemaPath,
         );
       }
-      const model = buildFormModel(schemas, tree, text, identities, bindingKey);
+      const nullIsValue = typeof declared === "string" && nullValueContracts.includes(declared);
+      const model = buildFormModel(schemas, tree, text, identities, bindingKey, nullIsValue);
       const builtIn = this.validation.validate(schemas, model, tree);
       const custom =
         this.customCheckers === null

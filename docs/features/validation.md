@@ -28,6 +28,8 @@ Each field passes through three stages, in a fixed order:
 
 Therefore, each missing field of an incomplete instance is reported once, without a type error on the same field. An empty instance is checked as an empty mapping, so each required field of its root is reported as missing.
 
+A [null answer](schemas.md#^unfilled-values) reaches Ajv with its key present. If the schema rejects null, the field has an invalid value. An absent required key is missing. A null answer also activates the field checker and satisfies `filled: true`.
+
 ## Standard keywords
 
 The validator locates each error of a standard keyword at a node of the instance. Three conversions then place the issue at the field concerned:

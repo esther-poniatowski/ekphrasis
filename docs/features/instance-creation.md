@@ -37,9 +37,13 @@ The skeleton holds three elements:
 
 - the field of the binding key, holding the logical identifier chosen from the registry;
 - every field with a default value, holding that value;
-- every required field without a default value, holding the first scalar among the [unfilled values](schemas.md#^unfilled-values) of the schema, or else the null value.
+- every required field with a constant or a scalar placeholder and without a default.
 
-Only required fields and fields with defaults enter the skeleton. The form still displays every other declared field, and its first edit writes the key. The file and form use the property order of the schema. The registry maps the logical identifier `project:question@1` to this example schema. The schema requires four fields and gives a default value to one of them:
+An explicit default of null enters the skeleton as null. A required field without a default takes its scalar constant. When [null counts as unfilled](schemas.md#^unfilled-values), the skeleton uses the placeholder for `const: null`.
+
+A required field without a default or a usable constant takes a scalar placeholder. The first scalar in `x-unfilled` supplies this placeholder. If the list has no scalar, null serves as the placeholder by default. If null counts as an answer, the key stays absent without a scalar in `x-unfilled`.
+
+The form displays required fields even when their keys are absent. The first edit writes the key. The file and form use the property order of the schema. The registry maps the logical identifier `project:question@1` to this example schema. The schema requires four fields and gives a default value to one of them:
 
 ```yaml
 $schema: https://json-schema.org/draft/2020-12/schema

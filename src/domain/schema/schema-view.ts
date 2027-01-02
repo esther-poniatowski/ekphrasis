@@ -290,7 +290,7 @@ export class SchemaView {
   }
 
   /**
-   * Values of the keyword `x-unfilled`, counted as unfilled in addition to the null value. The
+   * Values of the keyword `x-unfilled`, independent of the contract policy for null. The
    * keyword is read at the root schema; an entry may be any JSON value, such as an empty
    * sequence.
    */

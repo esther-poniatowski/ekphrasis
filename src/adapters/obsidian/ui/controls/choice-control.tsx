@@ -7,12 +7,14 @@
  */
 import type { JSX } from "preact";
 import type { ScalarControlProps } from "../control-registry";
+import { useFormContext } from "../form-context";
 import { formatScalar, optionLabel, UNFILLED_MARK } from "./scalar-format";
 
 const UNSET = "";
 const OUTSIDE = "outside";
 
 export function ChoiceControl({ field, readOnly, onCommit }: ScalarControlProps): JSX.Element {
+  const { edit } = useFormContext();
   const index = field.unfilled
     ? -1
     : field.options.findIndex((option) => option.value === field.value);
@@ -27,12 +29,16 @@ export function ChoiceControl({ field, readOnly, onCommit }: ScalarControlProps)
         const choice = event.currentTarget.value;
         if (choice === OUTSIDE) return;
         const option = choice === UNSET ? undefined : field.options[Number(choice)];
-        onCommit(option === undefined ? null : option.value);
+        if (option?.value === null) edit({ kind: "set-null", path: field.path });
+        else onCommit(option === undefined ? null : option.value);
       }}
     >
       <option value={UNSET}>{UNFILLED_MARK}</option>
       {outside && (
-        <option value={OUTSIDE} disabled>{`${formatScalar(field.value)} (not admitted)`}</option>
+        <option
+          value={OUTSIDE}
+          disabled
+        >{`${field.value === null ? "null" : formatScalar(field.value)} (not admitted)`}</option>
       )}
       {field.options.map((option, position) => (
         <option key={position} value={String(position)}>

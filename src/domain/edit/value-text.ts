@@ -86,8 +86,7 @@ const FLOW_NULL: ScalarText = { text: "null", style: "plain", context: "flow", i
  * Lines of the key `key` holding `value`, the key indented by `indent`. The lines end with a line
  * break. The first line is not indented when `indentFirst` is false, since its insertion point
  * already follows an indentation. A nested mapping or sequence is indented one step further,
- * unless it is marked `flow`; an empty one is written `{}` or `[]`, and the null value as an
- * empty value after the colon.
+ * unless it is marked `flow`. An empty collection is written `{}` or `[]`.
  */
 export function entryLines(
   key: string,
@@ -121,7 +120,7 @@ function valueAfter(value: YamlNode, indent: number, context: "after-key" | "blo
   }
   switch (value.kind) {
     case "scalar": {
-      if (value.value === null) return ["\n"];
+      if (value.value === null) return [" null\n"];
       // The writer indents the lines of a block scalar after a key one step beyond the key; an
       // item scalar receives the column of its content directly.
       const column = context === "block" ? nested : indent;

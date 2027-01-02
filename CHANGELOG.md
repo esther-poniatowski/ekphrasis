@@ -6,6 +6,11 @@ Every notable change to the project is recorded in this changelog. The format fo
 
 ### Added
 
+- *Null as a value* lets a contract treat null as an answer.
+  The form displays `null` for this answer. Clearing a required
+  key writes a scalar placeholder or removes the key. An absent
+  required key raises a missing-field issue.
+
 - Forms report impossible local rule paths, incompatible field kinds and misplaced
   presentation keywords, and blank or ambiguous labels before an author fills the record.
 

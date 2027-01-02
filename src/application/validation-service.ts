@@ -32,7 +32,6 @@ import {
   referenceDefects,
   SchemaView,
   undeclaredRequirements,
-  UnfilledValues,
   type CheckerEnvironment,
   type Constraint,
   type FormModel,
@@ -73,7 +72,11 @@ export class ValidationService {
   private readonly compiled = new WeakMap<SchemaSet, InstanceValidator | SchemaCompileError>();
   private readonly defects = new WeakMap<
     SchemaSet,
-    { readonly bindingKey: string; readonly defects: readonly SchemaIssue[] }
+    {
+      readonly bindingKey: string;
+      readonly nullIsValue: boolean;
+      readonly defects: readonly SchemaIssue[];
+    }
   >();
 
   constructor(
@@ -84,9 +87,9 @@ export class ValidationService {
 
   /** Report of the instance `tree`, whose form model under `schemas` is `model`. */
   validate(schemas: SchemaSet, model: FormModel, tree: YamlNode): ValidationReport {
-    const unfilled = new UnfilledValues(model.unfilled);
+    const { unfilled } = model;
     const data = InstanceData.fromTree(tree, unfilled);
-    const defects = this.defectsOf(schemas, model.bindingKey);
+    const defects = this.defectsOf(schemas, model.bindingKey, unfilled.nullIsValue);
     const rootUnfilled = data.unfilled.has(data.value);
     if (rootUnfilled && !("children" in model.root)) {
       return {
@@ -129,9 +132,18 @@ export class ValidationService {
   }
 
   /** Defects of `schemas`, the property `bindingKey` of the root left out, computed once. */
-  private defectsOf(schemas: SchemaSet, bindingKey: string): readonly SchemaIssue[] {
+  private defectsOf(
+    schemas: SchemaSet,
+    bindingKey: string,
+    nullIsValue: boolean,
+  ): readonly SchemaIssue[] {
     const cached = this.defects.get(schemas);
-    if (cached !== undefined && cached.bindingKey === bindingKey) return cached.defects;
+    if (
+      cached !== undefined &&
+      cached.bindingKey === bindingKey &&
+      cached.nullIsValue === nullIsValue
+    )
+      return cached.defects;
     const root = SchemaView.root(schemas);
     const defects = [
       ...undeclaredRequirements(root, bindingKey),
@@ -139,9 +151,9 @@ export class ValidationService {
       ...identifierDefects(schemas),
       ...referenceDefects(root, bindingKey),
       ...compositionConflicts(root, bindingKey),
-      ...formSchemaIssues(root, bindingKey),
+      ...formSchemaIssues(root, bindingKey, nullIsValue),
     ];
-    this.defects.set(schemas, { bindingKey, defects });
+    this.defects.set(schemas, { bindingKey, nullIsValue, defects });
     return defects;
   }
 

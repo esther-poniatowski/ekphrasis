@@ -11,6 +11,7 @@ import type { UnitChoices } from "./unit-choices";
 import type { EntryReference } from "../links/entry-reference";
 import type { ScalarValue, YamlNode, YamlPath } from "../model";
 import type { JsonValue } from "../schema/json";
+import type { UnfilledValues } from "../validation/unfilled";
 import type {
   ChoiceOption,
   GraphRole,
@@ -76,10 +77,12 @@ export interface FieldBase {
   /** Entries of the keyword `x-rules` of the schema of the field, checked when validating. */
   readonly rules: readonly JsonValue[];
   /**
-   * Whether the value counts as unfilled: absent, the null value, or a value of the keyword
+   * Whether the value counts as unfilled: absent, a reserved null, or a value of the keyword
    * `x-unfilled`. The control of an unfilled field displays no value, whatever the file holds.
    */
   readonly unfilled: boolean;
+  /** Whether the schema offers an explicit null answer for this field. */
+  readonly canSetNull: boolean;
 }
 
 /** Alignment of the formula of a field of kind `latex`, in its control or its cell. */
@@ -189,8 +192,8 @@ export interface FormModel {
   /** Title of the root schema. */
   readonly title: string | null;
   readonly root: Field;
-  /** Values that the schema counts as unfilled besides the null value, in their written order. */
-  readonly unfilled: readonly JsonValue[];
+  /** The same policy governs the form, validation and edits. */
+  readonly unfilled: UnfilledValues;
   readonly schemaIssues: readonly SchemaIssue[];
   /** Root property naming the contract of the record, which the form shows as no field. */
   readonly bindingKey: string;

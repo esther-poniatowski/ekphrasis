@@ -25,7 +25,9 @@ Only presentation and writing depend on Obsidian.
 
 ## Form model
 
-The form model is a pure function of the schema and the tree, so unit tests build it without Obsidian. Each field of the model records its [field path](../features/field-paths.md) and the source range of its node. Therefore, a control, an issue and an entry of the outline refer to the same field through the same path.
+The form model uses the schema, the tree and the [null policy](../features/schemas.md#^unfilled-values). The policy follows the contract. The model retains the policy across edits.
+
+Each field has a [field path](../features/field-paths.md). A present key has a node with a source range. The control, issue and outline entry use the same path.
 
 ## Composed schemas
 

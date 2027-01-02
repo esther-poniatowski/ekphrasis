@@ -12,7 +12,8 @@ import type { Target as LogicalTarget } from "@anagraphe/read";
  *   after the preceding key in the order of the schema, or as the last item of its sequence;
  * - a cleared optional field: its key is removed, and the comments of its lines are kept;
  * - a cleared required field or item: the first scalar among the unfilled values of the schema is
- *   written, or else the null value.
+ *   written, or else the null value when reserved. Without a placeholder a key is removed
+ *   and a sequence item can only be removed explicitly.
  *
  * A structural commit inserts an item at a position, removes an item or an entry, or moves an
  * item. Each edit keeps the form of its collection: a block collection receives lines with the
@@ -35,8 +36,6 @@ import type {
   YamlNode,
   YamlPath,
 } from "../model";
-import { isJsonScalar } from "../schema/json";
-import { UnfilledValues } from "../validation/unfilled";
 import { CollectionEdits, Unplaceable } from "./collection-edits";
 import { expectedTree, sameContent, type CommitEffect } from "./expected-tree";
 import type { ScalarContext, WrittenValue } from "./scalar-style";
@@ -101,7 +100,13 @@ export interface ReferenceCommit {
 }
 
 export type Commit =
-  ScalarCommit | ReferenceCommit | ItemInsertion | ItemRemoval | ItemMove | EntryRemoval;
+  | ScalarCommit
+  | { readonly kind: "set-null"; readonly path: YamlPath }
+  | ReferenceCommit
+  | ItemInsertion
+  | ItemRemoval
+  | ItemMove
+  | EntryRemoval;
 
 /** Change of the items of the sequence of identity `sequence`, made by a commit. */
 export interface SequenceChange {
@@ -132,6 +137,9 @@ export const REFUSALS = {
   mismatch:
     "This value does not have the shape that the schema declares; edit it in the source view.",
   position: "This position lies outside the sequence.",
+  noPlaceholder:
+    "This contract has no placeholder for an empty item. Use Remove to delete the item.",
+  reservedNull: "This contract reserves null for unfilled fields.",
   unlocated:
     "The place of this value in the file could not be determined; edit it in the source view.",
   comment: "This edit would remove a comment; edit the collection in the source view.",
@@ -181,7 +189,7 @@ class CommitPlanner {
     private readonly source: SourceText,
   ) {
     this.collections = new CollectionEdits(source);
-    this.siblings = new SiblingForms(new UnfilledValues(model.unfilled));
+    this.siblings = new SiblingForms(model.unfilled);
   }
 
   plan(commit: Commit): CommitPlan {
@@ -201,6 +209,10 @@ class CommitPlanner {
   /** Change of `commit` at the field `field` ending `chain`, or `null` when it changes nothing. */
   private changeOf(commit: Commit, chain: readonly Field[], field: Field): Change | null {
     switch (commit.kind) {
+      case "set-null":
+        if (!this.model.unfilled.nullIsValue) return refuse(REFUSALS.reservedNull);
+        editable(field);
+        return this.replaceNode(chain, field, newScalar(null));
       case "set-reference":
         return this.setReference(chain, field, commit.value);
       case "insert-item":
@@ -210,7 +222,11 @@ class CommitPlanner {
       case "move-item":
         return this.moveItem(chain, field, commit.to);
       case "remove-entry":
-        return this.removeEntry(chain, field, commit.emptyAsNull === true);
+        return this.removeEntry(
+          chain,
+          field,
+          commit.emptyAsNull === true && !this.model.unfilled.nullIsValue,
+        );
       default:
         return this.setScalar(chain, field, commit.value);
     }
@@ -237,6 +253,12 @@ class CommitPlanner {
             ["id", newScalar(target.id ?? null)],
             ...(target.unit === undefined ? [] : [["unit", newScalar(target.unit)] as const]),
           ]);
+    return this.replaceNode(chain, field, value);
+  }
+
+  /** Replace the selected node without touching the surrounding keys, items or comments. */
+  private replaceNode(chain: readonly Field[], field: Field, value: YamlNode): Change | null {
+    const node = field.node;
     const effect: CommitEffect = { kind: "replace-node", node: value };
     if (node === null) return { ...this.insertBelow(chain, [], value), path: field.path, effect };
     if (sameContent(node, value)) return null;
@@ -255,14 +277,16 @@ class CommitPlanner {
 
   // --- Scalar fields -----------------------------------------------------------------------------
 
-  /** Change setting the scalar `field` to `value`, or `null` when it already holds the value. */
+  /** Set a scalar or clear a field holding a scalar null, including a nullable collection. */
   private setScalar(chain: readonly Field[], field: Field, value: ScalarValue): Change | null {
-    if (!isScalarField(field)) return refuse(REFUSALS.notScalar);
+    const node = field.node?.kind === "scalar" ? field.node : null;
+    const clearingNull = this.model.unfilled.nullIsValue && node?.value === null && value === null;
+    if (!isScalarField(field) && !clearingNull) return refuse(REFUSALS.notScalar);
     editable(field);
     const parent = chain.at(-2) ?? null;
     const target = this.target(field, parent, value);
-    const node = field.node?.kind === "scalar" ? field.node : null;
     if (isUnchanged(node, target)) return null;
+    if (target.kind === "remove") return this.removeEntry(chain, field, false);
     if (node === null) {
       const written = target.kind === "value" ? target.value : refuse(REFUSALS.unlocated);
       const insertion = this.insertBelow(chain, [], newScalar(written));
@@ -274,26 +298,27 @@ class CommitPlanner {
   }
 
   /** What setting `field` to `value`, or clearing it when `value` is `null`, writes. */
-  private target(field: ScalarField, parent: Field | null, value: ScalarValue): Target {
+  private target(field: Field, parent: Field | null, value: ScalarValue): Target {
     if (value !== null) return { kind: "value", value };
-    // A cleared item stays in its sequence, like a cleared required field.
-    if (!field.required && typeof field.path.at(-1) === "string") {
+    const { placeholder, nullIsValue } = this.model.unfilled;
+    if (typeof field.path.at(-1) === "string" && (!field.required || placeholder === undefined)) {
+      if (nullIsValue) return { kind: "remove" };
       // Removing the only key of a mapping would turn the mapping into the null value.
       const entries = parent?.node?.kind === "mapping" ? parent.node.entries : [];
       const onlyKey = field.node !== null && entries.length === 1;
       return onlyKey ? { kind: "empty" } : { kind: "remove" };
     }
-    const unfilled = this.model.unfilled.find(isJsonScalar) ?? null;
-    return unfilled === null ? { kind: "empty" } : { kind: "value", value: unfilled };
+    if (placeholder === undefined) return refuse(REFUSALS.noPlaceholder);
+    return placeholder === null ? { kind: "empty" } : { kind: "value", value: placeholder };
   }
 
   /** Edits writing `target` at the token `node` of `field`, a child of `parent` in `grandparent`. */
   private change(
-    field: ScalarField,
+    field: Field,
     parent: Field | null,
     grandparent: YamlNode | null,
     node: ScalarNode,
-    target: Target,
+    target: Exclude<Target, { kind: "remove" }>,
   ): { edits: SourceEdit[]; effect: CommitEffect } {
     const range = node.range ?? refuse(REFUSALS.unlocated);
     const collection = parent?.node;
@@ -330,14 +355,6 @@ class CommitPlanner {
           return { edits: [{ kind: "rewrite", offset: range.start, scalar: flowNull() }], effect };
         }
         return { edits: this.erase(node, range), effect };
-      }
-      case "remove": {
-        if (mapping === null || entry === null) return refuse(REFUSALS.unlocated);
-        const index = mapping.entries.indexOf(entry);
-        const edits = mapping.flow
-          ? this.collections.removeFlow(mapping, index)
-          : this.remove(mapping, entry);
-        return { edits, effect: { kind: "remove" } };
       }
     }
   }
@@ -460,7 +477,7 @@ class CommitPlanner {
         : this.collections.insertBlock(node, first, (indent, indentFirst) =>
             itemLines(item, indent, indentFirst),
           );
-    } else if (node?.kind === "scalar" && new UnfilledValues(this.model.unfilled).has(node.value)) {
+    } else if (node?.kind === "scalar" && this.model.unfilled.has(node.value)) {
       edits = this.insertUnderEmpty(chain, anchor, node, nestedValue(segments, leaf));
     } else {
       return refuse(REFUSALS.unlocated);
@@ -628,6 +645,9 @@ class CommitPlanner {
       edits = this.collections.removeFlow(mapping, index);
     } else if (mapping.entries.length > 1) {
       edits = this.remove(mapping, entry);
+    } else if (chain.length === 2 && this.model.unfilled.nullIsValue) {
+      // The last root key has no enclosing colon at which to write the empty mapping.
+      edits = this.emptyItem(entry);
     } else if (this.source.startsLine(keyStart)) {
       edits = this.emptyCollection(chain.slice(0, -1), mapping, emptyAsNull ? "" : " {}");
       // The emptied mapping reads back as the null value when no flow mapping replaces it.
@@ -646,8 +666,8 @@ class CommitPlanner {
   }
 
   /**
-   * Edits removing `entry`, the only entry of a mapping item of a block sequence, whose key
-   * follows the indicator `-`: the empty mapping `{}` replaces the key and its value, before any
+   * Edits removing the sole entry of the root mapping or of a mapping item after the
+   * indicator `-`. The empty mapping `{}` replaces the key and its value, before any
    * comment of the line. A value spanning lines of its own is refused, since its removal would
    * leave lines that the empty mapping cannot hold.
    */

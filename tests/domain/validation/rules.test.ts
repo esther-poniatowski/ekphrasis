@@ -4,7 +4,6 @@ import {
   checkRules,
   InstanceData,
   NO_HOST,
-  UnfilledValues,
   type CheckerEnvironment,
   type JsonValue,
   type RuleReport,
@@ -21,7 +20,7 @@ function check(
 ): RuleReport {
   const tree = parser.parse(text);
   const model = buildFormModel(schemaSet({ "s.json": schema }), tree, text);
-  const data = InstanceData.fromTree(tree, new UnfilledValues(model.unfilled));
+  const data = InstanceData.fromTree(tree, model.unfilled);
   return checkRules(model.root, data, environment);
 }
 

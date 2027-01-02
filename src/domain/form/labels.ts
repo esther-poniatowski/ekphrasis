@@ -20,12 +20,19 @@ export function formatScalar(value: JsonValue): string {
 
 /** Label of an admitted value: its title followed by the value, or the value alone. */
 export function optionLabel(option: ChoiceOption): string {
-  const value = formatScalar(option.value);
+  const value = optionText(option);
   return option.title === null || option.title === value ? value : `${option.title} (${value})`;
 }
 
 export function checklistLabel(option: ChoiceOption): string {
-  return option.title ?? formatScalar(option.value);
+  return option.title ?? optionText(option);
+}
+
+/** Keep the YAML string "null" distinguishable from the null option. */
+function optionText(option: ChoiceOption): string {
+  if (option.value === null) return "null";
+  if (option.value === "null") return '"null"';
+  return formatScalar(option.value);
 }
 
 /** Title of the alternative at position `index`, or its position when it has no title. */

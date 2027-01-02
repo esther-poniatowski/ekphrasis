@@ -53,6 +53,23 @@ async function validate(
 }
 
 describe("custom checker validation", () => {
+  it("passes a null answer to a field checker and skips an absent key", async () => {
+    const runner = new RecordingRunner();
+    const property = { type: ["string", "null"], "x-rules": [{ check: "project-check" }] };
+    const schemas = schemaSet({
+      "record.schema.json": { type: "object", properties: { claim: property, missing: property } },
+    });
+    const text = "claim: null";
+    const tree = parser.parse(text);
+    const model = buildFormModel(schemas, tree, text, undefined, "_schema", true);
+    const service = new CustomCheckerService(
+      () => registrations,
+      () => runner,
+      (path) => path,
+    );
+    await service.validate("record.yml", model, tree);
+    expect(runner.calls).toMatchObject([{ path: "claim", value: null, instance: { claim: null } }]);
+  });
   it("invokes a registered declaration with project data supplied through its ports", async () => {
     const runner = new RecordingRunner(() =>
       Promise.resolve([

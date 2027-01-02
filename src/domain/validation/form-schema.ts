@@ -23,9 +23,10 @@ type Report = (path: Path, message: string) => void;
 export function formSchemaIssues(
   root: SchemaView,
   bindingKey = DEFAULT_BINDING_KEY,
+  nullIsValue = false,
 ): SchemaIssue[] {
   const issues = new Map<string, SchemaIssue>();
-  const unfilled = new UnfilledValues(root.unfilledValues);
+  const unfilled = new UnfilledValues(root.unfilledValues, nullIsValue);
   const report: Report = (path, message) => {
     const id = printFieldPath(path);
     issues.set(`${id}\n${message}`, { path: id, message });

@@ -21,7 +21,6 @@ import { printFieldPath } from "@anagraphe/read";
 import {
   buildFormModel,
   fieldChain,
-  UnfilledValues,
   type Field,
   type FormModel,
   type SchemaSet,
@@ -146,7 +145,7 @@ export function guidanceGaps(
 ): GuidanceGap[] {
   const parser = new YamlDocumentParser();
   const model: FormModel = buildFormModel(schemas, parser.parse(template), template);
-  const unfilled = new UnfilledValues(model.unfilled);
+  const { unfilled } = model;
   const { header, places } = guidanceOf(template);
   const gaps: GuidanceGap[] = [];
   if (options.header && header !== null && model.root.description === null) {

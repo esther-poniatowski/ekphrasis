@@ -83,13 +83,13 @@ Each rendering blocks input for a few milliseconds, so the values of a long inst
 
 ## Unfilled values
 
-The control of a field displays no value when the field holds an [unfilled value](schemas.md#^unfilled-values): the null value, or any value of the keyword `x-unfilled`, such as `open`. Therefore, the author never reads an unfilled value as an answer. Each control marks its empty state by the sign `—`: ^unfilled-display
+An absent field or a field holding an [unfilled value](schemas.md#^unfilled-values) displays an empty control. Each control marks its empty state by the sign `—`. ^unfilled-display
 
 - a text control displays `—` as placeholder text, followed by the first example of the field when the field has one;
 - a dropdown selects its empty option, labelled `—`, and lists no unfilled value among its options;
 - a toggle has no empty state, so it displays turned off and followed by `—`. Its key leaves the file through the action *Remove*.
 
-The file keeps its unfilled value, and a cleared required field receives the first unfilled value of the schema, as specified for [cleared values](saving.md#^cleared-values).
+A null answer displays as `null`. A dropdown offers a separate option for this answer. Other controls offer *Set null* when the field declares null as a possible value. Confirm before replacing a filled collection. To clear the answer, use *Clear* or select `—` in the dropdown. The [rules for cleared values](saving.md#^cleared-values) apply.
 
 ## Issues
 

@@ -110,7 +110,11 @@ function itemText(item: Field): string {
     if (target.ok) return labelOf(target.target);
   }
   const value = displayedValue(scalar);
-  if (value === null) return UNFILLED_MARK;
+  if (value === null && scalar.unfilled) return UNFILLED_MARK;
   const option = scalar.options.find((candidate) => candidate.value === value);
-  return option === undefined ? formatScalar(value) : optionLabel(option);
+  return option === undefined
+    ? value === null
+      ? "null"
+      : formatScalar(value)
+    : optionLabel(option);
 }

@@ -174,6 +174,7 @@ export default class EkphrasisPlugin extends Plugin implements SettingsHost {
       new VaultInstanceStore(this.app.vault),
       (created) => this.runPostCreation(created.path, created.identifier),
       () => settings().bindingKey,
+      () => settings().nullValueContracts,
     );
     this.identifiers = identifiers;
     const links = new FieldLinkOpener(

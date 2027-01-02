@@ -20,7 +20,7 @@ import type { ControlProps } from "../control-registry";
 import { FieldHelp, guidanceOf, HelpButton, hasGuidance, type Guidance } from "../field-help";
 import { DisabledNote, forbidsItself, useDisabling } from "../disabled-note";
 import { LockNote, useLockDisclosure } from "../field-label";
-import { FieldView } from "../field-view";
+import { FieldView, isNullAnswer, NullAnswer, SetNull } from "../field-view";
 import { LogicalTargetLink } from "../logical-target-link";
 import { useFormContext } from "../form-context";
 import { columnHelpKey } from "../help-state";
@@ -252,6 +252,23 @@ function TableRow({
   const { issues, errors } = useFormContext();
   const rowIssues = issues.at(row.id);
   const error = errors.get(row.id) ?? null;
+  if (isNullAnswer(row)) {
+    return (
+      <tr data-path={row.id} data-issue={fieldMark(rowIssues) ?? undefined}>
+        {identifier !== undefined && <td class="ekphrasis-table-key">{identifier}</td>}
+        <td colSpan={99}>
+          <NullAnswer field={row} readOnly={readOnly || row.lock !== null} />
+          {error !== null && (
+            <div class="ekphrasis-commit-error" role="alert">
+              {error}
+            </div>
+          )}
+          <IssueList issues={rowIssues} />
+        </td>
+        <td>{actions}</td>
+      </tr>
+    );
+  }
   if (!("children" in row) || row.mismatch !== null) {
     return (
       <tr data-path={row.id}>
@@ -273,6 +290,7 @@ function TableRow({
         </td>
       ))}
       <td class="ekphrasis-table-actions">
+        {row.canSetNull && !readOnly && row.lock === null && <SetNull field={row} />}
         <LogicalTargetLink field={row} />
         {actions}
         {error !== null && (
@@ -304,7 +322,7 @@ function Cell({
 }): JSX.Element {
   const { registry, commit, errors, issues } = useFormContext();
   const disabling = useDisabling(field);
-  if (field.kind === "list" && field.mismatch === null) {
+  if (field.kind === "list" && field.mismatch === null && !isNullAnswer(field)) {
     return <CellList field={field} readOnly={readOnly || field.lock !== null} />;
   }
   if (!isScalarKind(field.kind) || field.mismatch !== null) return <FieldView field={field} />;
@@ -316,7 +334,9 @@ function Cell({
   const text = formatScalar(displayedValue(scalar)) || UNFILLED_MARK;
   return (
     <div class="ekphrasis-table-cell" data-issue={fieldMark(cellIssues) ?? undefined}>
-      {locked && scalar.kind === "label" ? (
+      {isNullAnswer(scalar) && scalar.kind !== "choice" ? (
+        <NullAnswer field={scalar} readOnly={locked} />
+      ) : locked && scalar.kind === "label" ? (
         <span
           class={`ekphrasis-cell-label${text === UNFILLED_MARK ? " ekphrasis-cell-empty" : ""}`}
         >
@@ -334,6 +354,9 @@ function Cell({
         <span class="ekphrasis-cell-empty">{UNFILLED_MARK}</span>
       ) : (
         <Control field={scalar} readOnly={locked} onCommit={(value) => commit(field.path, value)} />
+      )}
+      {scalar.canSetNull && !locked && scalar.kind !== "choice" && !isNullAnswer(scalar) && (
+        <SetNull field={scalar} />
       )}
       {error !== null && (
         <div class="ekphrasis-commit-error" role="alert">

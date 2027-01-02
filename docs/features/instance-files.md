@@ -103,4 +103,4 @@ For example, the pattern `**/{glossary,*.glossary}.yml` matches both `glossary.y
 
 ## Reading by programs
 
-A program reads an instance with any YAML parser, as a single document. However, the instance may be incomplete, since ekphrasis saves every edit. A field not yet filled holds the null value or one of the [unfilled values](schemas.md#^unfilled-values) declared by the schema. Therefore, a program consuming instances must treat these values as absent data.
+A YAML parser reads the record as a single document. The record may be incomplete because Ekphrasis saves every edit. An unanswered field can be absent or hold an [unfilled value](schemas.md#^unfilled-values). To read the record, interpret null according to the contract.

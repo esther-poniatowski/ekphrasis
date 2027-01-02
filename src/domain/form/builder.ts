@@ -61,8 +61,11 @@ export function buildFormModel(
   source: string,
   identities: ItemIdentities = new ItemIdentities(),
   bindingKey: string = DEFAULT_BINDING_KEY,
+  nullIsValue = false,
 ): FormModel {
-  return new FormModelBuilder(source, identities, bindingKey).build(SchemaView.root(schemas), tree);
+  const root = SchemaView.root(schemas);
+  const unfilled = new UnfilledValues(root.unfilledValues, nullIsValue);
+  return new FormModelBuilder(source, identities, bindingKey, unfilled).build(root, tree);
 }
 
 /**
@@ -81,12 +84,12 @@ interface FieldSite {
   readonly schema: SchemaView | null;
   readonly node: YamlNode | null;
   readonly required: boolean;
+  readonly canSetNull?: boolean;
   readonly lock: FieldLock | null;
 }
 
 class FormModelBuilder {
   private readonly issues: SchemaIssue[] = [];
-  private unfilled = new UnfilledValues([]);
   private rootSchema: SchemaView | null = null;
   private rootValue: JsonValue = null;
 
@@ -94,10 +97,10 @@ class FormModelBuilder {
     private readonly source: string,
     private readonly identities: ItemIdentities,
     private readonly bindingKey: string,
+    private readonly unfilled: UnfilledValues,
   ) {}
 
   build(schema: SchemaView, tree: YamlNode): FormModel {
-    this.unfilled = new UnfilledValues(schema.unfilledValues);
     this.rootSchema = schema;
     this.rootValue = instanceValue(tree);
     const root = this.field({
@@ -113,7 +116,7 @@ class FormModelBuilder {
     return {
       title: schema.title,
       root,
-      unfilled: schema.unfilledValues,
+      unfilled: this.unfilled,
       schemaIssues: this.issues,
       bindingKey: this.bindingKey,
     };
@@ -124,7 +127,15 @@ class FormModelBuilder {
     // A read-only ancestor passes its lock down through `site.lock`, which an alias would replace.
     const readOnly = site.lock === "read-only" || site.schema?.readOnly === true;
     const schema = this.schemaForValue(site.schema, node);
-    const located = { ...site, schema, node, lock: readOnly ? ("read-only" as const) : lock };
+    const canSetNull =
+      this.unfilled.nullIsValue && site.schema !== null && declaresNull(site.schema);
+    const located = {
+      ...site,
+      schema,
+      node,
+      canSetNull,
+      lock: readOnly ? ("read-only" as const) : lock,
+    };
     const kind = this.kindOf(located);
     if (isScalarKind(kind)) return this.scalarField(located, kind);
     if (isMappingKind(kind)) return this.mappingField(located, kind);
@@ -196,7 +207,11 @@ class FormModelBuilder {
       graphRole: this.graphRoleOf(site),
       node: site.node,
       lock: site.lock,
-      mismatch: fits ? null : this.textOf(site.node),
+      canSetNull: site.canSetNull === true,
+      mismatch:
+        fits || (site.canSetNull && site.node?.kind === "scalar" && site.node.value === null)
+          ? null
+          : this.textOf(site.node),
       unfilled: this.isUnfilled(site.node),
     };
   }
@@ -594,6 +609,17 @@ function draftBranch(branches: readonly SchemaView[]): SchemaView | undefined {
   const reference = second.properties().find(({ key }) => second.required.has(key));
   const local = reference && targetReferenceBranches(reference.schema)?.local;
   return local && jsonEquals(first.declaredUnits, local.declaredUnits) ? second : first;
+}
+
+/** A control hint only. The validator checks the complete schema, including conditions. */
+function declaresNull(schema: SchemaView, depth = 0): boolean {
+  if (schema.enumValues !== null) return schema.enumValues.includes(null);
+  if (schema.constValue !== null) return schema.constValue.value === null;
+  if (schema.types.length > 0) return schema.types.includes("null");
+  if (depth >= MAX_TEMPLATE_DEPTH) return false;
+  return [...schema.oneOf(), ...schema.alternatives("anyOf")].some((branch) =>
+    declaresNull(branch, depth + 1),
+  );
 }
 
 /** Kind displaying a value that no schema describes, from the shape of the value. */

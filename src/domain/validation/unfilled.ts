@@ -1,16 +1,26 @@
 /**
- * Unfilled values: the null value, an absent key, and the values that a schema declares by the
- * keyword `x-unfilled`, as the feature note on schemas specifies.
+ * An absent key is always unfilled. A contract may count null as data unless the schema
+ * explicitly reserves it through `x-unfilled`.
  */
-import { jsonEquals, type JsonValue } from "../schema/json";
+import { isJsonScalar, jsonEquals, type JsonValue, type JsonScalar } from "../schema/json";
 
 export class UnfilledValues {
-  /** @param declared Values of the keyword `x-unfilled`, counted besides the null value. */
-  constructor(private readonly declared: readonly JsonValue[]) {}
+  readonly nullIsValue: boolean;
+  /** First scalar placeholder, or undefined when no scalar represents an unanswered field. */
+  readonly placeholder: JsonScalar | undefined;
+
+  constructor(
+    private readonly declared: readonly JsonValue[],
+    nullIsValue = false,
+  ) {
+    this.nullIsValue = nullIsValue && !declared.includes(null);
+    this.placeholder = declared.find(isJsonScalar) ?? (this.nullIsValue ? undefined : null);
+  }
 
   /** Whether `value` is unfilled; `undefined` stands for an absent key. */
   has(value: JsonValue | undefined): boolean {
-    if (value === undefined || value === null) return true;
+    if (value === undefined) return true;
+    if (value === null) return !this.nullIsValue;
     return this.declared.some((unfilled) => jsonEquals(unfilled, value));
   }
 }

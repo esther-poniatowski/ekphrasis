@@ -130,7 +130,7 @@ function parseCondition(args: RuleArguments): Condition {
     case "equals":
       return {
         path,
-        holds: (value) => value !== undefined && jsonEquals(value, operand),
+        holds: (value, filled) => filled && value !== undefined && jsonEquals(value, operand),
         statement: `${field} equals ${code(operand)}`,
       };
     case "in": {
@@ -138,8 +138,8 @@ function parseCondition(args: RuleArguments): Condition {
       const values = operand as readonly JsonValue[];
       return {
         path,
-        holds: (value) =>
-          value !== undefined && values.some((candidate) => jsonEquals(value, candidate)),
+        holds: (value, filled) =>
+          filled && value !== undefined && values.some((candidate) => jsonEquals(value, candidate)),
         statement: `${field} is one of ${values.map(code).join(", ")}`,
       };
     }

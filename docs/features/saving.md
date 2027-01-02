@@ -55,11 +55,19 @@ Rich content frequently holds seven constructions misread in a plain scalar, sin
 
 ## Cleared values
 
-Clearing the value of an optional field removes its key from the file. Each comment on the removed lines stays, on a line of its own at the indentation of the key. When the key is the only key of its mapping, the key stays with an empty value, since a block mapping holds at least one key. Clearing the value of a required field writes the first scalar among the [unfilled values](schemas.md#^unfilled-values) of the schema, or else the null value, written as an empty value after the key. Therefore, the file keeps a key for every required field, and a program finds each missing value at its expected place. A cleared item of a sequence is treated as a cleared required field, so it stays at its position; its removal is a [structural edit](#^structural-edits). ^cleared-values
+Clearing an optional field removes its key. Each comment stays on its own line at the column of the key. If null counts as unfilled, clearing the sole key leaves that key with an empty value. ^cleared-values
+
+Clearing a required field writes the first scalar in `x-unfilled`. If the list has no scalar, the [contract policy](schemas.md#^unfilled-values) determines the result. By default, the key stays with an empty value. When null counts as an answer, the form removes the key. The action *Set null* writes `null`.
+
+A cleared sequence item keeps its position and takes the same placeholder as a required field. Without a placeholder, the form refuses the clear. The action *Remove* deletes the item as a [structural edit](#^structural-edits).
 
 ## Removed fields
 
-The action *Remove* of an optional field removes its key with its whole value, scalar or collection, as the removal of an entry of a keyed mapping does. Therefore, a boolean or a collection leaves the file as a cleared text does. Each comment on the removed lines stays, on a line of its own at the indentation of the key, as for a cleared value. When the key is the only key of its block mapping, that mapping keeps its own key with an empty value, as a switch of alternative leaves it, so its next field is written in block form. Inside a flow mapping or a mapping item, the removal follows the rules of [structural edits](#^structural-edits) below. The only key of the root mapping is not removed, since the root has no key to keep with an empty value: the commit is refused, and its reason displays at the field, as for the other [refused commits](#refused-commits). A required field offers no removal, so the file keeps a key for every required field. ^removed-fields
+*Remove* deletes an optional key and its entire value. Each comment stays on a separate line at the column of the key. Required fields offer no *Remove* button. ^removed-fields
+
+An empty flow mapping takes the form `{}`. By default, *Remove* leaves a nested block mapping with an empty value. Its next field takes block form. When [null counts as an answer](schemas.md#^unfilled-values), *Remove* leaves `{}`.
+
+The form refuses to remove the last key of a block root by default. When null counts as an answer, the form replaces the last key and its single-line scalar with `{}`. Other values trigger a [refused edit](#refused-commits).
 
 ## Collections
 
@@ -74,7 +82,13 @@ A new item, row or entry is written by the first value committed inside it, as a
 - a new key admitted by a pattern or by `additionalProperties` enters at its sorted place when the keys of the mapping are sorted, and after the last key otherwise;
 - a value checked in a field of kind `choices` enters at its place in the order of the admitted values.
 
-When a collection is absent, or holds the null value or an unfilled value, it is written with its first entry. Under a key of a block mapping, the collection follows on the next lines, indented by two spaces under the key, and its unfilled value is erased. Inside a flow collection, the collection replaces the unfilled value in flow form. A new collection under a block mapping takes the form of its siblings, as the user decided on 2026-10-20. The siblings are the other items of the same sequence, or the other entries of the same mapping, that hold the same key. When every sibling writes that key as a flow collection, the new collection takes the flow form: a new row of gnomon receives `signature: [bob]`, as the other rows write `signature: [bob, t]`. Otherwise, and when the collection has no sibling, the new collection takes the block form. An empty sibling, written `[]` or `{}`, counts as a flow collection. A sibling holding the null value or an unfilled value at that key excludes the flow form. A new collection in flow form replaces the unfilled value on the line of its key. When that unfilled value is a block scalar, the new collection keeps the block form.
+The first entry creates the collection and replaces any unfilled value. In block form, the entries start on the next line, two spaces under the key. In flow form, the entries replace the unfilled value inline.
+
+A new collection under a block key takes its form from its siblings. The user chose this rule on 2026-10-20. Siblings hold the same key. Each sibling belongs to the same sequence or the same parent mapping.
+
+The new value takes flow form when every sibling uses flow form. For example, a new gnomon row receives `signature: [bob]` when the other rows write `signature: [bob, t]`. Empty values written as `[]` or `{}` count as flow values.
+
+The new value takes block form when it has no sibling or when any sibling uses block form. A null or unfilled sibling also requires block form. A new flow value replaces the unfilled value on the line of its key. A block scalar at that key requires block form.
 
 ### Block collections
 
@@ -83,7 +97,7 @@ Four rules write the entries of a block collection:
 - an inserted item starts with the indicator `-` at the column of the indicators of its siblings. An item holding a mapping writes its first key after the indicator, and its other keys aligned under the first;
 - an inserted key takes the column of its siblings, and a nested collection is indented two spaces further. An empty nested collection is written `{}` or `[]`;
 - a removed item or entry takes its lines with it. Each comment on those lines stays, on a line of its own at the column of the removed entry, as for a [cleared value](#^cleared-values);
-- the removal of the only entry writes `[]` or `{}` after the key of the collection, before any comment of that line, since a block collection holds at least one entry. A switch of alternative instead leaves the key with an empty value, as the user decided on 2026-10-20, so the first key of the new alternative is written in block form, as the mapping was. The only key of a mapping item, written after the indicator `-`, is replaced by `{}` when its value is a single-line scalar.
+- Removing the only entry leaves `[]` or `{}` after the key and before any comment. A block collection needs at least one entry. A switch of alternative leaves an empty value by default. The user chose this rule on 2026-10-20. The next key takes block form after the switch. A contract that uses null as an answer leaves `{}` instead. The last key of a sequence item and its single-line scalar become `{}` after `-`.
 
 ### Flow collections
 

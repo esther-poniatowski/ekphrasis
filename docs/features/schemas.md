@@ -104,7 +104,9 @@ The keyword `required` inside the condition is needed, since a condition on an a
 
 ## Unfilled values
 
-A field holding the null value counts as unfilled. A schema may declare further unfilled values by the keyword `x-unfilled` at its root, such as the value `open` by which some projects mark a field left open deliberately, or the empty sequence `[]`. A declared value may be any JSON value, and a field counts as unfilled when its value equals one of them. Validation reports an unfilled required field as missing, following the [order of checks](validation.md#^unfilled-first). ^unfilled-values
+An absent key counts as unfilled. The root keyword `x-unfilled` lists values that count as unfilled. The list can include any JSON value, such as `open` or `[]`. Null also counts as unfilled by default. ^unfilled-values
+
+A contract listed under [Null as a value](configuration.md#^null-value-contracts) treats null as an answer. If `x-unfilled` includes null, null counts as unfilled even for a listed contract. Both `target:` and `target: null` hold null. The entry `target: "null"` holds a string.
 
 The form displays every unfilled value as an empty control, as the [form view](form-view.md#^unfilled-display) specifies. Therefore, no field may enumerate a value of `x-unfilled` among its answers, since the author could never choose that value. The form reports such a field as a defect of the schema.
 
@@ -121,7 +123,7 @@ Ekphrasis reads the following keywords, each prefixed by `x-`. Its [schema regis
 | `x-collapsed` | Group or collection | `true` or `false` | Whether the field is folded when the form opens |
 | `x-align` | Field of kind `latex`, or column of a table | `left` or `center` | Alignment of the formula in its control or its cell, `center` by default |
 | `x-image-width` | Field of kind `image` | Width in pixels or as a percentage, such as `320px` or `50%` | [Width](images.md) of each image of the field, unless its value sets its own; the width of the field by default |
-| `x-unfilled` | Root | Sequence of JSON values | Values counted as unfilled, in addition to the null value |
+| `x-unfilled` | Root | Sequence of JSON values | Values that always count as unfilled |
 | `x-version` | Root | Version identifier | [Version](schema-editor.md#^schema-version) of the schema |
 | `x-identifier` | Root, object property or array items | Dotted path of property names, such as `identity.id` | Identifier of a record or an addressable unit |
 | `x-reference` | String field | Mapping of `schema`, `collection` and optionally `key` | [Entries of other records](field-kinds.md#^reference-kind) that the value names, suggested and checked |

@@ -11,7 +11,13 @@ import {
   type EkphrasisSettings,
   type GraphPresentationOverride,
 } from "../../application";
-import { DEFAULT_BINDING_KEY, isBindingKey, type JsonValue, type PathRule } from "../../domain";
+import {
+  DEFAULT_BINDING_KEY,
+  isBindingKey,
+  parseSchemaIdentifier,
+  type JsonValue,
+  type PathRule,
+} from "../../domain";
 
 /** Owner of the settings, which stores them and applies them to the open views. */
 export interface SettingsHost {
@@ -135,6 +141,24 @@ export class EkphrasisSettingTab extends PluginSettingTab {
           }
         });
     });
+    new Setting(containerEl)
+      .setName("Null as a value")
+      .setDesc(
+        "Enter one contract identifier per line, including its major version. " +
+          "For these contracts, a present null is an answer unless x-unfilled reserves it.",
+      )
+      .addTextArea((area) =>
+        area.setValue(this.host.settings.nullValueContracts.join("\n")).onChange((value) => {
+          const ids = value
+            .split("\n")
+            .map((line) => line.trim())
+            .filter(Boolean);
+          const invalid = ids.some((id) => parseSchemaIdentifier(id) === null);
+          area.inputEl.toggleClass("mod-invalid", invalid);
+          if (!invalid)
+            return this.host.updateSettings({ ...this.host.settings, nullValueContracts: ids });
+        }),
+      );
     new Setting(containerEl)
       .setName("Excluded paths")
       .setDesc(
